@@ -1,0 +1,42 @@
+[project]
+name = "fandauk-darbar-api"
+version = "0.1.0"
+description = "Fandauk Darbar Sharif — Django API (accounts, members, mahfil, donations)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "Django>=6.0,<7.0",
+    "djangorestframework>=3.16,<4.0",
+    "drf-spectacular>=0.28,<1.0",
+    "django-cors-headers>=4.7,<5.0",
+    "django-filter>=24.0,<27.0",
+    "dj-database-url>=2.3,<4.0",
+    "psycopg[binary]>=3.2,<4.0",
+    "celery[redis]>=5.5,<6.0",
+    "redis>=5.0,<8.0",
+    "python-decouple>=3.8,<4.0",
+    "Pillow>=11.0,<13.0",
+    "whitenoise>=6.8,<7.0",
+    "gunicorn>=23.0,<24.0; sys_platform != 'win32'",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0,<10.0",
+    "pytest-django>=4.9,<5.0",
+    "factory-boy>=3.3,<4.0",
+    "ruff>=0.12,<1.0",
+]
+
+# This is a Django project, not a distributable package: sync deps only.
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.local"
+pythonpath = ["."]
+testpaths = ["apps"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

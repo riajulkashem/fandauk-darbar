@@ -1,0 +1,36 @@
+{
+  "site": {
+    "name": "Fandauk Darbar Sharif",
+    "tagline": "About the Darbar, mahfil calendar, donations and Islamic tools"
+  },
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "history": "History",
+    "mahfil": "Mahfil Calendar",
+    "gallery": "Gallery",
+    "donate": "Donate",
+    "notices": "Notices & News",
+    "institutions": "Institutions",
+    "activities": "Activities & Safar",
+    "membership": "Membership",
+    "contact": "Contact",
+    "islamicTools": "Islamic Tools",
+    "donorLogin": "Donor Login"
+  },
+  "home": {
+    "title": "Fandauk Darbar Sharif",
+    "subtitle": "Assalamu alaikum. Use this website for Darbar information, the mahfil schedule, donations and Islamic tools.",
+    "structureNote": "This is the initial project-structure scaffold — the real pages come in the next steps."
+  },
+  "admin": {
+    "title": "Admin Panel",
+    "structureNote": "Accounts, members & committees, safar, institutions, activities and messaging modules will live here. Login is required — all accounts are private."
+  },
+  "auth": {
+    "title": "Login",
+    "donorLogin": "Donor / Member Login",
+    "staffLogin": "Staff / Admin Login",
+    "structureNote": "The login system arrives with the backend phase (phase 3)."
+  }
+}

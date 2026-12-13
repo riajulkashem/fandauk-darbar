@@ -1,0 +1,29 @@
+# dependencies / build output
+node_modules/
+.next/
+out/
+dist/
+build/
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.coverage
+.pytest_cache/
+.ruff_cache/
+
+# env / secrets — never commit real values (see .env.example files)
+.env
+.env.*
+!.env.example
+
+# local data / logs
+*.log
+db.sqlite3
+media/
+staticfiles/
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
