@@ -21,6 +21,7 @@ for Fandauk Darbar Sharif. Product requirements: **[docs/PRD.md](docs/PRD.md)**.
 
 Full rationale: [docs/adr/0001-technology-choices.md](docs/adr/0001-technology-choices.md) ·
 System overview: [docs/architecture.md](docs/architecture.md) ·
+Website UI plan: [docs/website-plan.md](docs/website-plan.md) ·
 Draft data model: [docs/data-model.md](docs/data-model.md)
 
 ## Repository layout
