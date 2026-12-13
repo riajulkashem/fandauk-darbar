@@ -170,6 +170,8 @@
     "phoneError": "Please enter a valid mobile number (at least 10 digits).",
     "sendAnother": "Send another",
     "positiveError": "Please enter 0 or more.",
+    "emailError": "Please enter a valid email address.",
+    "amountError": "Please enter a valid amount (minimum ৳10).",
     "websiteField": "Website"
   },
   "mahfilPage": {
@@ -214,6 +216,52 @@
     "submit": "Send request",
     "successTitle": "Request received",
     "successText": "Your request has been received. The Darbar will contact you to confirm."
+  },
+  "donatePage": {
+    "title": "Donate",
+    "summary": "Send your donation to the orphanage, madrasas, mahfil or general fund.",
+    "purposeLabel": "Donation purpose",
+    "amountLabel": "Amount",
+    "customAmount": "Other amount (taka)",
+    "donorTitle": "Your details (optional)",
+    "emailLabel": "Email (optional)",
+    "anonymous": "Keep my name private",
+    "privacyLine": "Your name and amount will never be shown publicly",
+    "reviewLabel": "Total",
+    "submit": "Pay now",
+    "bankTitle": "Bank transfer",
+    "bankName": "Bank",
+    "accountName": "Account name",
+    "accountNo": "Account number",
+    "branch": "Branch",
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "payPage": {
+    "title": "Mock payment gateway",
+    "devNote": "This is a development-only mock gateway — real payments are created and verified by the backend.",
+    "successBtn": "Complete as success",
+    "failBtn": "Complete as failed",
+    "cancelBtn": "Cancel payment",
+    "viewResult": "View result without choosing (pending)"
+  },
+  "resultPage": {
+    "title": "Payment result",
+    "pendingTitle": "Verification in progress",
+    "pendingText": "Your payment is being verified. Please try again in a moment.",
+    "retryVerify": "Check again",
+    "successTitle": "Donation complete — thank you",
+    "receiptLabel": "Receipt number",
+    "receiptPhoneNote": "Your receipt will be sent to your phone",
+    "failedTitle": "Payment failed",
+    "failedText": "Your money was not taken. Please try again.",
+    "cancelledTitle": "Payment cancelled",
+    "cancelledText": "You cancelled the payment. You can donate again if you wish.",
+    "notFoundTitle": "Order not found",
+    "notFoundText": "This order ID does not exist in our system. Please check the link.",
+    "donateAgain": "Donate again",
+    "anonymousLabel": "Name not disclosed",
+    "dateLabel": "Date"
   },
   "admin": {
     "title": "Admin Panel",

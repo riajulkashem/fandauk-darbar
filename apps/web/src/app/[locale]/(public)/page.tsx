@@ -223,7 +223,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
             {purposeIds.map((purpose) => (
               <li key={purpose}>
                 <Link
-                  href={withLocale(locale, '/donate')}
+                  href={withLocale(locale, `/donate?purpose=${purpose}`)}
                   className="inline-flex min-h-11 items-center rounded-full border border-bg/40 px-4 py-2 text-sm font-medium hover:border-accent hover:text-accent"
                 >
                   {purposes(purpose)}

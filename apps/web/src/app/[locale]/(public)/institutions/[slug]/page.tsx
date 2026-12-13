@@ -82,7 +82,19 @@ export default async function InstitutionDetailPage({
         <p className="font-display text-xl font-semibold text-primary">
           {pickLocalized(institution.name, locale)}
         </p>
-        <Button href={withLocale(locale, '/donate')} variant="accent">
+        <Button
+          href={withLocale(
+            locale,
+            `/donate?purpose=${
+              slug === 'hafizi-madrasa'
+                ? 'hafizi'
+                : slug === 'alia-madrasa'
+                  ? 'alia'
+                  : 'general'
+            }`,
+          )}
+          variant="accent"
+        >
           {page('donateFor')}
         </Button>
       </div>
