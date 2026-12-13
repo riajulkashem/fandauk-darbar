@@ -110,7 +110,17 @@
     "emptyText": "New notices will appear here when published.",
     "share": "Share",
     "copied": "Link copied",
-    "attachmentsTitle": "Attachments"
+    "attachmentsTitle": "Attachments",
+    "all": "All",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "counter": "{current} / {total}",
+    "categories": {
+      "mahfil": "Mahfil",
+      "madrasa": "Madrasa",
+      "meeting": "Meeting",
+      "general": "General"
+    }
   },
   "institutionsPage": {
     "summary": "The educational and service institutions run by the Darbar.",
@@ -118,14 +128,27 @@
     "overviewTitle": "Overview",
     "relatedNoticesTitle": "Related notices",
     "donateFor": "Donate to this institution",
-    "backToAll": "All institutions"
+    "backToAll": "All institutions",
+    "historyTitle": "Short history",
+    "classesTitle": "Classes",
+    "contactTitle": "Contact"
   },
   "activitiesPage": {
     "summary": "Village meetings, Darbar activities and safar information.",
     "upcomingTitle": "Upcoming activities",
     "safarTitle": "Safar",
     "registerTitle": "Request safar registration",
-    "noActivities": "There are no upcoming activities right now."
+    "noActivities": "There are no upcoming activities right now.",
+    "pastSafarTitle": "Past safars",
+    "routeLabel": "Route",
+    "costLabel": "Cost",
+    "seatsLabel": "Seats",
+    "tabs": {
+      "village": "Village meetings",
+      "darbar": "Darbar activities",
+      "recurring": "Recurring activities",
+      "safar": "Safar"
+    }
   },
   "galleryPage": {
     "summary": "Photo and video albums from mahfils, safars and institutions.",
@@ -172,6 +195,8 @@
     "positiveError": "Please enter 0 or more.",
     "emailError": "Please enter a valid email address.",
     "amountError": "Please enter a valid amount (minimum ৳10).",
+    "projectsError": "Please select at least one project.",
+    "consentError": "Please give your consent.",
     "websiteField": "Website"
   },
   "mahfilPage": {
@@ -262,6 +287,26 @@
     "donateAgain": "Donate again",
     "anonymousLabel": "Name not disclosed",
     "dateLabel": "Date"
+  },
+  "membershipPage": {
+    "summary": "Apply for lifetime donor membership or complex-project membership.",
+    "lifetimeTitle": "Lifetime donor member",
+    "lifetimeText": "Apply for this membership to contribute for life to the Darbar's educational and service activities.",
+    "complexTitle": "Complex member",
+    "complexText": "Join as a member of ongoing complex projects and help implement them. One person may belong to several projects.",
+    "approvalNote": "Membership takes effect only after approval — applying does not by itself confirm membership. No payment is taken here.",
+    "formTitle": "Membership application",
+    "typeLabel": "Membership type",
+    "types": {
+      "lifetime": "Lifetime donor member",
+      "complex": "Complex member"
+    },
+    "projectsLabel": "Complex projects (you may select several)",
+    "villageLabel": "Village (optional)",
+    "noteLabel": "Note (optional)",
+    "consentLabel": "I agree to be contacted by the Darbar",
+    "submit": "Submit application",
+    "successText": "Application received — the Darbar will contact you."
   },
   "admin": {
     "title": "Admin Panel",

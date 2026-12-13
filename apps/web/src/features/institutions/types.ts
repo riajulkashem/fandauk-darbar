@@ -6,4 +6,10 @@ export interface Institution {
   summary: Record<Locale, string>;
   /** Longer overview paragraphs for the detail page. */
   details: Record<Locale, string>[];
+  /** One-line history reference (final plan §5.3/§5.7). */
+  historyLine: Record<Locale, string>;
+  /** Class/section labels; unconfirmed lists render behind VerifyTag. */
+  classesList: Record<Locale, string>[];
+  classesVerify: boolean;
+  contactNote: Record<Locale, string>;
 }

@@ -25,7 +25,13 @@ export interface SafarOption {
   label: string;
 }
 
-export function SafarRegistrationForm({ trips }: { trips: SafarOption[] }) {
+export function SafarRegistrationForm({
+  trips,
+  initialTrip,
+}: {
+  trips: SafarOption[];
+  initialTrip?: string;
+}) {
   const t = useTranslations('forms');
   const [submitted, setSubmitted] = useState(false);
   const {
@@ -35,6 +41,7 @@ export function SafarRegistrationForm({ trips }: { trips: SafarOption[] }) {
     formState: { errors },
   } = useForm<SafarRegistrationFormValues>({
     resolver: zodResolver(safarRegistrationSchema),
+    defaultValues: { trip: initialTrip ?? '' },
   });
 
   const errorText = (code?: string) =>
@@ -90,7 +97,7 @@ export function SafarRegistrationForm({ trips }: { trips: SafarOption[] }) {
         </FormField>
 
         <FormField label={t('trip')} htmlFor="safar-trip" error={errorText(errors.trip?.message)}>
-          <select id="safar-trip" defaultValue="" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.trip?.message)))} aria-invalid={Boolean(errors.trip)} {...register('trip')}>
+          <select id="safar-trip" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.trip?.message)))} aria-invalid={Boolean(errors.trip)} {...register('trip')}>
             <option value="" disabled>—</option>
             {trips.map((trip) => (
               <option key={trip.id} value={trip.id}>{trip.label}</option>

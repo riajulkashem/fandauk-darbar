@@ -1,8 +1,11 @@
 import type { Locale } from '@/i18n/routing';
 
+export type NoticeCategory = 'mahfil' | 'madrasa' | 'meeting' | 'general';
+
 export interface Notice {
   id: string;
   slug: string;
+  category: NoticeCategory;
   title: Record<Locale, string>;
   body: Record<Locale, string>;
   dateLabel: Record<Locale, string>;

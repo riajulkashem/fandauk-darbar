@@ -16,6 +16,7 @@ const sampleNotices: Notice[] = [
   {
     id: 'sample-notice-1',
     slug: 'annual-mahfil-preparation-meeting',
+    category: 'meeting',
     pinned: true,
     dateLabel: { bn: '১২ ডিসেম্বর ২০২৬', en: '12 December 2026' },
     title: {
@@ -30,6 +31,7 @@ const sampleNotices: Notice[] = [
   {
     id: 'sample-notice-2',
     slug: 'madrasa-admissions-open',
+    category: 'madrasa',
     institutionSlug: 'hafizi-madrasa',
     dateLabel: { bn: '৮ ডিসেম্বর ২০২৬', en: '8 December 2026' },
     title: {
@@ -44,6 +46,7 @@ const sampleNotices: Notice[] = [
   {
     id: 'sample-notice-3',
     slug: 'village-meeting-schedule',
+    category: 'meeting',
     dateLabel: { bn: '২ ডিসেম্বর ২০২৬', en: '2 December 2026' },
     title: {
       bn: 'গ্রামভিত্তিক সভার সময়সূচি প্রকাশ',
@@ -52,6 +55,63 @@ const sampleNotices: Notice[] = [
     body: {
       bn: 'এই মাসের গ্রামভিত্তিক সভার তালিকা কার্যক্রম পৃষ্ঠায় দেওয়া হয়েছে। সংশ্লিষ্ট গ্রামের দায়িত্বশীলদের নির্দিষ্ট তারিখে উপস্থিত থাকার অনুরোধ করা হলো।',
       en: 'This month’s village meeting list is available on the activities page. Responsible persons of each village are requested to attend on their scheduled dates.',
+    },
+  },
+  {
+    id: 'sample-notice-4',
+    slug: 'monthly-mahfil-december-date',
+    category: 'mahfil',
+    dateLabel: { bn: '২৮ নভেম্বর ২০২৬', en: '28 November 2026' },
+    title: {
+      bn: 'ডিসেম্বর মাসের মাহফিলের তারিখ ঘোষণা',
+      en: 'December mahfil date announced',
+    },
+    body: {
+      bn: 'এই মাসের মাসিক মাহফিল ১৯ ডিসেম্বর, শুক্রবার বিকেল ৩টায় দরবার শরীফ প্রাঙ্গণে অনুষ্ঠিত হবে। খালি স্লটের জন্য মাহফিল ক্যালেন্ডার থেকে বুকিংয়ের অনুরোধ পাঠান।',
+      en: 'This month’s monthly mahfil will be held on Friday 19 December at 3 PM at the Darbar premises. To request an open slot, use the mahfil calendar.',
+    },
+  },
+  {
+    id: 'sample-notice-5',
+    slug: 'alia-madrasa-annual-program',
+    category: 'madrasa',
+    institutionSlug: 'alia-madrasa',
+    dateLabel: { bn: '২০ নভেম্বর ২০২৬', en: '20 November 2026' },
+    title: {
+      bn: 'আলিয়া মাদ্রাসার বার্ষিক অনুষ্ঠান',
+      en: 'Alia Madrasa annual program',
+    },
+    body: {
+      bn: 'আলিয়া মাদ্রাসার বার্ষিক অনুষ্ঠানের প্রস্তুতি চলছে। অভিভাবক ও শুভানুধ্যায়ীদের উপস্থিতি কামনা করা হয়। [তারিখ যাচাই প্রয়োজন]',
+      en: 'Preparations for the Alia Madrasa annual program are under way. Guardians and well-wishers are cordially invited. [Date to be verified]',
+    },
+  },
+  {
+    id: 'sample-notice-6',
+    slug: 'winter-donation-information',
+    category: 'general',
+    dateLabel: { bn: '১৫ নভেম্বর ২০২৬', en: '15 November 2026' },
+    title: {
+      bn: 'শীতকালীন সহায়তা সম্পর্কিত তথ্য',
+      en: 'Winter assistance information',
+    },
+    body: {
+      bn: 'শীতকালীন সহায়তা কার্যক্রম সম্পর্কিত তথ্যের জন্য দরবারের অফিসে যোগাযোগ করুন। দান করতে দান পৃষ্ঠা ব্যবহার করুন।',
+      en: 'For information about winter assistance activities, please contact the Darbar office. To donate, use the donation page.',
+    },
+  },
+  {
+    id: 'sample-notice-7',
+    slug: 'committee-review-meeting',
+    category: 'meeting',
+    dateLabel: { bn: '৮ নভেম্বর ২০২৬', en: '8 November 2026' },
+    title: {
+      bn: 'কমিটি পর্যালোচনা সভা অনুষ্ঠিত',
+      en: 'Committee review meeting held',
+    },
+    body: {
+      bn: 'সাম্প্রতিক কমিটি পর্যালোচনা সভায় সাংগঠনিক কার্যক্রমের অগ্রগতি পর্যালোচনা করা হয়েছে।',
+      en: 'Progress of organisational activities was reviewed at the recent committee review meeting.',
     },
   },
 ];

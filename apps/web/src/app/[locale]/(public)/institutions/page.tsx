@@ -1,7 +1,13 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { ArchFrame } from '@/components/ui/arch-frame';
+import { GeometricPattern } from '@/components/ui/geometric-pattern';
 import { PageHeader } from '@/components/ui/page-header';
+import { mediaToneClasses } from '@/features/gallery/components/media-tile';
+import type { MediaTone } from '@/features/gallery/types';
 import { institutionRepository } from '@/features/institutions/repository';
+
+const COVER_TONES: MediaTone[] = ['emerald', 'sand', 'accent'];
 import type { Locale } from '@/i18n/routing';
 import { pickLocalized, withLocale } from '@/lib/utils';
 
@@ -28,11 +34,24 @@ export default async function InstitutionsPage({
       />
 
       <div className="max-w-4xl">
-        {institutions.map((institution) => (
+        {institutions.map((institution, i) => (
           <article
             key={institution.slug}
             className="border-t border-sand py-8 first:border-t-0 first:pt-0"
           >
+            <Link
+              href={withLocale(locale, `/institutions/${institution.slug}`)}
+              aria-label={pickLocalized(institution.name, locale)}
+              className="mb-5 block max-w-md"
+            >
+              <ArchFrame
+                className={`aspect-[16/9] bg-gradient-to-br ${mediaToneClasses[COVER_TONES[i % COVER_TONES.length]]}`}
+              >
+                <div className="absolute inset-0">
+                  <GeometricPattern />
+                </div>
+              </ArchFrame>
+            </Link>
             <h2 className="font-display text-2xl font-semibold text-primary sm:text-3xl">
               <Link
                 href={withLocale(locale, `/institutions/${institution.slug}`)}

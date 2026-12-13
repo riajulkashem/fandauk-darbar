@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/ui/page-header';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Button } from '@/components/ui/button';
+import { VerifyTag } from '@/components/ui/verify-tag';
 import { NoticeRow } from '@/features/content/components/notice-row';
 import { contentRepository } from '@/features/content/repository';
 import { institutionRepository } from '@/features/institutions/repository';
@@ -60,6 +61,34 @@ export default async function InstitutionDetailPage({
             <p key={i}>{pickLocalized(paragraph, locale)}</p>
           ))}
         </div>
+      </section>
+
+      <section className="mt-14 max-w-3xl">
+        <SectionHeading title={page('historyTitle')} className="mb-4" />
+        <p>
+          {pickLocalized(institution.historyLine, locale)}
+          <VerifyTag locale={locale} />
+        </p>
+      </section>
+
+      {institution.classesList.length > 0 ? (
+        <section className="mt-12 max-w-3xl">
+          <SectionHeading title={page('classesTitle')} className="mb-4" />
+          {institution.classesVerify ? <VerifyTag locale={locale} /> : null}
+          <ul className="mt-3 space-y-2">
+            {institution.classesList.map((item) => (
+              <li key={pickLocalized(item, 'bn')} className="flex items-center gap-3">
+                <span aria-hidden="true" className="h-2 w-2 rotate-45 bg-accent" />
+                <span>{pickLocalized(item, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section className="mt-12 max-w-3xl">
+        <SectionHeading title={page('contactTitle')} className="mb-4" />
+        <p>{pickLocalized(institution.contactNote, locale)}</p>
       </section>
 
       <section className="mt-14 max-w-4xl">

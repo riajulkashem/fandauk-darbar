@@ -8,6 +8,7 @@ const EXPLORE_PATHS = [
   { key: 'about', path: '/about' },
   { key: 'mahfil', path: '/mahfil' },
   { key: 'institutions', path: '/institutions' },
+  { key: 'membership', path: '/membership' },
   { key: 'gallery', path: '/gallery' },
   { key: 'notices', path: '/notices' },
   { key: 'contact', path: '/contact' },

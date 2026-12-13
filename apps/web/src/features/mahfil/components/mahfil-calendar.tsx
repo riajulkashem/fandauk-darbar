@@ -7,6 +7,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { PatternDivider } from '@/components/ui/pattern-divider';
+import { ChipButton } from '@/components/ui/chip-button';
 import { FormField, fieldInputClass } from '@/components/ui/form-field';
 import type { Locale } from '@/i18n/routing';
 import { dateParts, formatMonthYear } from '@/lib/format';
@@ -106,14 +107,6 @@ export function MahfilCalendar({ mahfils, locale }: MahfilCalendarProps) {
     );
   };
 
-  const toggleClass = (selected: boolean) =>
-    cn(
-      'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium',
-      selected
-        ? 'border-primary bg-primary text-white'
-        : 'border-sand bg-surface text-text/70 hover:border-primary/40',
-    );
-
   // Month view grouping by YYYY-MM, preserving date order.
   const months = new Map<string, Mahfil[]>();
   if (view === 'month') {
@@ -127,22 +120,12 @@ export function MahfilCalendar({ mahfils, locale }: MahfilCalendarProps) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('listView')}>
-          <button
-            type="button"
-            aria-pressed={view === 'list'}
-            onClick={() => setView('list')}
-            className={toggleClass(view === 'list')}
-          >
+          <ChipButton selected={view === 'list'} onClick={() => setView('list')}>
             {t('listView')}
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === 'month'}
-            onClick={() => setView('month')}
-            className={toggleClass(view === 'month')}
-          >
+          </ChipButton>
+          <ChipButton selected={view === 'month'} onClick={() => setView('month')}>
             {t('monthView')}
-          </button>
+          </ChipButton>
         </div>
 
         <div className="flex flex-wrap gap-3">

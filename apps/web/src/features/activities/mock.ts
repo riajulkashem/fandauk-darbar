@@ -1,10 +1,14 @@
 import type { Activity, SafarTrip } from './types';
 
-/** Sample data (UI phase). Phase 3: swap bodies for API fetches. [VERIFY] schedules. */
-export async function getUpcomingActivities(): Promise<Activity[]> {
+/**
+ * Sample data (UI phase) behind the activities repository seam.
+ * Schedules/destinations are placeholders until confirmed (§12 [VERIFY]).
+ */
+export async function getActivities(): Promise<Activity[]> {
   return [
     {
       id: 'sample-activity-1',
+      category: 'village',
       title: {
         bn: 'গ্রামভিত্তিক সভা — কেন্দ্রীয় পাড়া',
         en: 'Village meeting — central para',
@@ -14,6 +18,27 @@ export async function getUpcomingActivities(): Promise<Activity[]> {
     },
     {
       id: 'sample-activity-2',
+      category: 'village',
+      title: {
+        bn: 'গ্রামভিত্তিক সভা — উত্তর পাড়া',
+        en: 'Village meeting — north para',
+      },
+      dateLabel: { bn: 'আগামী শনিবার, বাদ মাগরিব', en: 'Next Saturday, after Maghrib' },
+      venue: { bn: '[স্থান যাচাই প্রয়োজন]', en: '[Venue to be verified]' },
+    },
+    {
+      id: 'sample-activity-3',
+      category: 'darbar',
+      title: {
+        bn: 'মাহফিল প্রস্তুতি কার্যক্রম',
+        en: 'Mahfil preparation activities',
+      },
+      dateLabel: { bn: 'প্রতিদিন বিকেল থেকে', en: 'Daily from afternoon' },
+      venue: { bn: 'দরবার শরীফ প্রাঙ্গণ', en: 'Darbar Sharif premises' },
+    },
+    {
+      id: 'sample-activity-4',
+      category: 'recurring',
       title: {
         bn: 'দ্বিমাসিক জিকির মজলিস',
         en: 'Bimonthly zikir majlis',
@@ -23,28 +48,74 @@ export async function getUpcomingActivities(): Promise<Activity[]> {
       recurrenceLabel: { bn: 'দ্বিমাসিক', en: 'Bimonthly' },
     },
     {
-      id: 'sample-activity-3',
+      id: 'sample-activity-5',
+      category: 'recurring',
       title: {
         bn: 'ত্রৈমাসিক পর্যালোচনা সভা',
         en: 'Quarterly review meeting',
       },
       dateLabel: { bn: 'ত্রৈমাসিকের শেষ শুক্রবার', en: 'Last Friday of the quarter' },
-      venue: { bn: '[স্থান শীঘ্রই যুক্ত হবে]', en: '[Venue coming soon]' },
+      venue: { bn: '[স্থান যাচাই প্রয়োজন]', en: '[Venue to be verified]' },
       recurrenceLabel: { bn: 'ত্রৈমাসিক', en: 'Quarterly' },
     },
   ];
 }
 
-export async function getUpcomingSafars(): Promise<SafarTrip[]> {
+export async function getSafars(): Promise<SafarTrip[]> {
   return [
     {
       id: 'sample-safar-1',
+      slug: 'mushapur',
+      status: 'upcoming',
+      verify: true,
       destination: { bn: 'মুছাপুর', en: 'Mushapur' },
       dateLabel: { bn: '[তারিখ শীঘ্রই ঘোষণা হবে]', en: '[Date to be announced]' },
+      routeLabel: {
+        bn: 'ফান্দাউক থেকে মুছাপুর (যাতায়াতের ব্যবস্থা যাচাই প্রয়োজন)',
+        en: 'Fandauk to Mushapur (transport to be verified)',
+      },
+      costLabel: {
+        bn: '[খরচ যাচাই প্রয়োজন]',
+        en: '[Cost to be verified]',
+      },
+      seatsLabel: {
+        bn: '[আসন সংখ্যা যাচাই প্রয়োজন]',
+        en: '[Seat count to be verified]',
+      },
       note: {
-        bn: 'সফরে অংশগ্রহণে আগ্রহীদের নিচের ফর্মে নিবন্ধনের অনুরোধ পাঠান।',
-        en: 'Those wishing to join the safar are requested to register using the form below.',
+        bn: 'সফরে অংশগ্রহণে আগ্রহীদের নিবন্ধনের অনুরোধ পাঠান। নিশ্চিতকরণের জন্য দরবার থেকে কল করা হবে।',
+        en: 'Those wishing to join the safar are requested to register. The Darbar will call to confirm.',
+      },
+    },
+    {
+      id: 'sample-safar-2',
+      slug: 'mushapur-2025',
+      status: 'past',
+      verify: true,
+      destination: { bn: 'মুছাপুর', en: 'Mushapur' },
+      dateLabel: { bn: '২০২৫ [সঠিক তারিখ যাচাই প্রয়োজন]', en: '2025 [exact date to be verified]' },
+      routeLabel: {
+        bn: 'ফান্দাউক থেকে মুছাপুর',
+        en: 'Fandauk to Mushapur',
+      },
+      costLabel: {
+        bn: '[খরচ যাচাই প্রয়োজন]',
+        en: '[Cost to be verified]',
+      },
+      seatsLabel: {
+        bn: '[আসন সংখ্যা যাচাই প্রয়োজন]',
+        en: '[Seat count to be verified]',
+      },
+      note: {
+        bn: '২০২৫ সালের সফর সম্পন্ন হয়েছে।',
+        en: 'The 2025 safar has been completed.',
       },
     },
   ];
+}
+
+export async function getSafarBySlug(
+  slug: string,
+): Promise<SafarTrip | null> {
+  return (await getSafars()).find((s) => s.slug === slug) ?? null;
 }

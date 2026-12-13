@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArchFrame } from '@/components/ui/arch-frame';
+import { ChipButton } from '@/components/ui/chip-button';
 import { GeometricPattern } from '@/components/ui/geometric-pattern';
 import { cn } from '@/lib/utils';
 import { mediaToneClasses } from './media-tile';
@@ -34,57 +35,35 @@ export function AlbumGrid({ albums }: { albums: AlbumCardView[] }) {
       (year === 'all' || a.year === year),
   );
 
-  const chipClass = (selected: boolean) =>
-    cn(
-      'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium',
-      selected
-        ? 'border-primary bg-primary text-white'
-        : 'border-sand text-text/70 hover:border-primary/40',
-    );
-
   return (
     <>
       <div className="flex flex-wrap gap-2" role="group" aria-label={t('all')}>
-        <button
-          type="button"
-          onClick={() => setFilter('all')}
-          aria-pressed={filter === 'all'}
-          className={chipClass(filter === 'all')}
-        >
+        <ChipButton selected={filter === 'all'} onClick={() => setFilter('all')}>
           {t('all')}
-        </button>
+        </ChipButton>
         {CATEGORIES.map((category) => (
-          <button
+          <ChipButton
             key={category}
-            type="button"
+            selected={filter === category}
             onClick={() => setFilter(category)}
-            aria-pressed={filter === category}
-            className={chipClass(filter === category)}
           >
             {t(`categories.${category}`)}
-          </button>
+          </ChipButton>
         ))}
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('year')}>
-        <button
-          type="button"
-          onClick={() => setYear('all')}
-          aria-pressed={year === 'all'}
-          className={chipClass(year === 'all')}
-        >
+        <ChipButton selected={year === 'all'} onClick={() => setYear('all')}>
           {t('all')}
-        </button>
+        </ChipButton>
         {years.map((y) => (
-          <button
+          <ChipButton
             key={y}
-            type="button"
+            selected={year === y}
             onClick={() => setYear(y)}
-            aria-pressed={year === y}
-            className={chipClass(year === y)}
           >
             {y}
-          </button>
+          </ChipButton>
         ))}
       </div>
 

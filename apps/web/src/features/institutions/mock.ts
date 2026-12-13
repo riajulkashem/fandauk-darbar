@@ -1,6 +1,10 @@
 import type { Institution } from './types';
 
-/** Sample data (UI phase). Phase 3: swap bodies for API fetches. [VERIFY] profiles. */
+/**
+ * Sample data (UI phase) behind the institutions repository seam.
+ * History lines follow final plan §5.3 (unconfirmed → VerifyTag in UI);
+ * class lists are placeholders pending Darbar confirmation.
+ */
 const institutions: Institution[] = [
   {
     slug: 'hafizi-madrasa',
@@ -19,6 +23,20 @@ const institutions: Institution[] = [
         en: 'The madrasa’s income and expenses are linked to the Darbar’s main accounts, and donors’ contributions directly support this work.',
       },
     ],
+    historyLine: {
+      bn: '১৯৮৬ সালে ফান্দাউক মদিনাতুল উলুম হাফিজিয়া মাদরাসা প্রতিষ্ঠিত হয়।',
+      en: 'Fandauk Madinat-ul-Ulum Hafizia Madrasa was founded in 1986.',
+    },
+    classesList: [
+      { bn: 'হিফজ বিভাগ', en: 'Hifz section' },
+      { bn: 'নাজেরা বিভাগ', en: 'Nazera section' },
+      { bn: 'প্রাথমিক শিক্ষা', en: 'Primary education' },
+    ],
+    classesVerify: true,
+    contactNote: {
+      bn: 'বিস্তারিত তথ্যের জন্য দরবারের কেন্দ্রীয় অফিসে যোগাযোগ করুন।',
+      en: 'For details, please contact the Darbar’s central office.',
+    },
   },
   {
     slug: 'alia-madrasa',
@@ -29,10 +47,23 @@ const institutions: Institution[] = [
     },
     details: [
       {
-        bn: 'আলিয়া মাদ্রাসায় আরবি, বাংলা, ইংরেজি ও গণিতসহ সুষম পাঠ্যক্রম অনুসরণ করা হয়। [VERIFY — শ্রেণি ও পাঠক্রমের বিবরণ যুক্ত হবে।]',
-        en: 'The Alia Madrasa follows a balanced curriculum including Arabic, Bangla, English and mathematics. [VERIFY — class and curriculum details to be added.]',
+        bn: 'আলিয়া মাদ্রাসায় আরবি, বাংলা, ইংরেজি ও গণিতসহ সুষম পাঠ্যক্রম অনুসরণ করা হয়।',
+        en: 'The Alia Madrasa follows a balanced curriculum including Arabic, Bangla, English and mathematics.',
       },
     ],
+    historyLine: {
+      bn: '১৯৫৯ সালে ফান্দাউক মদিনাতুল উলুম আলিয়া মাদরাসা প্রতিষ্ঠিত হয়।',
+      en: 'Fandauk Madinat-ul-Ulum Alia Madrasa was founded in 1959.',
+    },
+    classesList: [
+      { bn: 'প্রাথমিক স্তর', en: 'Primary level' },
+      { bn: 'মাধ্যমিক স্তর', en: 'Secondary level' },
+    ],
+    classesVerify: true,
+    contactNote: {
+      bn: 'বিস্তারিত তথ্যের জন্য দরবারের কেন্দ্রীয় অফিসে যোগাযোগ করুন।',
+      en: 'For details, please contact the Darbar’s central office.',
+    },
   },
   {
     slug: 'other-institutions',
@@ -47,6 +78,16 @@ const institutions: Institution[] = [
         en: 'Information about the Darbar’s other institutions will be added to this page in due course.',
       },
     ],
+    historyLine: {
+      bn: 'দরবারের অন্যান্য প্রতিষ্ঠানসমূহের ইতিহাস ধারাবাহিকভাবে যুক্ত হবে।',
+      en: 'The history of the Darbar’s other institutions will be added in due course.',
+    },
+    classesList: [],
+    classesVerify: true,
+    contactNote: {
+      bn: 'বিস্তারিত তথ্যের জন্য দরবারের কেন্দ্রীয় অফিসে যোগাযোগ করুন।',
+      en: 'For details, please contact the Darbar’s central office.',
+    },
   },
 ];
 
