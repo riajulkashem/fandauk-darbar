@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
+import { MotionProvider } from '@/components/motion/motion-provider';
 import '../globals.css';
 
 /*
@@ -43,7 +44,28 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'site' });
 
-  return { title: t('name'), description: t('tagline') };
+  const description = t('tagline');
+  return {
+    metadataBase: new URL(
+      process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
+    ),
+    title: t('name'),
+    description,
+    openGraph: {
+      title: t('name'),
+      description,
+      type: 'website',
+      siteName: t('name'),
+      locale: locale === 'bn' ? 'bn_BD' : 'en_US',
+      alternateLocale: [locale === 'bn' ? 'en_US' : 'bn_BD'],
+      images: ['/opengraph-image'],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: t('name'),
+      description,
+    },
+  };
 }
 
 export default async function LocaleLayout({
@@ -64,9 +86,11 @@ export default async function LocaleLayout({
       className={`${bodyFont.variable} ${displayFont.variable} ${arabicFont.variable}`}
     >
       <body className="bg-bg font-sans text-text antialiased">
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          {children}
-        </NextIntlClientProvider>
+        <MotionProvider>
+          <NextIntlClientProvider locale={locale} messages={messages}>
+            {children}
+          </NextIntlClientProvider>
+        </MotionProvider>
       </body>
     </html>
   );

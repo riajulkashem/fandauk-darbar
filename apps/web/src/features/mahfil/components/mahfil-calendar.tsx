@@ -8,6 +8,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { PatternDivider } from '@/components/ui/pattern-divider';
 import { ChipButton } from '@/components/ui/chip-button';
+import { Reveal } from '@/components/motion/reveal';
 import { FormField, fieldInputClass } from '@/components/ui/form-field';
 import type { Locale } from '@/i18n/routing';
 import { dateParts, formatMonthYear } from '@/lib/format';
@@ -81,10 +82,11 @@ export function MahfilCalendar({ mahfils, locale }: MahfilCalendarProps) {
       ? 'requested'
       : m.status;
 
-  const renderTicket = (mahfil: Mahfil) => {
+  const renderTicket = (mahfil: Mahfil, index = 0) => {
     const status = effectiveStatus(mahfil);
     const parts = dateParts(locale, new Date(`${mahfil.dateISO}T12:00:00+06:00`));
     return (
+      <Reveal delay={Math.min(index, 4) * 0.06}>
       <MahfilTicket
         key={mahfil.id}
         title={pickLocalized(mahfil.title, locale)}
@@ -104,6 +106,7 @@ export function MahfilCalendar({ mahfils, locale }: MahfilCalendarProps) {
         }
         verifyLabel={mahfil.verify ? common('verifyTag') : undefined}
       />
+      </Reveal>
     );
   };
 
@@ -188,8 +191,8 @@ export function MahfilCalendar({ mahfils, locale }: MahfilCalendarProps) {
         </div>
       ) : view === 'list' ? (
         <ul className="mt-8 space-y-4">
-          {filtered.map((mahfil) => (
-            <li key={mahfil.id}>{renderTicket(mahfil)}</li>
+          {filtered.map((mahfil, index) => (
+            <li key={mahfil.id}>{renderTicket(mahfil, index)}</li>
           ))}
         </ul>
       ) : (
@@ -200,8 +203,8 @@ export function MahfilCalendar({ mahfils, locale }: MahfilCalendarProps) {
                 {formatMonthYear(locale, new Date(`${monthKey}-15T12:00:00+06:00`))}
               </h2>
               <ul className="mt-4 space-y-4">
-                {items.map((mahfil) => (
-                  <li key={mahfil.id}>{renderTicket(mahfil)}</li>
+                {items.map((mahfil, index) => (
+                  <li key={mahfil.id}>{renderTicket(mahfil, index)}</li>
                 ))}
               </ul>
             </section>

@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { PrayerStrip } from '@/components/islamic-tools/prayer-strip';
 import { ToolLinkCard } from '@/components/islamic-tools/tool-link-card';
+import { HeroDome } from '@/components/three/hero-dome';
+import { Reveal } from '@/components/motion/reveal';
 import { ArchFrame } from '@/components/ui/arch-frame';
 import { GeometricPattern } from '@/components/ui/geometric-pattern';
 import { Button } from '@/components/ui/button';
@@ -64,12 +66,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
     <>
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 hidden w-2/3 text-primary/10 md:block"
-        >
-          <GeometricPattern />
-        </div>
+        <HeroDome />
         <div className="shell relative pb-28 pt-14 sm:pt-20">
           <p className="font-display text-lg font-semibold text-accent-ink">
             {t('eyebrow')}
@@ -99,11 +96,14 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
 
       {/* Today's prayers — overlaps the hero's bottom edge (plan §5.1) */}
       <div className="shell relative z-10 -mt-20">
-        <PrayerStrip data={prayers} locale={locale} />
+        <Reveal>
+          <PrayerStrip data={prayers} locale={locale} />
+        </Reveal>
       </div>
 
       {/* Next mahfil */}
       <section id="next-mahfil" className="shell scroll-mt-24 py-14">
+        <Reveal>
         <SectionHeading title={t('nextMahfilTitle')} className="mb-6" />
         {nextMahfil ? (
           <MahfilTicket
@@ -127,6 +127,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         ) : (
           <p className="text-text/70">{t('noMahfil')}</p>
         )}
+        </Reveal>
       </section>
 
       <div className="shell">
@@ -151,7 +152,8 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         <SectionHeading title={t('institutionsTitle')} className="mb-8" />
         <div className="grid gap-8 sm:grid-cols-3">
           {institutions.map((institution, i) => (
-            <div key={institution.slug}>
+            <Reveal key={institution.slug} delay={i * 0.07}>
+            <div>
               <Link
                 href={withLocale(locale, `/institutions/${institution.slug}`)}
                 aria-label={pickLocalized(institution.name, locale)}
@@ -177,6 +179,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
                 {pickLocalized(institution.summary, locale)}
               </p>
             </div>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -189,11 +192,13 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
           hrefLabel={t('seeAllNotices')}
           className="mb-2"
         />
+        <Reveal>
         <div className="divide-y divide-sand/70">
           {notices.map((notice) => (
             <NoticeRow key={notice.id} notice={notice} locale={locale} />
           ))}
         </div>
+        </Reveal>
       </section>
 
       {/* Gallery preview */}
@@ -204,7 +209,9 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
           hrefLabel={t('seeAllGallery')}
           className="mb-6"
         />
-        <GalleryPreview locale={locale} />
+        <Reveal>
+          <GalleryPreview locale={locale} />
+        </Reveal>
       </section>
 
       {/* Donation band */}
@@ -216,6 +223,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
           <GeometricPattern />
         </div>
         <div className="shell relative py-14 sm:py-16">
+          <Reveal>
           <h2 className="max-w-2xl font-display text-3xl font-semibold sm:text-4xl">
             {t('donateBandTitle')}
           </h2>
@@ -241,6 +249,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
               {t('ctaDonate')}
             </Button>
           </div>
+          </Reveal>
         </div>
       </section>
 
@@ -250,12 +259,14 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {TOOL_LINKS.map(({ key, path }, i) => (
             <li key={key}>
+              <Reveal delay={i * 0.07} className="h-full">
               <ToolLinkCard
                 title={tools(key)}
                 description={tools(`${key}Desc`)}
                 href={withLocale(locale, path)}
                 tint={i % 2 === 0 ? 'mint' : 'marigold'}
               />
+              </Reveal>
             </li>
           ))}
         </ul>
