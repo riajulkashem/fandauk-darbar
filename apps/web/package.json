@@ -15,7 +15,6 @@
     "@react-three/fiber": "^9.8.2",
     "adhan": "^4.4.6",
     "lucide-react": "^1.91.0",
-    "motion": "^15.0.2",
     "next": "16.5.1",
     "next-intl": "^4.17.2",
     "react": "19.3.1",

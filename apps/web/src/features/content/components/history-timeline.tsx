@@ -2,9 +2,10 @@
 
 /**
  * Why client: the timeline line-draw + entry reveals animate on scroll
- * (final plan §4). Reduced motion is handled by MotionProvider.
+ * (final plan §4). Zero-dependency IO + CSS (see reveal.tsx rationale);
+ * the global reduced-motion reset in globals.css stills the line.
  */
-import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import { Reveal } from '@/components/motion/reveal';
 import type { Locale } from '@/i18n/routing';
 import { pickLocalized } from '@/lib/utils';
@@ -19,19 +20,41 @@ export function HistoryTimeline({
   locale: Locale;
   verifyLabel: string;
 }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [lineVisible, setLineVisible] = useState(false);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setLineVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setLineVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="relative max-w-3xl">
+    <div ref={wrapRef} className="relative max-w-3xl">
       <div
         aria-hidden="true"
         className="absolute inset-y-0 left-0 w-[2px] bg-sand"
       />
-      <motion.div
+      <div
         aria-hidden="true"
         className="absolute inset-y-0 left-0 w-[2px] origin-top bg-accent"
-        initial={{ scaleY: 0 }}
-        whileInView={{ scaleY: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.9, ease: 'easeOut' }}
+        style={{
+          transform: lineVisible ? 'scaleY(1)' : 'scaleY(0)',
+          transition: 'transform 900ms ease-out',
+        }}
       />
       <ol className="relative space-y-12 pl-8">
         {entries.map((entry, i) => (

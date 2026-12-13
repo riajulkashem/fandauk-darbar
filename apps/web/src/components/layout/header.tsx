@@ -37,10 +37,10 @@ export async function Header({ locale }: { locale: Locale }) {
             alt=""
             width={512}
             height={215}
-            className="h-9 w-auto sm:h-10"
+            className="h-8 w-auto sm:h-10"
             priority
           />
-          <span className="font-display text-lg font-bold text-primary sm:text-xl">
+          <span className="whitespace-nowrap font-display text-base font-bold text-primary sm:text-xl">
             {site('name')}
           </span>
         </Link>
@@ -59,14 +59,15 @@ export async function Header({ locale }: { locale: Locale }) {
 
         <div className="flex items-center gap-1 sm:gap-3">
           <LanguageSwitch className="hidden sm:flex" />
-          <Button
-            href={withLocale(locale, '/donate')}
-            variant="accent"
-            size="sm"
-            className="hidden sm:inline-flex"
-          >
-            {nav('donate')}
-          </Button>
+          <span className="hidden sm:inline-flex">
+            <Button
+              href={withLocale(locale, '/donate')}
+              variant="accent"
+              size="sm"
+            >
+              {nav('donate')}
+            </Button>
+          </span>
           <MobileNav links={links} />
         </div>
       </div>

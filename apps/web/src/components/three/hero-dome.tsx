@@ -8,7 +8,6 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { motion } from 'motion/react';
 import { GeometricPattern } from '../ui/geometric-pattern';
 
 const HeroCanvas = dynamic(
@@ -71,14 +70,9 @@ export function HeroDome() {
     >
       <GeometricPattern />
       {showCanvas ? (
-        <motion.div
-          className="absolute inset-0"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
-        >
+        <div className="hero-fade absolute inset-0">
           <HeroCanvas />
-        </motion.div>
+        </div>
       ) : null}
     </div>
   );

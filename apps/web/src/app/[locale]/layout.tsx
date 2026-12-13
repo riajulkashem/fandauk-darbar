@@ -4,7 +4,6 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
-import { MotionProvider } from '@/components/motion/motion-provider';
 import '../globals.css';
 
 /*
@@ -86,11 +85,9 @@ export default async function LocaleLayout({
       className={`${bodyFont.variable} ${displayFont.variable} ${arabicFont.variable}`}
     >
       <body className="bg-bg font-sans text-text antialiased">
-        <MotionProvider>
-          <NextIntlClientProvider locale={locale} messages={messages}>
-            {children}
-          </NextIntlClientProvider>
-        </MotionProvider>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          {children}
+        </NextIntlClientProvider>
       </body>
     </html>
   );

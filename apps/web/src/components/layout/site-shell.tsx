@@ -22,7 +22,7 @@ export async function SiteShell({
 
   const bottomItems: NavLinkItem[] = [
     { label: nav('home'), href: withLocale(locale, '/') },
-    { label: nav('mahfil'), href: withLocale(locale, '/mahfil') },
+    { label: nav('mahfilShort'), href: withLocale(locale, '/mahfil') },
     { label: nav('donate'), href: withLocale(locale, '/donate') },
     { label: nav('prayer'), href: withLocale(locale, '/tools/prayer-times') },
   ];
