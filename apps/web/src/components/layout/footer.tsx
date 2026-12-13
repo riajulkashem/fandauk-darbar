@@ -1,0 +1,84 @@
+import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
+import type { Locale } from '@/i18n/routing';
+import { withLocale } from '@/lib/utils';
+
+const EXPLORE_PATHS = [
+  { key: 'about', path: '/about' },
+  { key: 'mahfil', path: '/mahfil' },
+  { key: 'institutions', path: '/institutions' },
+  { key: 'gallery', path: '/gallery' },
+  { key: 'notices', path: '/notices' },
+  { key: 'contact', path: '/contact' },
+] as const;
+
+const TOOL_PATHS = [
+  { key: 'prayerTimes', path: '/tools/prayer-times' },
+  { key: 'hijri', path: '/tools/hijri' },
+  { key: 'qibla', path: '/tools/qibla' },
+  { key: 'zakat', path: '/tools/zakat' },
+  { key: 'tasbih', path: '/tools/tasbih' },
+  { key: 'duas', path: '/tools/duas' },
+] as const;
+
+export async function Footer({ locale }: { locale: Locale }) {
+  const site = await getTranslations({ locale, namespace: 'site' });
+  const nav = await getTranslations({ locale, namespace: 'nav' });
+  const tools = await getTranslations({ locale, namespace: 'tools' });
+  const footer = await getTranslations({ locale, namespace: 'footer' });
+  const common = await getTranslations({ locale, namespace: 'common' });
+
+  return (
+    <footer className="bg-forest-deep text-paper">
+      <div className="shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <p className="font-display text-xl font-bold">{site('name')}</p>
+          <p className="mt-2 text-paper/70">{site('tagline')}</p>
+          <p className="mt-4 text-sm text-paper/50">{footer('privacyNote')}</p>
+        </div>
+
+        <nav aria-label={footer('exploreTitle')}>
+          <h2 className="font-semibold">{footer('exploreTitle')}</h2>
+          <ul className="mt-3 space-y-2">
+            {EXPLORE_PATHS.map(({ key, path }) => (
+              <li key={key}>
+                <Link
+                  href={withLocale(locale, path)}
+                  className="inline-flex min-h-11 items-center text-paper/80 hover:text-paper"
+                >
+                  {nav(key)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <nav aria-label={footer('toolsTitle')}>
+          <h2 className="font-semibold">{footer('toolsTitle')}</h2>
+          <ul className="mt-3 space-y-2">
+            {TOOL_PATHS.map(({ key, path }) => (
+              <li key={key}>
+                <Link
+                  href={withLocale(locale, path)}
+                  className="inline-flex min-h-11 items-center text-paper/80 hover:text-paper"
+                >
+                  {tools(key)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div>
+          <h2 className="font-semibold">{footer('contactTitle')}</h2>
+          <address className="mt-3 space-y-2 not-italic text-paper/80">
+            <p>{footer('address')}</p>
+            <p>{footer('phone')}</p>
+          </address>
+          <p className="mt-4 text-sm text-paper/50">{footer('prayerNote')}</p>
+          <p className="mt-2 text-sm text-paper/40">{common('sampleNote')}</p>
+        </div>
+      </div>
+    </footer>
+  );
+}

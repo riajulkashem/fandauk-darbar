@@ -1,9 +1,37 @@
 import type { Metadata } from 'next';
+import { Amiri, Hind_Siliguri, Noto_Serif_Bengali } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import '../globals.css';
+
+/*
+ * Fonts (docs/website-plan.md §1): Hind Siliguri = body/UI (Bangla-first),
+ * Noto Serif Bengali = display headings, Amiri = Arabic (Quran/duas only).
+ * Self-hosted by next/font with display: swap; mapped to Tailwind tokens
+ * in globals.css. Only used weights/subsets are downloaded.
+ */
+const bodyFont = Hind_Siliguri({
+  subsets: ['bengali', 'latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-body',
+  display: 'swap',
+});
+
+const displayFont = Noto_Serif_Bengali({
+  subsets: ['bengali', 'latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-serif-bn',
+  display: 'swap',
+});
+
+const arabicFont = Amiri({
+  subsets: ['arabic'],
+  weight: ['400', '700'],
+  variable: '--font-amiri',
+  display: 'swap',
+});
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -31,8 +59,11 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale}>
-      <body>
+    <html
+      lang={locale}
+      className={`${bodyFont.variable} ${displayFont.variable} ${arabicFont.variable}`}
+    >
+      <body className="bg-paper font-sans text-ink antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
           {children}
         </NextIntlClientProvider>

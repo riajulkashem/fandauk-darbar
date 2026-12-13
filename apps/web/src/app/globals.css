@@ -1,17 +1,60 @@
 @import "tailwindcss";
 
 /*
- * Bangla-first typography. The webfont loading decision (next/font with a
- * Bengali subset vs. system stack) is made in the UI phase, per the PRD's
- * "typography tested using real content" requirement.
+ * Design tokens — single source of truth (docs/website-plan.md §1).
+ * Palette: deep mosque emerald + warm paper + sparing brass.
+ * Fonts are loaded in app/[locale]/layout.tsx via next/font (--font-body,
+ * --font-serif-bn, --font-amiri) and mapped to Tailwind here.
  */
-:root {
-  --font-sans: "Noto Sans Bengali", "Hind Siliguri", system-ui, -apple-system,
-    "Segoe UI", sans-serif;
+@theme inline {
+  --color-ink: #17251f;
+  --color-forest: #0c4a34;
+  --color-forest-deep: #072e21;
+  --color-paper: #fbfaf5;
+  --color-sand: #e8e1cf;
+  --color-brass: #b07e2b;
+  --color-brass-dark: #8f651f;
+  --color-success: #1e7a46;
+  --color-warning: #9a6b16;
+  --color-error: #b3261e;
+
+  --font-sans: var(--font-body);
+  --font-display: var(--font-serif-bn);
+  --font-arabic: var(--font-amiri);
 }
 
-body {
-  font-family: var(--font-sans);
+@layer base {
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.75;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-brass) 28%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brass);
+    outline-offset: 2px;
+  }
+}
+
+/* Page shell width — one definition, reused everywhere (DRY). */
+@layer components {
+  .shell {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 72rem;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .shell {
+      padding-inline: 2rem;
+    }
+  }
 }
 
 /* Short, non-blocking motion only; honour reduced-motion (PRD). */

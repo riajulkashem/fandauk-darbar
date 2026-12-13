@@ -1,32 +1,29 @@
 import { getTranslations } from 'next-intl/server';
-import Link from 'next/link';
+import type { Locale } from '@/i18n/routing';
+import { Footer } from '@/components/layout/footer';
+import { Header } from '@/components/layout/header';
 
 export default async function PublicLayout({
   children,
+  params,
 }: LayoutProps<'/[locale]'>) {
-  const t = await getTranslations('site');
-  const nav = await getTranslations('nav');
+  // Root [locale] layout already 404s unsupported locales.
+  const locale = (await params).locale as Locale;
+  const common = await getTranslations({ locale, namespace: 'common' });
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b border-emerald-950/10 px-4 py-3 sm:px-8">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
-          <Link href="/" className="text-lg font-semibold">
-            {t('name')}
-          </Link>
-          <nav aria-label="Primary" className="flex gap-4 text-sm">
-            <Link href="/">{nav('home')}</Link>
-            <span aria-hidden="true">·</span>
-            <Link href="/">{nav('donate')}</Link>
-          </nav>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-forest focus:px-4 focus:py-2 focus:text-white"
+      >
+        {common('skipToContent')}
+      </a>
+      <Header locale={locale} />
+      <main id="main-content" className="flex-1">
         {children}
       </main>
-      <footer className="border-t border-emerald-950/10 px-4 py-4 text-sm sm:px-8">
-        <div className="mx-auto w-full max-w-6xl">{t('name')}</div>
-      </footer>
+      <Footer locale={locale} />
     </div>
   );
 }

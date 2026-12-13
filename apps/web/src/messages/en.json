@@ -3,6 +3,11 @@
     "name": "Fandauk Darbar Sharif",
     "tagline": "About the Darbar, mahfil calendar, donations and Islamic tools"
   },
+  "common": {
+    "skipToContent": "Skip to main content",
+    "menu": "Menu",
+    "sampleNote": "Sample information — real content coming soon"
+  },
   "nav": {
     "home": "Home",
     "about": "About",
@@ -20,8 +25,67 @@
   },
   "home": {
     "title": "Fandauk Darbar Sharif",
-    "subtitle": "Assalamu alaikum. Use this website for Darbar information, the mahfil schedule, donations and Islamic tools.",
-    "structureNote": "This is the initial project-structure scaffold — the real pages come in the next steps."
+    "subtitle": "Mahfil schedule, donations and Islamic tools — everything about the Darbar in one place.",
+    "ctaDonate": "Donate now",
+    "ctaMahfil": "See the next mahfil",
+    "nextMahfilTitle": "Next Mahfil",
+    "openSlot": "Open slot available",
+    "bookingRequest": "Request a booking",
+    "noMahfil": "No mahfil is scheduled right now — see the calendar.",
+    "noticesTitle": "Latest Notices",
+    "seeAllNotices": "All notices",
+    "institutionsTitle": "Our Institutions",
+    "toolsTitle": "Islamic Tools",
+    "donateBandTitle": "Your donation serves orphans and madrasas",
+    "donateBandText": "Donations are fully private — your name and amount are never shown publicly."
+  },
+  "prayer": {
+    "title": "Prayer Times",
+    "nextPrayer": "Next prayer",
+    "seeAllTimes": "See all times",
+    "sehri": "Sehri",
+    "iftar": "Iftar",
+    "names": {
+      "fajr": "Fajr",
+      "sunrise": "Sunrise",
+      "dhuhr": "Dhuhr",
+      "asr": "Asr",
+      "maghrib": "Maghrib",
+      "isha": "Isha"
+    }
+  },
+  "donations": {
+    "purposes": {
+      "orphanage": "Orphanage",
+      "madrasa": "Madrasa",
+      "complex": "Complex project",
+      "mahfil": "Mahfil",
+      "general": "General fund"
+    }
+  },
+  "tools": {
+    "title": "Islamic Tools",
+    "prayerTimes": "Prayer Times",
+    "prayerTimesDesc": "Today's prayers, Sehri and Iftar by district.",
+    "hijri": "Hijri Calendar",
+    "hijriDesc": "Hijri month view adjusted for local moon sighting.",
+    "qibla": "Qibla Finder",
+    "qiblaDesc": "Find the Qibla by compass, with a map fallback.",
+    "zakat": "Zakat Calculator",
+    "zakatDesc": "Work out your Zakat against the nisab.",
+    "tasbih": "Digital Tasbih",
+    "tasbihDesc": "Count your tasbih on your phone — saved on this device.",
+    "duas": "Duas & Quran",
+    "duasDesc": "Read duas and Quran from a verified source."
+  },
+  "footer": {
+    "exploreTitle": "Explore",
+    "toolsTitle": "Islamic Tools",
+    "contactTitle": "Contact",
+    "address": "[Address coming soon]",
+    "phone": "[Phone coming soon]",
+    "privacyNote": "Darbar accounts are fully private — selected totals are published only with permission.",
+    "prayerNote": "Prayer-time calculation method is set by the Darbar."
   },
   "admin": {
     "title": "Admin Panel",
