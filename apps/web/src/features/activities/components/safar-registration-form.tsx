@@ -1,6 +1,12 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+/**
+ * Why client: interactive form. Sample submit in the UI phase (no network);
+ * phase 3 wires it to the API through the activities repository.
+ */
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,50 +15,40 @@ import {
   fieldInputClass,
 } from '@/components/ui/form-field';
 import { cn } from '@/lib/utils';
+import {
+  safarRegistrationSchema,
+  type SafarRegistrationFormValues,
+} from '../schema';
 
 export interface SafarOption {
   id: string;
   label: string;
 }
 
-/**
- * Safar registration request — sample submit in the UI phase;
- * phase 3 wires it to the API. Honeypot field silently traps bots.
- */
 export function SafarRegistrationForm({ trips }: { trips: SafarOption[] }) {
   const t = useTranslations('forms');
   const [submitted, setSubmitted] = useState(false);
-  const [errors, setErrors] = useState<{
-    name?: string;
-    phone?: string;
-    trip?: string;
-  }>({});
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<SafarRegistrationFormValues>({
+    resolver: zodResolver(safarRegistrationSchema),
+  });
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    if (String(formData.get('website') ?? '').trim()) {
-      setSubmitted(true);
-      return;
-    }
-    const name = String(formData.get('name') ?? '').trim();
-    const phone = String(formData.get('phone') ?? '').trim();
-    const trip = String(formData.get('trip') ?? '').trim();
-
-    const nextErrors: typeof errors = {};
-    if (!name) nextErrors.name = t('requiredError');
-    if (!phone) nextErrors.phone = t('requiredError');
-    else if (phone.replace(/\D/g, '').length < 10)
-      nextErrors.phone = t('phoneError');
-    if (!trip) nextErrors.trip = t('requiredError');
-
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length === 0) setSubmitted(true);
-  }
+  const errorText = (code?: string) =>
+    code === 'required'
+      ? t('requiredError')
+      : code === 'phone'
+        ? t('phoneError')
+        : code === 'positive'
+          ? t('positiveError')
+          : undefined;
 
   if (submitted) {
     return (
-      <div className="rounded-3xl border border-success/40 bg-success/5 p-6">
+      <div className="rounded-[20px] border border-success/40 bg-success/5 p-6">
         <h3 className="font-display text-xl font-semibold text-primary">
           {t('successTitle')}
         </h3>
@@ -60,7 +56,10 @@ export function SafarRegistrationForm({ trips }: { trips: SafarOption[] }) {
         <Button
           variant="ghost"
           className="mt-4 -ml-3"
-          onClick={() => setSubmitted(false)}
+          onClick={() => {
+            reset();
+            setSubmitted(false);
+          }}
         >
           {t('sendAnother')}
         </Button>
@@ -69,59 +68,38 @@ export function SafarRegistrationForm({ trips }: { trips: SafarOption[] }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <form
+      noValidate
+      onSubmit={(e) => {
+        const fd = new FormData(e.currentTarget);
+        if (String(fd.get('website') ?? '').trim()) {
+          setSubmitted(true); // bot trap
+          return;
+        }
+        void handleSubmit(() => setSubmitted(true))(e);
+      }}
+      className="space-y-5"
+    >
       <div className="grid gap-5 sm:grid-cols-2">
-        <FormField label={t('name')} htmlFor="safar-name" danger={errors.name}>
-          <input
-            id="safar-name"
-            name="name"
-            autoComplete="name"
-            className={cn(fieldInputClass, fieldErrorClass(errors.name))}
-            aria-invalid={Boolean(errors.name)}
-          />
+        <FormField label={t('name')} htmlFor="safar-name" error={errorText(errors.name?.message)}>
+          <input id="safar-name" autoComplete="name" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.name?.message)))} aria-invalid={Boolean(errors.name)} {...register('name')} />
         </FormField>
 
-        <FormField label={t('phone')} htmlFor="safar-phone" danger={errors.phone}>
-          <input
-            id="safar-phone"
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            inputMode="tel"
-            className={cn(fieldInputClass, fieldErrorClass(errors.phone))}
-            aria-invalid={Boolean(errors.phone)}
-          />
+        <FormField label={t('phone')} htmlFor="safar-phone" error={errorText(errors.phone?.message)}>
+          <input id="safar-phone" type="tel" autoComplete="tel" inputMode="tel" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.phone?.message)))} aria-invalid={Boolean(errors.phone)} {...register('phone')} />
         </FormField>
 
-        <FormField label={t('trip')} htmlFor="safar-trip" danger={errors.trip}>
-          <select
-            id="safar-trip"
-            name="trip"
-            defaultValue=""
-            className={cn(fieldInputClass, fieldErrorClass(errors.trip))}
-            aria-invalid={Boolean(errors.trip)}
-          >
-            <option value="" disabled>
-              —
-            </option>
+        <FormField label={t('trip')} htmlFor="safar-trip" error={errorText(errors.trip?.message)}>
+          <select id="safar-trip" defaultValue="" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.trip?.message)))} aria-invalid={Boolean(errors.trip)} {...register('trip')}>
+            <option value="" disabled>—</option>
             {trips.map((trip) => (
-              <option key={trip.id} value={trip.id}>
-                {trip.label}
-              </option>
+              <option key={trip.id} value={trip.id}>{trip.label}</option>
             ))}
           </select>
         </FormField>
 
-        <FormField label={t('partySize')} htmlFor="safar-party">
-          <input
-            id="safar-party"
-            name="partySize"
-            type="number"
-            min={0}
-            defaultValue={0}
-            inputMode="numeric"
-            className={fieldInputClass}
-          />
+        <FormField label={t('partySize')} htmlFor="safar-party" error={errorText(errors.partySize?.message)}>
+          <input id="safar-party" type="text" inputMode="numeric" defaultValue="0" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.partySize?.message)))} aria-invalid={Boolean(errors.partySize)} {...register('partySize')} />
         </FormField>
       </div>
 

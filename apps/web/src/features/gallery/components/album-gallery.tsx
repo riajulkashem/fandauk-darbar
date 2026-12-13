@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { MediaTile } from './media-tile';
 import type { MediaKind, MediaTone } from '../types';
 
@@ -128,10 +129,10 @@ export function AlbumGallery({
             <button
               type="button"
               onClick={() => step(-1)}
-              aria-label="‹"
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-bg/40 text-xl hover:border-accent hover:text-accent"
+              aria-label={t('prev')}
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-bg/40 hover:border-accent hover:text-accent"
             >
-              ‹
+              <ChevronLeft aria-hidden="true" className="h-6 w-6" />
             </button>
             <div className="mx-auto w-full max-w-4xl">
               <MediaTile
@@ -150,10 +151,10 @@ export function AlbumGallery({
             <button
               type="button"
               onClick={() => step(1)}
-              aria-label="›"
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-bg/40 text-xl hover:border-accent hover:text-accent"
+              aria-label={t('next')}
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-bg/40 hover:border-accent hover:text-accent"
             >
-              ›
+              <ChevronRight aria-hidden="true" className="h-6 w-6" />
             </button>
           </div>
         </div>

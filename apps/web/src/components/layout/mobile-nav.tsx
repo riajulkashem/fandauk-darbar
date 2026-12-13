@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { Menu, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { LanguageSwitch } from './language-switch';
@@ -29,7 +30,11 @@ export function MobileNav({ links }: { links: NavLinkItem[] }) {
         onClick={() => setOpen((v) => !v)}
         className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-primary hover:bg-primary/5"
       >
-        <span aria-hidden="true">{open ? '✕' : '☰'}</span>
+        {open ? (
+          <X aria-hidden="true" className="h-5 w-5" />
+        ) : (
+          <Menu aria-hidden="true" className="h-5 w-5" />
+        )}
         {t('menu')}
       </button>
 

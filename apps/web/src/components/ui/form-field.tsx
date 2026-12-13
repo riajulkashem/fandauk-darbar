@@ -9,17 +9,17 @@ interface FormFieldProps {
   label: string;
   htmlFor: string;
   hint?: string;
-  danger?: string;
+  error?: string;
   children: ReactNode;
   className?: string;
 }
 
-/** Label + control + hint/danger wrapper used by all request forms. */
+/** Label + control + hint/error wrapper used by all request forms. */
 export function FormField({
   label,
   htmlFor,
   hint,
-  danger,
+  error,
   children,
   className,
 }: FormFieldProps) {
@@ -29,18 +29,18 @@ export function FormField({
         {label}
       </label>
       {children}
-      {hint && !danger ? (
+      {hint && !error ? (
         <p className="mt-1.5 text-sm text-text/50">{hint}</p>
       ) : null}
-      {danger ? (
+      {error ? (
         <p role="alert" className="mt-1.5 text-sm font-medium text-danger">
-          {danger}
+          {error}
         </p>
       ) : null}
     </div>
   );
 }
 
-export function fieldErrorClass(danger?: string) {
-  return cn(danger && 'border-danger');
+export function fieldErrorClass(error?: string) {
+  return cn(error && 'border-danger');
 }

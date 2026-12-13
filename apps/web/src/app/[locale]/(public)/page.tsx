@@ -8,7 +8,8 @@ import { SectionHeading } from '@/components/ui/section-heading';
 import { PatternDivider } from '@/components/ui/pattern-divider';
 import { prayerRepository } from '@/features/islamic-tools/repository';
 import { mahfilRepository } from '@/features/mahfil/repository';
-import { MahfilCard } from '@/features/mahfil/components/mahfil-card';
+import { MahfilTicket } from '@/features/mahfil/components/mahfil-ticket';
+import { dateParts } from '@/lib/format';
 import { contentRepository } from '@/features/content/repository';
 import { NoticeRow } from '@/features/content/components/notice-row';
 import { institutionRepository } from '@/features/institutions/repository';
@@ -46,6 +47,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
     namespace: 'donations.purposes',
   });
   const common = await getTranslations({ locale, namespace: 'common' });
+  const mahfilPage = await getTranslations({ locale, namespace: 'mahfilPage' });
 
   const [prayers, nextMahfil, notices, institutions, intro, purposeIds] =
     await Promise.all([
@@ -103,7 +105,24 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       <section id="next-mahfil" className="shell scroll-mt-24 py-14">
         <SectionHeading title={t('nextMahfilTitle')} className="mb-6" />
         {nextMahfil ? (
-          <MahfilCard mahfil={nextMahfil} locale={locale} />
+          <MahfilTicket
+            title={pickLocalized(nextMahfil.title, locale)}
+            weekdayLabel={dateParts(locale, new Date(`${nextMahfil.dateISO}T12:00:00+06:00`)).weekday}
+            dayLabel={dateParts(locale, new Date(`${nextMahfil.dateISO}T12:00:00+06:00`)).day}
+            monthLabel={dateParts(locale, new Date(`${nextMahfil.dateISO}T12:00:00+06:00`)).month}
+            venue={pickLocalized(nextMahfil.venue, locale)}
+            timeLabel={nextMahfil.timeLabel}
+            districtLabel={pickLocalized(nextMahfil.districtLabel, locale)}
+            status={nextMahfil.status}
+            statusLabel={mahfilPage(`status.${nextMahfil.status}`)}
+            bookLabel={mahfilPage('bookSlot')}
+            bookHref={
+              nextMahfil.slotId
+                ? withLocale(locale, `/mahfil/book?slot=${nextMahfil.slotId}`)
+                : undefined
+            }
+            verifyLabel={nextMahfil.verify ? common('verifyTag') : undefined}
+          />
         ) : (
           <p className="text-text/70">{t('noMahfil')}</p>
         )}

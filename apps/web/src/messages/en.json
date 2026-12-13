@@ -134,6 +134,8 @@
     "mediaCount": "{count} photos/videos",
     "consentBadge": "Published with guardian consent",
     "year": "Year",
+    "prev": "Previous photo",
+    "next": "Next photo",
     "close": "Close",
     "counter": "{current} / {total}",
     "categories": {
@@ -167,7 +169,51 @@
     "requiredError": "This field is required.",
     "phoneError": "Please enter a valid mobile number (at least 10 digits).",
     "sendAnother": "Send another",
+    "positiveError": "Please enter 0 or more.",
     "websiteField": "Website"
+  },
+  "mahfilPage": {
+    "summary": "Upcoming mahfil schedule and open-slot information.",
+    "listView": "List",
+    "monthView": "Month",
+    "typeLabel": "Type",
+    "districtLabel": "District",
+    "yearLabel": "Year",
+    "allTypes": "All types",
+    "allDistricts": "All districts",
+    "allYears": "All years",
+    "bookSlot": "Book this slot",
+    "emptyTitle": "No mahfil this month",
+    "types": {
+      "annual": "Annual",
+      "monthly": "Monthly",
+      "weekly": "Weekly",
+      "other": "Other"
+    },
+    "status": {
+      "open": "Open",
+      "requested": "Requested",
+      "booked": "Booked",
+      "completed": "Completed"
+    }
+  },
+  "bookingPage": {
+    "title": "Mahfil booking request",
+    "summary": "Request a slot — the Darbar will verify and confirm.",
+    "slotLabel": "Selected slot",
+    "noSlot": "General request (no slot)",
+    "village": "Village",
+    "union": "Union",
+    "upazila": "Upazila",
+    "district": "District",
+    "preferredDate": "Preferred date",
+    "alternateDate": "Alternate date",
+    "eventType": "Event type",
+    "attendance": "Expected attendance",
+    "note": "Note",
+    "submit": "Send request",
+    "successTitle": "Request received",
+    "successText": "Your request has been received. The Darbar will contact you to confirm."
   },
   "admin": {
     "title": "Admin Panel",

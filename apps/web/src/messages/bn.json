@@ -134,6 +134,8 @@
     "mediaCount": "{count}টি ছবি/ভিডিও",
     "consentBadge": "অভিভাবকের অনুমতিক্রমে",
     "year": "বছর",
+    "prev": "আগের ছবি",
+    "next": "পরের ছবি",
     "close": "বন্ধ করুন",
     "counter": "{current} / {total}",
     "categories": {
@@ -167,7 +169,51 @@
     "requiredError": "এই ঘরটি পূরণ করা আবশ্যক।",
     "phoneError": "সঠিক মোবাইল নম্বর দিন (কমপক্ষে ১০টি অঙ্ক)।",
     "sendAnother": "আরেকটি পাঠান",
+    "positiveError": "০ বা তার বেশি সংখ্যা দিন।",
     "websiteField": "ওয়েবসাইট"
+  },
+  "mahfilPage": {
+    "summary": "আসন্ন মাহফিলের সূচি ও খালি স্লটের তথ্য।",
+    "listView": "লিস্ট",
+    "monthView": "মাস",
+    "typeLabel": "ধরন",
+    "districtLabel": "জেলা",
+    "yearLabel": "সাল",
+    "allTypes": "সব ধরন",
+    "allDistricts": "সব জেলা",
+    "allYears": "সব সাল",
+    "bookSlot": "স্লট বুক করুন",
+    "emptyTitle": "এই মাসে কোনো মাহফিল নেই",
+    "types": {
+      "annual": "বার্ষিক",
+      "monthly": "মাসিক",
+      "weekly": "সাপ্তাহিক",
+      "other": "অন্যান্য"
+    },
+    "status": {
+      "open": "খালি",
+      "requested": "অনুরোধ করা হয়েছে",
+      "booked": "বুকড",
+      "completed": "সম্পন্ন"
+    }
+  },
+  "bookingPage": {
+    "title": "মাহফিল বুকিংয়ের অনুরোধ",
+    "summary": "স্লটের জন্য অনুরোধ পাঠান — দরবার যাচাই করে নিশ্চিত করবে।",
+    "slotLabel": "নির্বাচিত স্লট",
+    "noSlot": "সাধারণ অনুরোধ (স্লট ছাড়া)",
+    "village": "গ্রাম",
+    "union": "ইউনিয়ন",
+    "upazila": "উপজেলা",
+    "district": "জেলা",
+    "preferredDate": "পছন্দের তারিখ",
+    "alternateDate": "বিকল্প তারিখ",
+    "eventType": "অনুষ্ঠানের ধরন",
+    "attendance": "প্রত্যাশিত উপস্থিতি",
+    "note": "মন্তব্য",
+    "submit": "অনুরোধ পাঠান",
+    "successTitle": "অনুরোধ পাওয়া গেছে",
+    "successText": "আপনার অনুরোধ পাওয়া গেছে। দরবার থেকে যোগাযোগ করে নিশ্চিত করা হবে।"
   },
   "admin": {
     "title": "অ্যাডমিন প্যানেল",

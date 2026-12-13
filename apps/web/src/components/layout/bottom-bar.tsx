@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { CalendarDays, Clock, HeartHandshake, Home, Menu } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LanguageSwitch } from './language-switch';
 import type { NavLinkItem } from './mobile-nav';
@@ -52,17 +53,19 @@ export function BottomBar({ items, donateHref, menuLinks }: BottomBarProps) {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-sand bg-bg/97 pb-[env(safe-area-inset-bottom)] backdrop-blur"
       >
         <ul className="grid grid-cols-5">
-          {items.map((item) => {
+          {items.map((item, index) => {
             const isDonate = item.href === donateHref;
+            const Icon = [Home, CalendarDays, HeartHandshake, Clock][index];
             return (
               <li key={item.href}>
                 <Link
                   href={item.href}
                   className={cn(
-                    'flex min-h-14 items-center justify-center px-1 text-[13px] font-medium',
+                    'flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[13px] font-medium',
                     isDonate ? 'text-accent-ink' : 'text-text/80',
                   )}
                 >
+                  {Icon ? <Icon aria-hidden="true" className="h-5 w-5" /> : null}
                   {item.label}
                 </Link>
               </li>
@@ -73,8 +76,9 @@ export function BottomBar({ items, donateHref, menuLinks }: BottomBarProps) {
               type="button"
               aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
-              className="flex min-h-14 w-full items-center justify-center px-1 text-[13px] font-medium text-text/80"
+              className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-[13px] font-medium text-text/80"
             >
+              <Menu aria-hidden="true" className="h-5 w-5" />
               {common('menu')}
             </button>
           </li>
