@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/i18n/routing';
@@ -29,9 +30,19 @@ export async function Header({ locale }: { locale: Locale }) {
       <div className="shell relative flex min-h-16 items-center justify-between gap-3">
         <Link
           href={withLocale(locale, '/')}
-          className="font-display text-lg font-bold text-primary sm:text-xl"
+          className="flex items-center gap-2.5"
         >
-          {site('name')}
+          <Image
+            src="/logo-mark.png"
+            alt=""
+            width={512}
+            height={215}
+            className="h-9 w-auto sm:h-10"
+            priority
+          />
+          <span className="font-display text-lg font-bold text-primary sm:text-xl">
+            {site('name')}
+          </span>
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-6 sm:flex">

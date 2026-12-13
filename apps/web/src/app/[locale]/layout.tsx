@@ -58,7 +58,7 @@ export async function generateMetadata({
       siteName: t('name'),
       locale: locale === 'bn' ? 'bn_BD' : 'en_US',
       alternateLocale: [locale === 'bn' ? 'en_US' : 'bn_BD'],
-      images: ['/opengraph-image'],
+      images: ['/og.png'],
     },
     twitter: {
       card: 'summary_large_image',

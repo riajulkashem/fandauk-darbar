@@ -6,6 +6,7 @@
  * Print styles live on the card + print:hidden shell (final plan §5.14).
  */
 import { use, useState } from 'react';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { Locale } from '@/i18n/routing';
@@ -49,7 +50,14 @@ export function ReceiptView({ id, locale }: { id: string; locale: Locale }) {
   return (
     <>
       <div className="mx-auto max-w-xl rounded-[20px] border border-sand bg-surface p-6 print:border-0 print:shadow-none sm:p-8">
-        <p className="text-center font-display text-2xl font-bold text-primary">
+        <Image
+          src="/logo-mark.png"
+          alt=""
+          width={512}
+          height={215}
+          className="mx-auto h-16 w-auto print:h-14"
+        />
+        <p className="mt-2 text-center font-display text-2xl font-bold text-primary">
           {site('name')}
         </p>
         <p className="mt-1 text-center text-text/60">{t('receiptTitle')}</p>

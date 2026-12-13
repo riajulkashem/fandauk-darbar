@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { LoginForm } from '@/features/donor-area/components/login-form';
@@ -18,7 +19,15 @@ export default async function LoginPage({
   return (
     <main className="shell flex min-h-[70vh] items-center justify-center py-14">
       <div className="w-full max-w-md rounded-[20px] border border-sand bg-surface p-6 sm:p-8">
-        <h1 className="text-center font-display text-3xl font-bold text-primary">
+        <Image
+          src="/logo-mark.png"
+          alt=""
+          width={512}
+          height={215}
+          className="mx-auto h-20 w-auto"
+          priority
+        />
+        <h1 className="mt-4 text-center font-display text-3xl font-bold text-primary">
           {auth('title')}
         </h1>
         <p className="mt-2 text-center text-text/65">{auth('donorLogin')}</p>

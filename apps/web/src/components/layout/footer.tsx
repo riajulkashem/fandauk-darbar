@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/i18n/routing';
@@ -34,7 +35,13 @@ export async function Footer({ locale }: { locale: Locale }) {
     <footer className="bg-night text-bg print:hidden">
       <div className="shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <p className="font-display text-xl font-bold">{site('name')}</p>
+          <Image
+            src="/logo.png"
+            alt={site('name')}
+            width={1024}
+            height={678}
+            className="w-60 max-w-full"
+          />
           <p className="mt-2 text-bg/70">{site('tagline')}</p>
           <p className="mt-4 text-sm text-bg/50">{footer('privacyNote')}</p>
         </div>
