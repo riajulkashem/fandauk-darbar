@@ -10,14 +10,59 @@ export type PrayerName =
 
 export interface PrayerTime {
   name: PrayerName;
-  /** Display string for now, e.g. "05:12 AM". Real formatting lands in M4. */
-  timeLabel: string;
+  /** ISO timestamp; display formatting goes through lib/format. */
+  dateISO: string;
 }
 
+/** UI-ready prayer day (labels pre-localized for both locales). */
 export interface PrayerDay {
   district: Record<Locale, string>;
   gregorianLabel: Record<Locale, string>;
   hijriLabel: Record<Locale, string>;
   times: PrayerTime[];
   nextPrayer: PrayerName;
+  isRamadan: boolean;
+}
+
+export interface DistrictOption {
+  id: string;
+  name: Record<Locale, string>;
+  latitude: number;
+  longitude: number;
+}
+
+export interface NisabRates {
+  goldPerGram: number;
+  silverPerGram: number;
+  updatedOnISO: string;
+  /** Sample rates until confirmed — render VerifyTag in UI. */
+  verify: boolean;
+}
+
+/** Admin-configurable tool settings (mock now, API later — plan §6). */
+export interface PrayerSettings {
+  methodLabel: Record<Locale, string>;
+  hijriOffsetDays: number;
+  nisab: NisabRates;
+}
+
+export interface TasbihDhikr {
+  id: string;
+  arabic: string;
+  name: Record<Locale, string>;
+  verify: boolean;
+}
+
+export interface DuaItem {
+  id: string;
+  arabic: string;
+  translation: Record<Locale, string>;
+  transliteration?: string;
+  source?: string;
+}
+
+export interface DuaCategory {
+  id: string;
+  title: Record<Locale, string>;
+  items: DuaItem[];
 }

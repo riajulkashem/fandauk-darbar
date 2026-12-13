@@ -71,6 +71,7 @@
   },
   "tools": {
     "title": "Islamic Tools",
+    "summary": "Prayer times, Hijri calendar, Qibla, Zakat, tasbih and duas.",
     "prayerTimes": "Prayer Times",
     "prayerTimesDesc": "Today's prayers, Sehri and Iftar by district.",
     "hijri": "Hijri Calendar",
@@ -307,6 +308,56 @@
     "consentLabel": "I agree to be contacted by the Darbar",
     "submit": "Submit application",
     "successText": "Application received — the Darbar will contact you."
+  },
+  "prayerPage": {
+    "districtLabel": "District",
+    "monthlyTitle": "Next 30 days schedule",
+    "dateCol": "Date",
+    "hijriCol": "Hijri",
+    "footnote": "Calculated times — please follow your local mosque's times."
+  },
+  "hijriPage": {
+    "adjustmentNote": "Adjusted by {days} day(s) for local moon sighting.",
+    "todayLabel": "Today"
+  },
+  "qiblaPage": {
+    "findButton": "Start compass",
+    "degreeLabel": "Qibla direction",
+    "hint": "Hold the phone flat and rotate slowly — the needle pointing to the Qibla mark is the right direction.",
+    "deniedText": "Compass permission was not granted or this device has no sensor. Use the degree and map below instead.",
+    "openMaps": "Open in maps"
+  },
+  "zakatPage": {
+    "cash": "Cash (taka)",
+    "gold": "Gold (grams)",
+    "silver": "Silver (grams)",
+    "assets": "Other assets (taka)",
+    "liabilities": "Debts/liabilities (taka)",
+    "resultTitle": "Amounts",
+    "goldValue": "Gold value",
+    "silverValue": "Silver value",
+    "grossLabel": "Gross assets",
+    "netLabel": "Net assets (after debts)",
+    "nisabLabel": "Nisab threshold (silver)",
+    "nisabGoldLabel": "Gold nisab (87.48 g)",
+    "dueLabel": "Zakat (2.5%)",
+    "belowNisab": "Below the nisab threshold — no Zakat is due on this calculation.",
+    "scholarNote": "This is general guidance only. For personal cases, please consult the Darbar's scholars.",
+    "updatedOn": "Nisab rates updated on"
+  },
+  "tasbihPage": {
+    "tapHint": "Tap the circle to count",
+    "targetLabel": "Target per round",
+    "roundsLabel": "Rounds",
+    "reset": "Reset",
+    "resetConfirm": "Clear the count and rounds?",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "duasPage": {
+    "emptyTitle": "The approved dua list has not been added yet",
+    "emptyText": "Duas from a verified source reviewed by the Darbar's scholars will be published here.",
+    "quranComingSoon": "Quran recitation — coming soon"
   },
   "admin": {
     "title": "Admin Panel",

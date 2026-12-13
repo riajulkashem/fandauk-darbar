@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { PrayerStrip } from '@/components/islamic-tools/prayer-strip';
+import { ToolLinkCard } from '@/components/islamic-tools/tool-link-card';
 import { ArchFrame } from '@/components/ui/arch-frame';
 import { GeometricPattern } from '@/components/ui/geometric-pattern';
 import { Button } from '@/components/ui/button';
@@ -247,19 +248,14 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       <section className="shell py-14">
         <SectionHeading title={tools('title')} className="mb-8" />
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {TOOL_LINKS.map(({ key, path }) => (
+          {TOOL_LINKS.map(({ key, path }, i) => (
             <li key={key}>
-              <Link
+              <ToolLinkCard
+                title={tools(key)}
+                description={tools(`${key}Desc`)}
                 href={withLocale(locale, path)}
-                className="block h-full rounded-[20px] border border-sand bg-mint-soft/70 p-5 transition-colors hover:border-primary/40"
-              >
-                <span className="font-display text-lg font-semibold text-primary">
-                  {tools(key)}
-                </span>
-                <span className="mt-1 block text-text/65">
-                  {tools(`${key}Desc`)}
-                </span>
-              </Link>
+                tint={i % 2 === 0 ? 'mint' : 'marigold'}
+              />
             </li>
           ))}
         </ul>
