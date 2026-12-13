@@ -1,52 +1,63 @@
 @import "tailwindcss";
 
 /*
- * Design tokens — single source of truth (docs/website-plan.md §1).
- * Palette: deep mosque emerald + warm paper + sparing brass.
- * Fonts are loaded in app/[locale]/layout.tsx via next/font (--font-body,
- * --font-serif-bn, --font-amiri) and mapped to Tailwind here.
+ * Design tokens — single source of truth (docs/website-plan.md §2, final plan).
+ * Token names/values follow the plan table; `--color-sand` is a supplementary
+ * hairline token (plan §2 PatternDivider "sand") since the table omits it.
+ * Fonts load in app/[locale]/layout.tsx via next/font (--font-body,
+ * --font-serif-bn, --font-amiri) and map to Tailwind here.
  */
 @theme inline {
-  --color-ink: #17251f;
-  --color-forest: #0c4a34;
-  --color-forest-deep: #072e21;
-  --color-paper: #fbfaf5;
+  --color-primary: #0e4d3a;
+  --color-night: #072a21;
+  --color-accent: #c9a24b;
+  --color-accent-ink: #7a5c14;
+  --color-bg: #faf6ec;
+  --color-surface: #ffffff;
+  --color-text: #1f2a26;
+  --color-muted: #55635d;
   --color-sand: #e8e1cf;
-  --color-brass: #b07e2b;
-  --color-brass-dark: #8f651f;
+  --color-marigold: #e8a13c;
+  --color-marigold-soft: #fbeed3;
+  --color-mint-soft: #e4efe7;
   --color-success: #1e7a46;
   --color-warning: #9a6b16;
-  --color-error: #b3261e;
+  --color-danger: #b3261e;
 
   --font-sans: var(--font-body);
   --font-display: var(--font-serif-bn);
   --font-arabic: var(--font-amiri);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
 }
 
 @layer base {
   body {
-    background-color: var(--color-paper);
-    color: var(--color-ink);
+    background-color: var(--color-bg);
+    color: var(--color-text);
     font-family: var(--font-sans);
-    line-height: 1.75;
+    line-height: 1.7;
   }
 
   ::selection {
-    background-color: color-mix(in srgb, var(--color-brass) 28%, transparent);
+    background-color: color-mix(in srgb, var(--color-marigold) 35%, transparent);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-brass);
+    outline: 2px solid var(--color-accent-ink);
     outline-offset: 2px;
   }
 }
 
-/* Page shell width — one definition, reused everywhere (DRY). */
+/* Page shell width — 1200px per plan §2, one definition reused everywhere. */
 @layer components {
   .shell {
     margin-inline: auto;
     width: 100%;
-    max-width: 72rem;
+    max-width: 75rem;
     padding-inline: 1rem;
   }
 
@@ -57,7 +68,7 @@
   }
 }
 
-/* Short, non-blocking motion only; honour reduced-motion (PRD). */
+/* Short, non-blocking motion only; honour reduced-motion (PRD/plan §4). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

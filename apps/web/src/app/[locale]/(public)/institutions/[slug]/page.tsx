@@ -4,16 +4,13 @@ import { PageHeader } from '@/components/ui/page-header';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Button } from '@/components/ui/button';
 import { NoticeRow } from '@/features/content/components/notice-row';
-import { getNoticesByInstitution } from '@/features/content/data';
-import {
-  getInstitutionBySlug,
-  getInstitutions,
-} from '@/features/institutions/data';
+import { contentRepository } from '@/features/content/repository';
+import { institutionRepository } from '@/features/institutions/repository';
 import { routing, type Locale } from '@/i18n/routing';
 import { pickLocalized, withLocale } from '@/lib/utils';
 
 export async function generateStaticParams() {
-  const institutions = await getInstitutions();
+  const institutions = await institutionRepository.list();
   return routing.locales.flatMap((locale) =>
     institutions.map((institution) => ({
       locale,
@@ -27,7 +24,7 @@ export default async function InstitutionDetailPage({
 }: PageProps<'/[locale]/institutions/[slug]'>) {
   const { slug } = await params;
   const locale = (await params).locale as Locale;
-  const institution = await getInstitutionBySlug(slug);
+  const institution = await institutionRepository.bySlug(slug);
   if (!institution) notFound();
 
   const nav = await getTranslations({ locale, namespace: 'nav' });
@@ -39,7 +36,7 @@ export default async function InstitutionDetailPage({
     locale,
     namespace: 'noticesPage',
   });
-  const related = await getNoticesByInstitution(slug);
+  const related = await contentRepository.notices.byInstitution(slug);
 
   return (
     <div className="shell py-10 sm:py-14">
@@ -77,15 +74,15 @@ export default async function InstitutionDetailPage({
             ))}
           </div>
         ) : (
-          <p className="text-ink/65">{noticesPage('emptyText')}</p>
+          <p className="text-text/65">{noticesPage('emptyText')}</p>
         )}
       </section>
 
       <div className="mt-14 flex max-w-4xl flex-wrap items-center justify-between gap-4 rounded-3xl border border-sand bg-white/70 p-6">
-        <p className="font-display text-xl font-semibold text-forest">
+        <p className="font-display text-xl font-semibold text-primary">
           {pickLocalized(institution.name, locale)}
         </p>
-        <Button href={withLocale(locale, '/donate')} variant="brass">
+        <Button href={withLocale(locale, '/donate')} variant="accent">
           {page('donateFor')}
         </Button>
       </div>

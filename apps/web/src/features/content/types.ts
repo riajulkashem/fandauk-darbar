@@ -2,37 +2,48 @@ import type { Locale } from '@/i18n/routing';
 
 export interface Notice {
   id: string;
+  slug: string;
   title: Record<Locale, string>;
   body: Record<Locale, string>;
   dateLabel: Record<Locale, string>;
   pinned?: boolean;
   /** Institution slug this notice belongs to, when relevant. */
   institutionSlug?: string;
+  attachments?: { label: Record<Locale, string>; href: string }[];
 }
 
-export interface ContentSection {
-  heading: Record<Locale, string>;
-  paragraphs: Record<Locale, string>[];
+export interface LeadershipEntry {
+  name: Record<Locale, string>;
+  role: Record<Locale, string>;
+  /** Name/title/photo awaiting Darbar confirmation — render VerifyTag. */
+  verify: boolean;
 }
 
 export interface AboutContent {
   intro: Record<Locale, string>[];
-  sections: ContentSection[];
+  location: Record<Locale, string>[];
+  leadership: LeadershipEntry[];
+  aims: Record<Locale, string>[];
+  organisations: Record<Locale, string>[];
 }
 
 export interface HistoryEntry {
   id: string;
-  /** Era or year label — only real dates are published ([VERIFY], plan §10). */
+  /** Era or year label — only real dates are published (final plan §5.3). */
   dateLabel: Record<Locale, string>;
   title: Record<Locale, string>;
   body: Record<Locale, string>;
+  /** Entry awaiting Darbar confirmation — render VerifyTag. */
+  verify?: boolean;
 }
 
 export interface ContactInfo {
   address: Record<Locale, string>;
   phones: string[];
-  email: string;
+  phonesNeedVerification: boolean;
+  email: Record<Locale, string>;
   officeHours: Record<Locale, string>;
-  /** OpenStreetMap/Google embed URL; null shows an honest placeholder (M2). */
-  mapEmbedUrl: string | null;
+  officeHoursNeedVerification: boolean;
+  /** Query for the "open in maps" link (static map, no iframe — D9). */
+  mapQuery: string;
 }

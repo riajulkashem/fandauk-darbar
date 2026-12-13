@@ -4,7 +4,7 @@ import {
   AlbumGrid,
   type AlbumCardView,
 } from '@/features/gallery/components/album-grid';
-import { getAlbums } from '@/features/gallery/data';
+import { galleryRepository } from '@/features/gallery/repository';
 import type { Locale } from '@/i18n/routing';
 import { pickLocalized, withLocale } from '@/lib/utils';
 
@@ -13,7 +13,7 @@ export default async function GalleryPage({ params }: PageProps<'/[locale]'>) {
   const nav = await getTranslations({ locale, namespace: 'nav' });
   const page = await getTranslations({ locale, namespace: 'galleryPage' });
   const common = await getTranslations({ locale, namespace: 'common' });
-  const albums = await getAlbums();
+  const albums = await galleryRepository.albums();
 
   const cards: AlbumCardView[] = albums.map((album) => ({
     id: album.id,
@@ -37,7 +37,7 @@ export default async function GalleryPage({ params }: PageProps<'/[locale]'>) {
         ]}
       />
       <AlbumGrid albums={cards} />
-      <p className="mt-10 text-sm text-ink/40">{common('sampleNote')}</p>
+      <p className="mt-10 text-sm text-text/40">{common('sampleNote')}</p>
     </div>
   );
 }

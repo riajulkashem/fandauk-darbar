@@ -23,13 +23,13 @@ export async function PrayerStrip({
       className="rounded-3xl border border-sand bg-white/80 p-5 shadow-sm sm:p-6"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 className="font-display text-xl font-semibold text-forest">
+        <h2 className="font-display text-xl font-semibold text-primary">
           {t('title')}
-          <span className="ml-2 text-base font-normal text-ink/60">
+          <span className="ml-2 text-base font-normal text-text/60">
             {pickLocalized(data.district, locale)}
           </span>
         </h2>
-        <p className="text-sm text-ink/60">
+        <p className="text-sm text-text/60">
           {pickLocalized(data.gregorianLabel, locale)}
           <span aria-hidden="true"> · </span>
           {pickLocalized(data.hijriLabel, locale)}
@@ -46,16 +46,16 @@ export async function PrayerStrip({
               className={cn(
                 'rounded-2xl border px-3 py-3 text-center',
                 isNext
-                  ? 'border-brass bg-brass/10'
-                  : 'border-sand bg-paper',
+                  ? 'border-accent bg-accent/10'
+                  : 'border-sand bg-bg',
               )}
             >
-              <p className="text-sm text-ink/60">{t(`names.${time.name}`)}</p>
-              <p className="mt-1 font-semibold tabular-nums text-forest">
+              <p className="text-sm text-text/60">{t(`names.${time.name}`)}</p>
+              <p className="mt-1 font-semibold tabular-nums text-primary">
                 {time.timeLabel}
               </p>
               {isNext ? (
-                <p className="mt-1 text-xs font-medium text-brass-dark">
+                <p className="mt-1 text-xs font-medium text-accent-ink">
                   {t('nextPrayer')}
                 </p>
               ) : null}
@@ -64,21 +64,21 @@ export async function PrayerStrip({
         })}
       </ul>
 
-      <p className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-ink/60">
+      <p className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-text/60">
         <span>
           {t('sehri')}:{' '}
-          <span className="tabular-nums text-ink">
+          <span className="tabular-nums text-text">
             {data.times.find((x) => x.name === 'fajr')?.timeLabel}
           </span>
           <span aria-hidden="true"> · </span>
           {t('iftar')}:{' '}
-          <span className="tabular-nums text-ink">
+          <span className="tabular-nums text-text">
             {data.times.find((x) => x.name === 'maghrib')?.timeLabel}
           </span>
         </span>
         <Link
           href={withLocale(locale, '/tools/prayer-times')}
-          className="font-medium text-forest underline decoration-sand underline-offset-4 hover:decoration-brass"
+          className="font-medium text-primary underline decoration-sand underline-offset-4 hover:decoration-accent"
         >
           {t('seeAllTimes')}
         </Link>

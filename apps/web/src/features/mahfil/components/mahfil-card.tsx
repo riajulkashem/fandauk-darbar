@@ -19,18 +19,18 @@ export async function MahfilCard({
     <article className="rounded-3xl border border-sand bg-white/80 p-6 sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-display text-2xl font-semibold text-forest">
+          <h3 className="font-display text-2xl font-semibold text-primary">
             {pickLocalized(mahfil.title, locale)}
           </h3>
-          <p className="mt-2 text-ink/70">
+          <p className="mt-2 text-text/70">
             {pickLocalized(mahfil.dateLabel, locale)}
             <span aria-hidden="true"> · </span>
             {mahfil.timeLabel}
           </p>
-          <p className="text-ink/70">{pickLocalized(mahfil.venue, locale)}</p>
+          <p className="text-text/70">{pickLocalized(mahfil.venue, locale)}</p>
         </div>
         {mahfil.hasOpenSlot ? (
-          <Chip tone="brass">{t('openSlot')}</Chip>
+          <Chip tone="accent">{t('openSlot')}</Chip>
         ) : null}
       </div>
       {mahfil.hasOpenSlot ? (

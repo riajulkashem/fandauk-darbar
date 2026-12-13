@@ -19,18 +19,18 @@ export function PageHeader({ title, summary, breadcrumbs }: PageHeaderProps) {
   return (
     <header className="pb-8">
       {breadcrumbs && breadcrumbs.length > 0 ? (
-        <nav aria-label="Breadcrumb" className="mb-4 text-sm text-ink/60">
+        <nav aria-label="Breadcrumb" className="mb-4 text-sm text-text/60">
           <ol className="flex flex-wrap items-center gap-1.5">
             {breadcrumbs.map((item, index) => (
               <Fragment key={item.label}>
                 {index > 0 ? <li aria-hidden="true">/</li> : null}
                 <li>
                   {item.href ? (
-                    <Link href={item.href} className="hover:text-forest">
+                    <Link href={item.href} className="hover:text-primary">
                       {item.label}
                     </Link>
                   ) : (
-                    <span aria-current="page" className="text-forest">
+                    <span aria-current="page" className="text-primary">
                       {item.label}
                     </span>
                   )}
@@ -40,11 +40,11 @@ export function PageHeader({ title, summary, breadcrumbs }: PageHeaderProps) {
           </ol>
         </nav>
       ) : null}
-      <h1 className="font-display text-4xl font-bold text-forest sm:text-5xl">
+      <h1 className="font-display text-4xl font-bold text-primary sm:text-5xl">
         {title}
       </h1>
       {summary ? (
-        <p className="mt-4 max-w-2xl text-lg text-ink/70">{summary}</p>
+        <p className="mt-4 max-w-2xl text-lg text-text/70">{summary}</p>
       ) : null}
       <PatternDivider className="mt-8 justify-start" />
     </header>

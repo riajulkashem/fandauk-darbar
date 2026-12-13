@@ -2,17 +2,17 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-type Variant = 'brass' | 'primary' | 'outline' | 'ghost';
+type Variant = 'accent' | 'primary' | 'outline' | 'ghost';
 type Size = 'sm' | 'md' | 'lg';
 
 const variantClasses: Record<Variant, string> = {
-  brass:
-    'bg-brass text-white hover:bg-brass-dark focus-visible:outline-brass',
+  accent:
+    'bg-accent text-night hover:bg-marigold focus-visible:outline-accent-ink',
   primary:
-    'bg-forest text-white hover:bg-forest-deep focus-visible:outline-forest',
+    'bg-primary text-white hover:bg-night focus-visible:outline-primary',
   outline:
-    'border border-forest/30 text-forest hover:border-forest hover:bg-forest/5 focus-visible:outline-forest',
-  ghost: 'text-forest hover:bg-forest/5 focus-visible:outline-forest',
+    'border border-primary/30 text-primary hover:border-primary hover:bg-primary/5 focus-visible:outline-primary',
+  ghost: 'text-primary hover:bg-primary/5 focus-visible:outline-primary',
 };
 
 const sizeClasses: Record<Size, string> = {
@@ -31,6 +31,7 @@ interface ButtonProps {
   type?: 'button' | 'submit';
   disabled?: boolean;
   onClick?: () => void;
+  target?: '_blank' | '_self';
 }
 
 /**
@@ -46,6 +47,7 @@ export function Button({
   type = 'button',
   disabled,
   onClick,
+  target,
 }: ButtonProps) {
   const classes = cn(
     'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors',
@@ -58,7 +60,13 @@ export function Button({
 
   if (href) {
     return (
-      <Link href={href} className={classes} aria-disabled={disabled}>
+      <Link
+        href={href}
+        className={classes}
+        aria-disabled={disabled}
+        target={target}
+        rel={target === '_blank' ? 'noreferrer' : undefined}
+      >
         {children}
       </Link>
     );

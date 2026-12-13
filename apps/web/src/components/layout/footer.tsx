@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/i18n/routing';
 import { withLocale } from '@/lib/utils';
+import { VerifyTag } from '../ui/verify-tag';
 
 const EXPLORE_PATHS = [
   { key: 'about', path: '/about' },
@@ -29,12 +30,12 @@ export async function Footer({ locale }: { locale: Locale }) {
   const common = await getTranslations({ locale, namespace: 'common' });
 
   return (
-    <footer className="bg-forest-deep text-paper">
+    <footer className="bg-night text-bg">
       <div className="shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <p className="font-display text-xl font-bold">{site('name')}</p>
-          <p className="mt-2 text-paper/70">{site('tagline')}</p>
-          <p className="mt-4 text-sm text-paper/50">{footer('privacyNote')}</p>
+          <p className="mt-2 text-bg/70">{site('tagline')}</p>
+          <p className="mt-4 text-sm text-bg/50">{footer('privacyNote')}</p>
         </div>
 
         <nav aria-label={footer('exploreTitle')}>
@@ -44,7 +45,7 @@ export async function Footer({ locale }: { locale: Locale }) {
               <li key={key}>
                 <Link
                   href={withLocale(locale, path)}
-                  className="inline-flex min-h-11 items-center text-paper/80 hover:text-paper"
+                  className="inline-flex min-h-11 items-center text-bg/80 hover:text-bg"
                 >
                   {nav(key)}
                 </Link>
@@ -60,7 +61,7 @@ export async function Footer({ locale }: { locale: Locale }) {
               <li key={key}>
                 <Link
                   href={withLocale(locale, path)}
-                  className="inline-flex min-h-11 items-center text-paper/80 hover:text-paper"
+                  className="inline-flex min-h-11 items-center text-bg/80 hover:text-bg"
                 >
                   {tools(key)}
                 </Link>
@@ -71,12 +72,26 @@ export async function Footer({ locale }: { locale: Locale }) {
 
         <div>
           <h2 className="font-semibold">{footer('contactTitle')}</h2>
-          <address className="mt-3 space-y-2 not-italic text-paper/80">
+          <address className="mt-3 space-y-2 not-italic text-bg/80">
             <p>{footer('address')}</p>
-            <p>{footer('phone')}</p>
+            <p>
+              {footer('phone')}
+              <VerifyTag locale={locale} />
+            </p>
           </address>
-          <p className="mt-4 text-sm text-paper/50">{footer('prayerNote')}</p>
-          <p className="mt-2 text-sm text-paper/40">{common('sampleNote')}</p>
+          <p className="mt-6 font-semibold text-bg">{footer('socialTitle')}</p>
+          <ul className="mt-2 space-y-1 text-bg/80">
+            <li>
+              Facebook
+              <VerifyTag locale={locale} />
+            </li>
+            <li>
+              YouTube
+              <VerifyTag locale={locale} />
+            </li>
+          </ul>
+          <p className="mt-4 text-sm text-bg/50">{footer('prayerNote')}</p>
+          <p className="mt-2 text-sm text-bg/40">{common('sampleNote')}</p>
         </div>
       </div>
     </footer>

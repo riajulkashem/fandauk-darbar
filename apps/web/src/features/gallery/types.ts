@@ -2,7 +2,7 @@ import type { Locale } from '@/i18n/routing';
 
 export type AlbumCategory = 'mahfil' | 'safar' | 'institution' | 'other';
 export type MediaKind = 'image' | 'video';
-export type MediaTone = 'emerald' | 'deep' | 'sand' | 'brass' | 'paper';
+export type MediaTone = 'emerald' | 'deep' | 'sand' | 'accent' | 'paper';
 
 export interface GalleryMedia {
   id: string;

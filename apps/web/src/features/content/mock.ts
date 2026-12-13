@@ -1,0 +1,206 @@
+import type {
+  AboutContent,
+  ContactInfo,
+  HistoryEntry,
+  Notice,
+} from './types';
+
+/**
+ * Sample data (UI phase) behind the content repository seam.
+ * Phase 3 replaces these bodies with API fetches — pages import the
+ * repository, never this file. Unconfirmed facts are flagged `verify`
+ * in data and rendered with VerifyTag (final plan §0/§5).
+ */
+
+const sampleNotices: Notice[] = [
+  {
+    id: 'sample-notice-1',
+    slug: 'annual-mahfil-preparation-meeting',
+    pinned: true,
+    dateLabel: { bn: '১২ ডিসেম্বর ২০২৬', en: '12 December 2026' },
+    title: {
+      bn: 'বার্ষিক মাহফিলের প্রস্তুতি সভা',
+      en: 'Preparation meeting for the annual mahfil',
+    },
+    body: {
+      bn: 'আগামী সভায় সকল কমিটির সদস্যদের উপস্থিত থাকার জন্য অনুরোধ করা হলো। সভায় মাহফিলের সার্বিক প্রস্তুতি, স্লট বিন্যাস ও দায়িত্ব বণ্টন নিয়ে আলোচনা হবে।',
+      en: 'All committee members are requested to attend the upcoming meeting. The overall preparation of the mahfil, slot arrangement and division of responsibilities will be discussed.',
+    },
+  },
+  {
+    id: 'sample-notice-2',
+    slug: 'madrasa-admissions-open',
+    institutionSlug: 'hafizi-madrasa',
+    dateLabel: { bn: '৮ ডিসেম্বর ২০২৬', en: '8 December 2026' },
+    title: {
+      bn: 'মাদ্রাসায় ভর্তি চলছে',
+      en: 'Admissions open at the madrasa',
+    },
+    body: {
+      bn: 'হাফিজী ও আলিয়া বিভাগে নতুন শিক্ষাবর্ষের ভর্তি শুরু হয়েছে। বিস্তারিত তথ্যের জন্য মাদ্রাসা অফিসে যোগাযোগ করুন।',
+      en: 'Admissions for the new session have begun in the Hifzi and Alia sections. Please contact the madrasa office for details.',
+    },
+  },
+  {
+    id: 'sample-notice-3',
+    slug: 'village-meeting-schedule',
+    dateLabel: { bn: '২ ডিসেম্বর ২০২৬', en: '2 December 2026' },
+    title: {
+      bn: 'গ্রামভিত্তিক সভার সময়সূচি প্রকাশ',
+      en: 'Village meeting schedule published',
+    },
+    body: {
+      bn: 'এই মাসের গ্রামভিত্তিক সভার তালিকা কার্যক্রম পৃষ্ঠায় দেওয়া হয়েছে। সংশ্লিষ্ট গ্রামের দায়িত্বশীলদের নির্দিষ্ট তারিখে উপস্থিত থাকার অনুরোধ করা হলো।',
+      en: 'This month’s village meeting list is available on the activities page. Responsible persons of each village are requested to attend on their scheduled dates.',
+    },
+  },
+];
+
+export async function getAllNotices(): Promise<Notice[]> {
+  return [...sampleNotices].sort(
+    (a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false),
+  );
+}
+
+export async function getLatestNotices(limit = 3): Promise<Notice[]> {
+  return (await getAllNotices()).slice(0, limit);
+}
+
+export async function getNoticesByInstitution(
+  slug: string,
+): Promise<Notice[]> {
+  return (await getAllNotices()).filter((n) => n.institutionSlug === slug);
+}
+
+export async function getNoticeBySlug(
+  slug: string,
+): Promise<Notice | null> {
+  return (await getAllNotices()).find((n) => n.slug === slug) ?? null;
+}
+
+/** Home introduction paragraph (final plan §5.1.4). */
+export async function getHomeIntro(): Promise<Record<'bn' | 'en', string>> {
+  return {
+    bn: 'ব্রাহ্মণবাড়িয়ার নাসিরনগর উপজেলার ফান্দাউক গ্রামে অবস্থিত এই দরবার দীনি শিক্ষা, যিকির ও মানবসেবার এক কেন্দ্র।',
+    en: 'Located in Fandauk village of Nasirnagar upazila, Brahmanbaria, this Darbar is a centre of religious education, zikir and service to humanity.',
+  };
+}
+
+export async function getAboutContent(): Promise<AboutContent> {
+  return {
+    intro: [
+      {
+        bn: 'ব্রাহ্মণবাড়িয়ার নাসিরনগর উপজেলার ফান্দাউক গ্রামে অবস্থিত এই দরবার দীনি শিক্ষা, যিকির ও মানবসেবার এক কেন্দ্র। এখানে নিয়মিত মাহফিল, গ্রামভিত্তিক সভা ও শিক্ষাপ্রতিষ্ঠানের কার্যক্রম পরিচালিত হয়।',
+        en: 'Located in Fandauk village of Nasirnagar upazila, Brahmanbaria, this Darbar is a centre of religious education, zikir and service to humanity. Regular mahfils, village meetings and educational institution activities are held here.',
+      },
+    ],
+    location: [
+      {
+        bn: 'ঠিকানা: ফান্দাউক, নাসিরনগর, ব্রাহ্মণবাড়িয়া।',
+        en: 'Address: Fandauk, Nasirnagar, Brahmanbaria.',
+      },
+    ],
+    leadership: [
+      {
+        name: {
+          bn: 'মাওলানা মুফতী সৈয়দ সালেহ আহমাদ মামুন আল-হোসাইনী',
+          en: 'Maulana Mufti Syed Saleh Ahmad Mamun Al-Hossaini',
+        },
+        role: { bn: 'বর্তমান পীর সাহেব', en: 'Present Pir Sahib' },
+        verify: true,
+      },
+    ],
+    aims: [
+      {
+        bn: 'শরীয়ত, তরীকত, হাকীকত ও মারেফাতের আলোকে জীবন গঠনের দাওয়াত।',
+        en: 'An invitation to build life in the light of Shariah, Tariqah, Haqiqat and Marifah.',
+      },
+    ],
+    organisations: [
+      {
+        bn: 'বাংলাদেশ আঞ্জুমানে খাদিমুল ইসলাম',
+        en: 'Bangladesh Anjumane Khadimul Islam',
+      },
+      {
+        bn: 'যুব খাদিমুল ইসলাম',
+        en: 'Jubo Khadimul Islam',
+      },
+      {
+        bn: 'ইসলামী ছাত্র মহল',
+        en: 'Islami Chhatra Mahal',
+      },
+    ],
+  };
+}
+
+export async function getHistoryEntries(): Promise<HistoryEntry[]> {
+  return [
+    {
+      id: 'history-1',
+      verify: true,
+      dateLabel: { bn: 'প্রায় এক শতাব্দী আগে', en: 'About a century ago' },
+      title: { bn: 'ফান্দাউকে বসতি স্থাপন', en: 'Settling in Fandauk' },
+      body: {
+        bn: 'সিপাহসালার সৈয়দ নাছির উদ্দিন (রহ.)-এর বংশধর সৈয়দ আফতাব উদ্দিন সাহেব নাছিরপুর থেকে এসে ফান্দাউকে বসতি স্থাপন করেন।',
+        en: 'Syed Aftab Uddin, a descendant of Sipahsalar Syed Nasir Uddin (R.), came from Nasirpur and settled in Fandauk.',
+      },
+    },
+    {
+      id: 'history-2',
+      verify: true,
+      dateLabel: { bn: 'পরবর্তী সময়', en: 'The period that followed' },
+      title: { bn: 'দাওয়াতের বিস্তার', en: 'The spread of the invitation' },
+      body: {
+        bn: 'হযরত সৈয়দ আব্দুস সাত্তার (রহ.) ও হযরত সৈয়দ নাছিরুল হক মাছুম (রহ.)-এর মাধ্যমে দরবারের দাওয়াত বিস্তৃত হয়।',
+        en: 'Through Hazrat Syed Abdus Sattar (R.) and Hazrat Syed Nasirul Haque Masum (R.), the Darbar’s invitation spread widely.',
+      },
+    },
+    {
+      id: 'history-3',
+      verify: true,
+      dateLabel: { bn: '১৯৫৯', en: '1959' },
+      title: {
+        bn: 'আলিয়া মাদ্রাসা প্রতিষ্ঠা',
+        en: 'Founding of the Alia Madrasa',
+      },
+      body: {
+        bn: 'ফান্দাউক মদিনাতুল উলুম আলিয়া মাদরাসা প্রতিষ্ঠা।',
+        en: 'Fandauk Madinat-ul-Ulum Alia Madrasa was founded.',
+      },
+    },
+    {
+      id: 'history-4',
+      verify: true,
+      dateLabel: { bn: '১৯৮৬', en: '1986' },
+      title: {
+        bn: 'হাফিজিয়া মাদ্রাসা প্রতিষ্ঠা',
+        en: 'Founding of the Hafizia Madrasa',
+      },
+      body: {
+        bn: 'ফান্দাউক মদিনাতুল উলুম হাফিজিয়া মাদরাসা প্রতিষ্ঠা।',
+        en: 'Fandauk Madinat-ul-Ulum Hafizia Madrasa was founded.',
+      },
+    },
+  ];
+}
+
+export async function getContactInfo(): Promise<ContactInfo> {
+  return {
+    address: {
+      bn: 'ফান্দাউক, নাসিরনগর, ব্রাহ্মণবাড়িয়া',
+      en: 'Fandauk, Nasirnagar, Brahmanbaria',
+    },
+    phones: ['[ফোন নম্বর শীঘ্রই যুক্ত হবে]'],
+    phonesNeedVerification: true,
+    email: {
+      bn: '[ইমেইল শীঘ্রই যুক্ত হবে]',
+      en: '[Email coming soon]',
+    },
+    officeHours: {
+      bn: '[কার্যালয়ের সময় শীঘ্রই যুক্ত হবে]',
+      en: '[Office hours coming soon]',
+    },
+    officeHoursNeedVerification: true,
+    mapQuery: 'Fandauk, Nasirnagar, Brahmanbaria',
+  };
+}

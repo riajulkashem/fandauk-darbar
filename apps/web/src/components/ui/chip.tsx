@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-type ChipTone = 'brass' | 'muted' | 'success';
+type ChipTone = 'accent' | 'muted' | 'success';
 
 const toneClasses: Record<ChipTone, string> = {
-  brass: 'border-brass/60 text-brass-dark',
-  muted: 'border-sand text-ink/60',
+  accent: 'border-accent/60 text-accent-ink',
+  muted: 'border-sand text-text/60',
   success: 'border-success/40 text-success',
 };
 

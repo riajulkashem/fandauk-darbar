@@ -119,3 +119,19 @@ Ordered by leverage (all small, mostly mechanical):
 Deferred to their plan milestones (not alignment blockers): RHF+Zod migration (§D5 → M3), lucide icons (§B5 → M3), purpose taxonomy 6-way (§C7 → M4), PrayerStrip countdown/`adhan` (§C5 → M6), tests (§G1 → M6, scripts in alignment pass), SEO (§G2 → M8), motion/3D (M8).
 
 Intentional deviations to record **in the plan** (code is right, plan text is wrong): A7 (PostCSS over Turbopack plugin), F2 (strict bilingual Record over optional-en fallback).
+
+---
+
+## Resolution — alignment pass executed
+
+All seven pre-M3 items done:
+
+1. **Tokens (§A)** — renamed to plan tokens (`primary/night/accent/accent-ink/bg/surface/text/muted/marigold/marigold-soft/mint-soft/danger`) + supplementary `sand` hairline; radius tokens; font weights trimmed to plan; shell width 1200px.
+2. **Components (§A3/A4/D1)** — `VerifyTag` (visible `[যাচাই প্রয়োজন]` + `data-verify`), `ArchFrame`, `lib/format.ts` (Intl bn-BD/en-GB, BDT numbers, Hijri Umm-al-Qura, Bengali calendar, Asia/Dhaka) built; applied to gallery covers/tiles, home institutions, history/contact/about markers, footer socials.
+3. **Repository seam (§F1)** — every feature renamed `data.ts → mock.ts` with a typed `repository.ts`; all pages import repositories only.
+4. **Shell (§B)** — header items now match §3; phone `BottomBar` added (হোম·মাহফিল·দান·নামাজ·মেনু); footer uses plan address + social placeholders behind VerifyTag.
+5. **Home (§C)** — eyebrow, plan hero line, introduction (§5.1.4), institutions with arch covers, gallery preview, plan ordering, donate-band copy, prayer strip overlaps hero; purposes expanded to the six in §5.6.
+6. **Copy (§D2/D3)** — about rewritten to §5.2 (location, VerifyTag'd leadership, exact aims line, organisations); history entries replaced with the §5.3 table (all VerifyTag'd).
+7. **Notices/gallery (§E1/E5)** — `/notices/[slug]` detail pages with share button; gallery year filter; lightbox focus trap + focus return.
+
+Deferred to their plan milestones (unchanged): RHF+Zod migration (M3), lucide icons (M3), countdown/`adhan` (M6), tests (M6), SEO (M8), motion/3D (M8). 360px/1280px visual check still outstanding — curl-level verification only; schedule with M8 polish.

@@ -1,5 +1,6 @@
+import Link from 'next/link';
 import type { Locale } from '@/i18n/routing';
-import { pickLocalized } from '@/lib/utils';
+import { pickLocalized, withLocale } from '@/lib/utils';
 import type { Notice } from '../types';
 
 /** One announcement row — reused on Home (M1) and the notices page (M2). */
@@ -14,17 +15,22 @@ export function NoticeRow({
     <article
       className={
         notice.pinned
-          ? 'border-l-4 border-brass py-4 pl-4'
+          ? 'border-l-4 border-accent py-4 pl-4'
           : 'border-l-4 border-sand py-4 pl-4'
       }
     >
-      <p className="text-sm text-ink/50">
+      <p className="text-sm text-text/50">
         {pickLocalized(notice.dateLabel, locale)}
       </p>
-      <h3 className="mt-1 font-display text-lg font-semibold text-forest">
-        {pickLocalized(notice.title, locale)}
+      <h3 className="mt-1 font-display text-lg font-semibold text-primary">
+        <Link
+          href={withLocale(locale, `/notices/${notice.slug}`)}
+          className="hover:underline hover:decoration-accent hover:underline-offset-4"
+        >
+          {pickLocalized(notice.title, locale)}
+        </Link>
       </h3>
-      <p className="mt-1 max-w-3xl text-ink/70">
+      <p className="mt-1 max-w-3xl text-text/70">
         {pickLocalized(notice.body, locale)}
       </p>
     </article>

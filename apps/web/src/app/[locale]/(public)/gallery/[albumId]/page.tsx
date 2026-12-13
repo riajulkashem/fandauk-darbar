@@ -5,12 +5,12 @@ import {
   AlbumGallery,
   type GalleryItemView,
 } from '@/features/gallery/components/album-gallery';
-import { getAlbumById, getAlbums } from '@/features/gallery/data';
+import { galleryRepository } from '@/features/gallery/repository';
 import { routing, type Locale } from '@/i18n/routing';
 import { pickLocalized, withLocale } from '@/lib/utils';
 
 export async function generateStaticParams() {
-  const albums = await getAlbums();
+  const albums = await galleryRepository.albums();
   return routing.locales.flatMap((locale) =>
     albums.map((album) => ({ locale, albumId: album.id })),
   );
@@ -21,7 +21,7 @@ export default async function AlbumPage({
 }: PageProps<'/[locale]/gallery/[albumId]'>) {
   const { albumId } = await params;
   const locale = (await params).locale as Locale;
-  const album = await getAlbumById(albumId);
+  const album = await galleryRepository.albumById(albumId);
   if (!album) notFound();
 
   const nav = await getTranslations({ locale, namespace: 'nav' });

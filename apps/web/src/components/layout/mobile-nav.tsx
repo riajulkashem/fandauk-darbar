@@ -27,7 +27,7 @@ export function MobileNav({ links }: { links: NavLinkItem[] }) {
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-forest hover:bg-forest/5"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-primary hover:bg-primary/5"
       >
         <span aria-hidden="true">{open ? '✕' : '☰'}</span>
         {t('menu')}
@@ -37,7 +37,7 @@ export function MobileNav({ links }: { links: NavLinkItem[] }) {
         id="mobile-nav-panel"
         hidden={!open}
         className={cn(
-          'absolute inset-x-0 top-full border-b border-sand bg-paper shadow-lg',
+          'absolute inset-x-0 top-full border-b border-sand bg-bg shadow-lg',
         )}
       >
         <nav aria-label="Primary" className="shell py-4">
@@ -47,7 +47,7 @@ export function MobileNav({ links }: { links: NavLinkItem[] }) {
                 <Link
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className="flex min-h-11 items-center border-b border-sand/60 text-base text-ink last:border-b-0"
+                  className="flex min-h-11 items-center border-b border-sand/60 text-base text-text last:border-b-0"
                 >
                   {link.label}
                 </Link>

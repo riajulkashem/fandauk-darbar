@@ -48,10 +48,10 @@ export function ContactForm() {
   if (submitted) {
     return (
       <div className="rounded-3xl border border-success/40 bg-success/5 p-6">
-        <h3 className="font-display text-xl font-semibold text-forest">
+        <h3 className="font-display text-xl font-semibold text-primary">
           {t('successTitle')}
         </h3>
-        <p className="mt-2 text-ink/75">{t('contactSuccess')}</p>
+        <p className="mt-2 text-text/75">{t('contactSuccess')}</p>
         <Button
           variant="ghost"
           className="mt-4 -ml-3"
@@ -65,7 +65,7 @@ export function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      <FormField label={t('name')} htmlFor="contact-name" error={errors.name}>
+      <FormField label={t('name')} htmlFor="contact-name" danger={errors.name}>
         <input
           id="contact-name"
           name="name"
@@ -75,7 +75,7 @@ export function ContactForm() {
         />
       </FormField>
 
-      <FormField label={t('phone')} htmlFor="contact-phone" error={errors.phone}>
+      <FormField label={t('phone')} htmlFor="contact-phone" danger={errors.phone}>
         <input
           id="contact-phone"
           name="phone"
@@ -90,7 +90,7 @@ export function ContactForm() {
       <FormField
         label={t('message')}
         htmlFor="contact-message"
-        error={errors.message}
+        danger={errors.message}
       >
         <textarea
           id="contact-message"

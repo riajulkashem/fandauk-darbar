@@ -15,7 +15,7 @@ const albums: Album[] = [
       { id: 'm1', kind: 'image', tone: 'emerald', guardianConsent: false, label: { bn: 'মাহফিলের মঞ্চসজ্জা', en: 'Mahfil stage decoration' } },
       { id: 'm2', kind: 'video', tone: 'deep', guardianConsent: false, durationLabel: '12:40', label: { bn: 'প্রধান বক্তার বয়ান (সংক্ষিপ্ত)', en: 'Keynote address (excerpt)' } },
       { id: 'm3', kind: 'image', tone: 'sand', guardianConsent: false, label: { bn: 'মেহমানদের সমাগম', en: 'Guests gathering' } },
-      { id: 'm4', kind: 'image', tone: 'brass', guardianConsent: true, label: { bn: 'শিক্ষার্থীদের প্যারেড (অনুমতিক্রমে)', en: 'Students’ parade (with consent)' } },
+      { id: 'm4', kind: 'image', tone: 'accent', guardianConsent: true, label: { bn: 'শিক্ষার্থীদের প্যারেড (অনুমতিক্রমে)', en: 'Students’ parade (with consent)' } },
     ],
   },
   {
@@ -37,7 +37,7 @@ const albums: Album[] = [
     media: [
       { id: 'h1', kind: 'image', tone: 'sand', guardianConsent: true, label: { bn: 'সকালের সবক (অনুমতিক্রমে)', en: 'Morning lesson (with consent)' } },
       { id: 'h2', kind: 'image', tone: 'emerald', guardianConsent: false, label: { bn: 'মাদ্রাসা ভবন', en: 'Madrasa building' } },
-      { id: 'h3', kind: 'image', tone: 'brass', guardianConsent: true, label: { bn: 'হিফজ সমাপনী অনুষ্ঠান (অনুমতিক্রমে)', en: 'Hifz completion ceremony (with consent)' } },
+      { id: 'h3', kind: 'image', tone: 'accent', guardianConsent: true, label: { bn: 'হিফজ সমাপনী অনুষ্ঠান (অনুমতিক্রমে)', en: 'Hifz completion ceremony (with consent)' } },
     ],
   },
   {

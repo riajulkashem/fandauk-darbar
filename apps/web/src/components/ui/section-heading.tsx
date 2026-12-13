@@ -26,17 +26,17 @@ export function SectionHeading({
       )}
     >
       <div className="max-w-2xl">
-        <h2 className="font-display text-2xl font-semibold text-forest sm:text-3xl">
+        <h2 className="font-display text-2xl font-semibold text-primary sm:text-3xl">
           {title}
         </h2>
         {description ? (
-          <p className="mt-2 text-ink/70">{description}</p>
+          <p className="mt-2 text-text/70">{description}</p>
         ) : null}
       </div>
       {href && hrefLabel ? (
         <Link
           href={href}
-          className="text-base font-medium text-forest underline decoration-sand underline-offset-4 hover:decoration-brass"
+          className="text-base font-medium text-primary underline decoration-sand underline-offset-4 hover:decoration-accent"
         >
           {hrefLabel}
         </Link>

@@ -6,7 +6,8 @@
   "common": {
     "skipToContent": "Skip to main content",
     "menu": "Menu",
-    "sampleNote": "Sample information — real content coming soon"
+    "sampleNote": "Sample information — real content coming soon",
+    "verifyTag": "[Verification needed]"
   },
   "nav": {
     "home": "Home",
@@ -21,22 +22,26 @@
     "membership": "Membership",
     "contact": "Contact",
     "islamicTools": "Islamic Tools",
-    "donorLogin": "Donor Login"
+    "donorLogin": "Donor Login",
+    "prayer": "Prayer"
   },
   "home": {
+    "eyebrow": "Bismillahir Rahmanir Raheem",
     "title": "Fandauk Darbar Sharif",
-    "subtitle": "Mahfil schedule, donations and Islamic tools — everything about the Darbar in one place.",
+    "subtitle": "Self-purification, knowledge and service in the light of the Quran and Sunnah",
     "ctaDonate": "Donate now",
-    "ctaMahfil": "See the next mahfil",
+    "ctaMahfil": "Mahfil schedule",
+    "introLink": "Learn more",
     "nextMahfilTitle": "Next Mahfil",
     "openSlot": "Open slot available",
     "bookingRequest": "Request a booking",
     "noMahfil": "No mahfil is scheduled right now — see the calendar.",
     "noticesTitle": "Latest Notices",
     "seeAllNotices": "All notices",
+    "seeAllGallery": "All photos",
     "institutionsTitle": "Our Institutions",
     "toolsTitle": "Islamic Tools",
-    "donateBandTitle": "Your donation serves orphans and madrasas",
+    "donateBandTitle": "Let your donation reach the service of knowledge and orphans",
     "donateBandText": "Donations are fully private — your name and amount are never shown publicly."
   },
   "prayer": {
@@ -57,7 +62,8 @@
   "donations": {
     "purposes": {
       "orphanage": "Orphanage",
-      "madrasa": "Madrasa",
+      "hafizi": "Hafizi Madrasa",
+      "alia": "Alia Madrasa",
       "complex": "Complex project",
       "mahfil": "Mahfil",
       "general": "General fund"
@@ -82,13 +88,18 @@
     "exploreTitle": "Explore",
     "toolsTitle": "Islamic Tools",
     "contactTitle": "Contact",
-    "address": "[Address coming soon]",
-    "phone": "[Phone coming soon]",
+    "socialTitle": "Social media",
+    "address": "Fandauk, Nasirnagar, Brahmanbaria",
+    "phone": "Phone",
     "privacyNote": "Darbar accounts are fully private — selected totals are published only with permission.",
     "prayerNote": "Prayer-time calculation method is set by the Darbar."
   },
   "about": {
-    "summary": "The identity, purpose and activities of Fandauk Darbar Sharif."
+    "summary": "The identity, purpose and activities of Fandauk Darbar Sharif.",
+    "locationTitle": "Location",
+    "leadershipTitle": "Present leadership",
+    "aimsTitle": "Our aims",
+    "organisationsTitle": "Organisations"
   },
   "history": {
     "summary": "A short history of the Darbar's journey — the important milestones."
@@ -96,7 +107,10 @@
   "noticesPage": {
     "summary": "The Darbar's latest announcements and news.",
     "emptyTitle": "No notices yet",
-    "emptyText": "New notices will appear here when published."
+    "emptyText": "New notices will appear here when published.",
+    "share": "Share",
+    "copied": "Link copied",
+    "attachmentsTitle": "Attachments"
   },
   "institutionsPage": {
     "summary": "The educational and service institutions run by the Darbar.",
@@ -119,6 +133,7 @@
     "albumCount": "{count} albums",
     "mediaCount": "{count} photos/videos",
     "consentBadge": "Published with guardian consent",
+    "year": "Year",
     "close": "Close",
     "counter": "{current} / {total}",
     "categories": {
@@ -136,7 +151,8 @@
     "officeHoursTitle": "Office hours",
     "formTitle": "Send a message",
     "mapTitle": "Map",
-    "mapComingSoon": "A map will be added soon. Please use the address for now."
+    "mapComingSoon": "A map will be added soon. Please use the address for now.",
+    "openMap": "Open in maps"
   },
   "forms": {
     "name": "Your name",

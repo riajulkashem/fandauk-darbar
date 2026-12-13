@@ -14,14 +14,14 @@ import '../globals.css';
  */
 const bodyFont = Hind_Siliguri({
   subsets: ['bengali', 'latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600'],
   variable: '--font-body',
   display: 'swap',
 });
 
 const displayFont = Noto_Serif_Bengali({
   subsets: ['bengali', 'latin'],
-  weight: ['500', '600', '700'],
+  weight: ['600', '700'],
   variable: '--font-serif-bn',
   display: 'swap',
 });
@@ -63,7 +63,7 @@ export default async function LocaleLayout({
       lang={locale}
       className={`${bodyFont.variable} ${displayFont.variable} ${arabicFont.variable}`}
     >
-      <body className="bg-paper font-sans text-ink antialiased">
+      <body className="bg-bg font-sans text-text antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
           {children}
         </NextIntlClientProvider>

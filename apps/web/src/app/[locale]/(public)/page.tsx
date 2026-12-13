@@ -1,17 +1,21 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { PrayerStrip } from '@/components/islamic-tools/prayer-strip';
+import { ArchFrame } from '@/components/ui/arch-frame';
 import { GeometricPattern } from '@/components/ui/geometric-pattern';
 import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { PatternDivider } from '@/components/ui/pattern-divider';
-import { getTodayPrayers } from '@/features/islamic-tools/data';
-import { getNextMahfil } from '@/features/mahfil/data';
+import { prayerRepository } from '@/features/islamic-tools/repository';
+import { mahfilRepository } from '@/features/mahfil/repository';
 import { MahfilCard } from '@/features/mahfil/components/mahfil-card';
-import { getLatestNotices } from '@/features/content/data';
+import { contentRepository } from '@/features/content/repository';
 import { NoticeRow } from '@/features/content/components/notice-row';
-import { getInstitutions } from '@/features/institutions/data';
-import { donationPurposes } from '@/features/donations/data';
+import { institutionRepository } from '@/features/institutions/repository';
+import { donationRepository } from '@/features/donations/repository';
+import { GalleryPreview } from '@/features/gallery/components/gallery-preview';
+import { mediaToneClasses } from '@/features/gallery/components/media-tile';
+import type { MediaTone } from '@/features/gallery/types';
 import type { Locale } from '@/i18n/routing';
 import { pickLocalized, withLocale } from '@/lib/utils';
 
@@ -24,17 +28,18 @@ const TOOL_LINKS = [
   { key: 'duas', path: '/tools/duas' },
 ] as const;
 
+const INSTITUTION_TONES: MediaTone[] = ['emerald', 'sand', 'accent'];
+
 /**
- * Home (website-plan §5.1) — M1 skeleton: hero with pattern poster
- * (Three.js dome arrives in M5), prayer strip, next mahfil, notices,
- * donate band, institutions teaser, tools row. All sample-data driven.
+ * Home (final website-plan §5.1): hero (static pattern poster — Three.js
+ * arrives in M8) → overlapping PrayerStrip → next mahfil → introduction →
+ * institutions → notices → gallery preview → donate band → tools row.
  */
-export default async function HomePage({
-  params,
-}: PageProps<'/[locale]'>) {
-  // Layout already 404s unsupported locales; narrow string → Locale here.
+export default async function HomePage({ params }: PageProps<'/[locale]'>) {
+  // Root [locale] layout already 404s unsupported locales; narrow here.
   const locale = (await params).locale as Locale;
   const t = await getTranslations({ locale, namespace: 'home' });
+  const nav = await getTranslations({ locale, namespace: 'nav' });
   const tools = await getTranslations({ locale, namespace: 'tools' });
   const purposes = await getTranslations({
     locale,
@@ -42,12 +47,15 @@ export default async function HomePage({
   });
   const common = await getTranslations({ locale, namespace: 'common' });
 
-  const [prayers, nextMahfil, notices, institutions] = await Promise.all([
-    getTodayPrayers(),
-    getNextMahfil(),
-    getLatestNotices(3),
-    getInstitutions(),
-  ]);
+  const [prayers, nextMahfil, notices, institutions, intro, purposeIds] =
+    await Promise.all([
+      prayerRepository.today(),
+      mahfilRepository.next(),
+      contentRepository.notices.latest(3),
+      institutionRepository.list(),
+      contentRepository.homeIntro(),
+      donationRepository.purposes(),
+    ]);
 
   return (
     <>
@@ -55,32 +63,39 @@ export default async function HomePage({
       <section className="relative overflow-hidden">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 hidden w-2/3 text-forest/10 md:block"
+          className="pointer-events-none absolute inset-y-0 right-0 hidden w-2/3 text-primary/10 md:block"
         >
           <GeometricPattern />
         </div>
-        <div className="shell relative py-14 sm:py-20">
-          <h1 className="max-w-2xl font-display text-4xl font-bold leading-tight text-forest sm:text-6xl">
+        <div className="shell relative pb-28 pt-14 sm:pt-20">
+          <p className="font-display text-lg font-semibold text-accent-ink">
+            {t('eyebrow')}
+          </p>
+          <h1 className="mt-3 max-w-2xl font-display text-4xl font-bold leading-tight text-primary sm:text-6xl">
             {t('title')}
           </h1>
-          <p className="mt-5 max-w-xl text-lg text-ink/70">{t('subtitle')}</p>
+          <p className="mt-5 max-w-xl text-lg text-text/70">{t('subtitle')}</p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Button href={withLocale(locale, '/donate')} variant="brass" size="lg">
+            <Button
+              href={withLocale(locale, '/donate')}
+              variant="accent"
+              size="lg"
+            >
               {t('ctaDonate')}
             </Button>
             <Link
-              href="#next-mahfil"
-              className="inline-flex min-h-11 items-center font-medium text-forest underline decoration-sand underline-offset-4 hover:decoration-brass"
+              href={withLocale(locale, '/mahfil')}
+              className="inline-flex min-h-11 items-center font-medium text-primary underline decoration-sand underline-offset-4 hover:decoration-accent"
             >
               {t('ctaMahfil')}
             </Link>
           </div>
-          <p className="mt-6 text-sm text-ink/40">{common('sampleNote')}</p>
+          <p className="mt-6 text-sm text-text/40">{common('sampleNote')}</p>
         </div>
       </section>
 
-      {/* Today's prayers — overlaps the hero (plan §1 layout) */}
-      <div className="shell relative z-10 -mt-2">
+      {/* Today's prayers — overlaps the hero's bottom edge (plan §5.1) */}
+      <div className="shell relative z-10 -mt-20">
         <PrayerStrip data={prayers} locale={locale} />
       </div>
 
@@ -90,7 +105,7 @@ export default async function HomePage({
         {nextMahfil ? (
           <MahfilCard mahfil={nextMahfil} locale={locale} />
         ) : (
-          <p className="text-ink/70">{t('noMahfil')}</p>
+          <p className="text-text/70">{t('noMahfil')}</p>
         )}
       </section>
 
@@ -98,8 +113,56 @@ export default async function HomePage({
         <PatternDivider />
       </div>
 
-      {/* Latest notices */}
+      {/* Introduction (final plan §5.1.4) */}
       <section className="shell py-14">
+        <p className="max-w-3xl font-display text-2xl leading-snug text-text">
+          {pickLocalized(intro, locale)}
+        </p>
+        <Link
+          href={withLocale(locale, '/about')}
+          className="mt-4 inline-flex min-h-11 items-center font-medium text-primary underline decoration-sand underline-offset-4 hover:decoration-accent"
+        >
+          {t('introLink')}
+        </Link>
+      </section>
+
+      {/* Institutions */}
+      <section className="shell pb-14">
+        <SectionHeading title={t('institutionsTitle')} className="mb-8" />
+        <div className="grid gap-8 sm:grid-cols-3">
+          {institutions.map((institution, i) => (
+            <div key={institution.slug}>
+              <Link
+                href={withLocale(locale, `/institutions/${institution.slug}`)}
+                aria-label={pickLocalized(institution.name, locale)}
+                className="block"
+              >
+                <ArchFrame
+                  className={`aspect-[16/10] bg-gradient-to-br ${mediaToneClasses[INSTITUTION_TONES[i % INSTITUTION_TONES.length]]}`}
+                >
+                  <div className="absolute inset-0">
+                    <GeometricPattern />
+                  </div>
+                </ArchFrame>
+              </Link>
+              <h3 className="mt-3 font-display text-xl font-semibold text-primary">
+                <Link
+                  href={withLocale(locale, `/institutions/${institution.slug}`)}
+                  className="hover:underline hover:decoration-accent hover:underline-offset-4"
+                >
+                  {pickLocalized(institution.name, locale)}
+                </Link>
+              </h3>
+              <p className="mt-2 text-text/70">
+                {pickLocalized(institution.summary, locale)}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Latest notices */}
+      <section className="shell pb-14">
         <SectionHeading
           title={t('noticesTitle')}
           href={withLocale(locale, '/notices')}
@@ -113,11 +176,22 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* Donate band */}
-      <section className="relative overflow-hidden bg-forest-deep text-paper">
+      {/* Gallery preview */}
+      <section className="shell pb-14">
+        <SectionHeading
+          title={nav('gallery')}
+          href={withLocale(locale, '/gallery')}
+          hrefLabel={t('seeAllGallery')}
+          className="mb-6"
+        />
+        <GalleryPreview locale={locale} />
+      </section>
+
+      {/* Donation band */}
+      <section className="relative overflow-hidden bg-night text-bg">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 text-paper/10"
+          className="pointer-events-none absolute inset-0 text-bg/10"
         >
           <GeometricPattern />
         </div>
@@ -125,13 +199,13 @@ export default async function HomePage({
           <h2 className="max-w-2xl font-display text-3xl font-semibold sm:text-4xl">
             {t('donateBandTitle')}
           </h2>
-          <p className="mt-3 max-w-xl text-paper/75">{t('donateBandText')}</p>
+          <p className="mt-3 max-w-xl text-bg/75">{t('donateBandText')}</p>
           <ul className="mt-6 flex flex-wrap gap-2" aria-label={t('ctaDonate')}>
-            {donationPurposes.map((purpose) => (
+            {purposeIds.map((purpose) => (
               <li key={purpose}>
                 <Link
                   href={withLocale(locale, '/donate')}
-                  className="inline-flex min-h-11 items-center rounded-full border border-paper/40 px-4 py-2 text-sm font-medium hover:border-brass hover:text-brass"
+                  className="inline-flex min-h-11 items-center rounded-full border border-bg/40 px-4 py-2 text-sm font-medium hover:border-accent hover:text-accent"
                 >
                   {purposes(purpose)}
                 </Link>
@@ -139,38 +213,16 @@ export default async function HomePage({
             ))}
           </ul>
           <div className="mt-8">
-            <Button href={withLocale(locale, '/donate')} variant="brass" size="lg">
+            <Button
+              href={withLocale(locale, '/donate')}
+              variant="accent"
+              size="lg"
+            >
               {t('ctaDonate')}
             </Button>
           </div>
         </div>
       </section>
-
-      {/* Institutions teaser */}
-      <section className="shell py-14">
-        <SectionHeading title={t('institutionsTitle')} className="mb-8" />
-        <div className="grid gap-8 sm:grid-cols-3">
-          {institutions.map((institution) => (
-            <div key={institution.slug}>
-              <h3 className="font-display text-xl font-semibold text-forest">
-                <Link
-                  href={withLocale(locale, `/institutions/${institution.slug}`)}
-                  className="hover:underline hover:decoration-brass hover:underline-offset-4"
-                >
-                  {pickLocalized(institution.name, locale)}
-                </Link>
-              </h3>
-              <p className="mt-2 text-ink/70">
-                {pickLocalized(institution.summary, locale)}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <div className="shell">
-        <PatternDivider />
-      </div>
 
       {/* Islamic tools */}
       <section className="shell py-14">
@@ -180,12 +232,12 @@ export default async function HomePage({
             <li key={key}>
               <Link
                 href={withLocale(locale, path)}
-                className="block h-full rounded-3xl border border-sand bg-white/70 p-5 transition-colors hover:border-forest/40"
+                className="block h-full rounded-[20px] border border-sand bg-mint-soft/70 p-5 transition-colors hover:border-primary/40"
               >
-                <span className="font-display text-lg font-semibold text-forest">
+                <span className="font-display text-lg font-semibold text-primary">
                   {tools(key)}
                 </span>
-                <span className="mt-1 block text-ink/65">
+                <span className="mt-1 block text-text/65">
                   {tools(`${key}Desc`)}
                 </span>
               </Link>

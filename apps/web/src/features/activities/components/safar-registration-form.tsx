@@ -53,10 +53,10 @@ export function SafarRegistrationForm({ trips }: { trips: SafarOption[] }) {
   if (submitted) {
     return (
       <div className="rounded-3xl border border-success/40 bg-success/5 p-6">
-        <h3 className="font-display text-xl font-semibold text-forest">
+        <h3 className="font-display text-xl font-semibold text-primary">
           {t('successTitle')}
         </h3>
-        <p className="mt-2 text-ink/75">{t('safarSuccess')}</p>
+        <p className="mt-2 text-text/75">{t('safarSuccess')}</p>
         <Button
           variant="ghost"
           className="mt-4 -ml-3"
@@ -71,7 +71,7 @@ export function SafarRegistrationForm({ trips }: { trips: SafarOption[] }) {
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
       <div className="grid gap-5 sm:grid-cols-2">
-        <FormField label={t('name')} htmlFor="safar-name" error={errors.name}>
+        <FormField label={t('name')} htmlFor="safar-name" danger={errors.name}>
           <input
             id="safar-name"
             name="name"
@@ -81,7 +81,7 @@ export function SafarRegistrationForm({ trips }: { trips: SafarOption[] }) {
           />
         </FormField>
 
-        <FormField label={t('phone')} htmlFor="safar-phone" error={errors.phone}>
+        <FormField label={t('phone')} htmlFor="safar-phone" danger={errors.phone}>
           <input
             id="safar-phone"
             name="phone"
@@ -93,7 +93,7 @@ export function SafarRegistrationForm({ trips }: { trips: SafarOption[] }) {
           />
         </FormField>
 
-        <FormField label={t('trip')} htmlFor="safar-trip" error={errors.trip}>
+        <FormField label={t('trip')} htmlFor="safar-trip" danger={errors.trip}>
           <select
             id="safar-trip"
             name="trip"

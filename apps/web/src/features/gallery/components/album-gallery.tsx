@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MediaTile } from './media-tile';
 import type { MediaKind, MediaTone } from '../types';
@@ -24,6 +24,10 @@ export function AlbumGallery({
 }) {
   const t = useTranslations('galleryPage');
   const [active, setActive] = useState<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const isOpen = active !== null;
 
   const close = useCallback(() => setActive(null), []);
   const step = useCallback(
@@ -36,12 +40,35 @@ export function AlbumGallery({
     [items.length],
   );
 
+  // Focus management: move focus into the dialog on open, trap Tab
+  // inside it, and return focus to the opener on close (final plan §5.9).
+  useEffect(() => {
+    if (!isOpen) return;
+    closeRef.current?.focus();
+    return () => openerRef.current?.focus();
+  }, [isOpen]);
+
   useEffect(() => {
     if (active === null) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close();
       if (e.key === 'ArrowRight') step(1);
       if (e.key === 'ArrowLeft') step(-1);
+      if (e.key === 'Tab') {
+        const focusables = dialogRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled])',
+        );
+        if (!focusables || focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -56,7 +83,10 @@ export function AlbumGallery({
           <button
             key={item.id}
             type="button"
-            onClick={() => setActive(index)}
+            onClick={(e) => {
+              openerRef.current = e.currentTarget;
+              setActive(index);
+            }}
             aria-label={item.label}
             className="block w-full text-left"
           >
@@ -73,20 +103,22 @@ export function AlbumGallery({
 
       {current ? (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={current.label}
-          className="fixed inset-0 z-50 flex flex-col bg-forest-deep/97 text-paper"
+          className="fixed inset-0 z-50 flex flex-col bg-night/97 text-bg"
         >
           <div className="flex items-center justify-between px-4 py-3 sm:px-8">
-            <p className="tabular-nums text-paper/70">
+            <p className="tabular-nums text-bg/70">
               {t('counter', { current: (active ?? 0) + 1, total: items.length })}
             </p>
             <button
+              ref={closeRef}
               type="button"
               onClick={close}
               aria-label={t('close')}
-              className="inline-flex min-h-11 items-center rounded-full border border-paper/40 px-4 hover:border-brass hover:text-brass"
+              className="inline-flex min-h-11 items-center rounded-full border border-bg/40 px-4 hover:border-accent hover:text-accent"
             >
               {t('close')}
             </button>
@@ -97,7 +129,7 @@ export function AlbumGallery({
               type="button"
               onClick={() => step(-1)}
               aria-label="‹"
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-paper/40 text-xl hover:border-brass hover:text-brass"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-bg/40 text-xl hover:border-accent hover:text-accent"
             >
               ‹
             </button>
@@ -119,7 +151,7 @@ export function AlbumGallery({
               type="button"
               onClick={() => step(1)}
               aria-label="›"
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-paper/40 text-xl hover:border-brass hover:text-brass"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-bg/40 text-xl hover:border-accent hover:text-accent"
             >
               ›
             </button>

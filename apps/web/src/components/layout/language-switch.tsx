@@ -30,7 +30,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
   const itemClasses = (active: boolean) =>
     cn(
       'inline-flex min-h-11 items-center px-2 text-sm font-semibold',
-      active ? 'text-forest' : 'text-ink/50 hover:text-forest',
+      active ? 'text-primary' : 'text-text/50 hover:text-primary',
     );
 
   return (
