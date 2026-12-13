@@ -1,31 +1,38 @@
-import { Suspense } from 'react';
-import { getTranslations } from 'next-intl/server';
-import { PageHeader } from '@/components/ui/page-header';
-import { AccountDonations } from '@/features/donor-area/components/account-donations';
+import { AccountDashboard, type AccountRecord } from '@/features/donor-area/components/account-dashboard';
+import { donorRepository } from '@/features/donor-area/repository';
+import { PURPOSE_TO_FUND } from '@/features/donations/fund-map';
 import type { Locale } from '@/i18n/routing';
-import { withLocale } from '@/lib/utils';
+import { pickLocalized } from '@/lib/utils';
 
-/** Donation history (final plan §5.14): cards on phones, table above. */
 export default async function AccountDonationsPage({
   params,
 }: PageProps<'/[locale]'>) {
   const locale = (await params).locale as Locale;
-  const t = await getTranslations({ locale, namespace: 'donorPage' });
-  const nav = await getTranslations({ locale, namespace: 'nav' });
+  const [me, donations, memberships] = await Promise.all([
+    donorRepository.me(),
+    donorRepository.donations(),
+    donorRepository.memberships(),
+  ]);
+
+  const records: AccountRecord[] = donations.map((d) => ({
+    id: d.receiptNo,
+    receiptNo: d.receiptNo,
+    dateISO: d.dateISO,
+    fund: PURPOSE_TO_FUND[d.purpose],
+    method: d.method ?? '—',
+    amount: d.amount,
+    donor: d.donor ?? pickLocalized(me.name, locale),
+    status: 'Verified',
+  }));
 
   return (
-    <div className="shell py-10 sm:py-14">
-      <PageHeader
-        title={t('donationsTitle')}
-        breadcrumbs={[
-          { label: nav('home'), href: withLocale(locale, '/') },
-          { label: t('dashboard'), href: withLocale(locale, '/account') },
-          { label: t('donationsTitle') },
-        ]}
-      />
-      <Suspense fallback={null}>
-        <AccountDonations locale={locale} />
-      </Suspense>
-    </div>
+    <AccountDashboard
+      locale={locale}
+      tab="donations"
+      donorName={pickLocalized(me.name, locale)}
+      email="abdullah.murid@example.com"
+      membershipActive={memberships.length > 0}
+      records={records}
+    />
   );
 }

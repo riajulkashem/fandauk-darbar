@@ -1,78 +1,227 @@
 'use client';
 
 /**
- * Why client: reads the order, simulates gateway outcomes via the
- * repository, then routes to the result page. Development mock only —
- * the real gateway redirect/verification happens in the backend.
+ * Payment step — template payView(): two glass cards (official
+ * account box + demo confirm). Confirming runs the existing mock
+ * outcome → result page (repository-verified).
  */
 import { use, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useLocale, useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
-import { formatMoney } from '@/lib/format';
+import { useLocale } from 'next-intl';
+import { FUNDS, METHODS } from '@/lib/template-data';
+import { loc, tMoney } from '@/lib/template';
+import { Corners, RouteHeader } from '@/components/template/primitives';
+import { TplIcon } from '@/components/template/tpl-icon';
+import { fdsCopyText } from '@/components/template/toast';
 import { withLocale } from '@/lib/utils';
 import { donationRepository } from '../repository';
-import type { PaymentStatus } from '../types';
+import { PURPOSE_TO_FUND } from '../fund-map';
+
+const STEPS = [
+  {
+    bn: '*247# ডায়াল করে বা অ্যাপ থেকে “Payment” অপশনে যান',
+    en: 'Dial *247# or open the app and choose “Payment”',
+  },
+  {
+    bn: 'উপরের মার্চেন্ট নম্বর ও পরিমাণ লিখুন',
+    en: 'Enter the merchant number and amount above',
+  },
+  {
+    bn: 'রেফারেন্সে আপনার নাম লিখে পেমেন্ট সম্পন্ন করুন',
+    en: 'Use your name as reference and complete payment',
+  },
+];
 
 export function MockGateway() {
   const searchParams = useSearchParams();
   const orderId = searchParams.get('order');
   const locale = useLocale() as 'bn' | 'en';
   const router = useRouter();
-  const t = useTranslations('payPage');
-  const result = useTranslations('resultPage');
-  const purposes = useTranslations('donations.purposes');
+  const L = (v: { bn: string; en: string }) => loc(v, locale);
+  const [processing, setProcessing] = useState(false);
 
   const [orderPromise] = useState(() =>
-    orderId ? donationRepository.verifyPayment(orderId) : Promise.resolve(null),
+    orderId
+      ? donationRepository.verifyPayment(orderId)
+      : Promise.resolve(null),
   );
   const order = use(orderPromise);
 
+  const homeHref = withLocale(locale, '/');
+  const donateHref = withLocale(locale, '/donate');
+
   if (!order) {
     return (
-      <div className="max-w-xl rounded-[20px] border border-sand bg-surface p-6">
-        <h2 className="font-display text-xl font-semibold text-primary">
-          {result('notFoundTitle')}
-        </h2>
-        <p className="mt-2 text-text/70">{result('notFoundText')}</p>
-      </div>
+      <>
+        <RouteHeader
+          locale={locale}
+          homeHref={homeHref}
+          kicker={L({ bn: 'দান', en: 'Donate' })}
+          title={L({ bn: 'পেমেন্ট', en: 'Payment' })}
+        />
+        <div className="mx-auto max-w-xl px-4 pb-20">
+          <div className="glass relative rounded-3xl p-10 text-center">
+            <Corners />
+            <span className="gold-text">
+              <TplIcon name="info" size={36} className="mx-auto" />
+            </span>
+            <p className="muted mt-4">
+              {L({
+                bn: 'কোনো অপেক্ষমাণ দান নেই। প্রথমে তহবিল ও পরিমাণ নির্বাচন করুন।',
+                en: 'No pending donation. Choose a fund and amount first.',
+              })}
+            </p>
+            <Link href={donateHref} className="btn-gold mt-6">
+              <TplIcon name="heart" size={16} />{' '}
+              {L({
+                bn: 'দান ফর্মে যান',
+                en: 'Go to donation form',
+              })}
+            </Link>
+          </div>
+        </div>
+      </>
     );
   }
 
-  const currentOrder = order;
+  const fundKey = PURPOSE_TO_FUND[order.purpose];
+  const fund = FUNDS[fundKey];
+  const method =
+    METHODS.find((m) => m.id === order.method) ?? METHODS[0];
 
-  async function choose(outcome: Exclude<PaymentStatus, 'pending'> | 'view') {
-    if (outcome !== 'view') {
-      await donationRepository.setOutcome(currentOrder.id, outcome);
-    }
-    router.push(withLocale(locale, `/donate/result?order=${currentOrder.id}`));
+  async function confirm() {
+    if (processing) return;
+    setProcessing(true);
+    await donationRepository.setOutcome(order!.id, 'success');
+    router.push(
+      withLocale(locale, `/donate/result?order=${order!.id}`),
+    );
   }
 
   return (
-    <div className="max-w-xl rounded-[20px] border border-sand bg-surface p-6">
-      <dl className="space-y-2">
-        <div className="flex justify-between">
-          <dt className="text-text/60">{purposes(order.purpose)}</dt>
-          <dd className="font-semibold tabular-nums text-primary">
-            ৳{formatMoney(locale, order.amount)}
-          </dd>
+    <>
+      <RouteHeader
+        locale={locale}
+        homeHref={homeHref}
+        kicker={L({ bn: 'দান • ধাপ ২/৩', en: 'Donate • Step 2/3' })}
+        title={L({
+          bn: 'পেমেন্ট নিশ্চিত করুন',
+          en: 'Confirm Payment',
+        })}
+        sub={L({
+          bn: 'নিচের অফিসিয়াল অ্যাকাউন্টে পাঠিয়ে (অথবা ডেমোতে সরাসরি) নিশ্চিত করুন।',
+          en: 'Send to the official account below (or confirm directly in this demo).',
+        })}
+      />
+      <div className="mx-auto grid max-w-5xl gap-6 px-4 pb-20 sm:px-6 lg:grid-cols-2">
+        <div className="glass relative h-fit rounded-3xl p-6 sm:p-7">
+          <Corners />
+          <div className="flex items-center justify-between">
+            <span className="chip cat-gold">{L(fund.name)}</span>
+            <span className="chip">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ background: method.dot }}
+              />
+              {method.id}
+            </span>
+          </div>
+          <div className="my-7 text-center">
+            <div className="muted text-[12px] font-bold tracking-widest uppercase">
+              {L({ bn: 'প্রদেয় পরিমাণ', en: 'Amount Due' })}
+            </div>
+            <div className="gold-grad font-enD mt-2 text-5xl font-bold">
+              {tMoney(locale, order.amount)}
+            </div>
+            <div className="muted mt-2 text-[12px]">
+              {order.donorName ?? '—'} • {order.mobile ?? '—'}
+            </div>
+          </div>
+          <div
+            className="rounded-2xl p-4"
+            style={{
+              background: 'var(--secondary)',
+              border: '1px solid var(--glass-border)',
+            }}
+          >
+            <div className="muted text-[11px] font-bold tracking-wider uppercase">
+              {L({ bn: 'অফিসিয়াল অ্যাকাউন্ট', en: 'Official Account' })} —{' '}
+              {method.id}
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <span
+                className="gold-text font-enD text-xl font-bold"
+                dir="ltr"
+              >
+                {method.acct}
+              </span>
+              <button
+                className="icon-btn"
+                onClick={() => fdsCopyText(method.acct, locale)}
+                aria-label="copy account"
+              >
+                <TplIcon name="copy" size={15} />
+              </button>
+            </div>
+            <div className="muted mt-1 text-[11.5px]">
+              {L(method.type)}
+            </div>
+          </div>
+          <ol className="muted mt-4 space-y-2 text-[12.5px]">
+            {STEPS.map((s, i) => (
+              <li key={i} className="flex gap-2.5">
+                <span
+                  className="flex h-5 w-5 flex-none items-center justify-center rounded-full text-[10px] font-bold"
+                  style={{
+                    border: '1px solid var(--accent-gold)',
+                    color: 'var(--accent-champagne)',
+                  }}
+                >
+                  {locale === 'bn'
+                    ? String(i + 1).replace(
+                        /\d/g,
+                        (d) => '০১২৩৪৫৬৭৮৯'[Number(d)],
+                      )
+                    : i + 1}
+                </span>
+                {L(s)}
+              </li>
+            ))}
+          </ol>
         </div>
-      </dl>
-      <p className="mt-4 text-sm text-text/60">{t('devNote')}</p>
-      <div className="mt-6 flex flex-col gap-3">
-        <Button variant="primary" onClick={() => void choose('success')}>
-          {t('successBtn')}
-        </Button>
-        <Button variant="outline" onClick={() => void choose('failed')}>
-          {t('failBtn')}
-        </Button>
-        <Button variant="ghost" onClick={() => void choose('cancelled')}>
-          {t('cancelBtn')}
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => void choose('view')}>
-          {t('viewResult')}
-        </Button>
+
+        <div className="glass relative h-fit rounded-3xl p-6 sm:p-7">
+          <Corners />
+          <div className="glass-soft muted flex gap-2 rounded-xl p-3.5 text-[11.5px]">
+            <TplIcon name="warn" size={15} className="mt-0.5 flex-none" />
+            <span>
+              {L({
+                bn: 'ডেমো পরিবেশ: “নিশ্চিত করুন” চাপলে সিমুলেটেড ভেরিফিকেশন হয়ে রসিদ তৈরি হবে; প্রকৃত অর্থ কর্তন হয় না।',
+                en: 'Demo environment: “Confirm” runs a simulated verification and issues a receipt; no real money moves.',
+              })}
+            </span>
+          </div>
+          <button
+            className="btn-gold mt-5 w-full !py-4 text-[15px]"
+            onClick={() => void confirm()}
+            disabled={processing}
+            id="pay-btn"
+          >
+            {processing ? (
+              <span className="spin-load" aria-hidden="true" />
+            ) : (
+              <TplIcon name="check" size={18} />
+            )}{' '}
+            {L({ bn: 'পেমেন্ট নিশ্চিত করুন', en: 'Confirm Payment' })} —{' '}
+            {tMoney(locale, order.amount)}
+          </button>
+          <Link href={donateHref} className="btn-soft mt-2.5 w-full">
+            <TplIcon name="arrL" size={15} />{' '}
+            {L({ bn: 'ফর্মে ফিরে যান', en: 'Back to form' })}
+          </Link>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

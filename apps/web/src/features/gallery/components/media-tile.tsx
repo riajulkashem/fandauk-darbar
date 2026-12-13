@@ -5,11 +5,11 @@ import type { MediaKind, MediaTone } from '../types';
 
 /** Tone → gradient/text classes. Static map so Tailwind never purges them. */
 export const mediaToneClasses: Record<MediaTone, string> = {
-  emerald: 'from-primary to-night text-bg/25',
-  deep: 'from-night to-text text-bg/25',
-  sand: 'from-sand to-bg text-primary/20',
-  accent: 'from-accent to-accent-ink text-white/30',
-  paper: 'from-white to-sand text-primary/15',
+  emerald: 'from-emerald to-night text-champagne/25',
+  deep: 'from-night to-surface text-champagne/25',
+  sand: 'from-sand to-bg text-accent/25',
+  accent: 'from-accent to-marigold text-night/30',
+  paper: 'from-surface to-sand text-accent/20',
 };
 
 interface MediaTileProps {
@@ -53,7 +53,7 @@ export function MediaTile({
       ) : null}
 
       {kind === 'video' ? (
-        <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-text/70 px-2.5 py-1 text-xs font-medium text-white">
+        <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-night/85 px-2.5 py-1 text-xs font-medium text-champagne">
           <svg viewBox="0 0 12 12" aria-hidden="true" className="h-3 w-3 fill-current">
             <path d="M3 1.8v8.4L10 6z" />
           </svg>

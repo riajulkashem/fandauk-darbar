@@ -68,6 +68,7 @@ export async function createMockPayment(
     id: orderId,
     purpose: input.purpose,
     amount: input.amount,
+    method: input.method,
     anonymous: input.anonymous,
     donorName: input.anonymous ? undefined : input.name || undefined,
     mobile: input.anonymous ? undefined : input.mobile || undefined,

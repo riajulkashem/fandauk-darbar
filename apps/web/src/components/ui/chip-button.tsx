@@ -17,8 +17,8 @@ export function ChipButton({ selected, onClick, children }: ChipButtonProps) {
       className={cn(
         'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium',
         selected
-          ? 'border-primary bg-primary text-white'
-          : 'border-sand bg-surface text-text/70 hover:border-primary/40',
+          ? 'border-accent bg-accent text-night shadow-[0_4px_16px_rgba(212,175,55,0.3)]'
+          : 'border-sand bg-surface text-text/70 hover:border-accent/60 hover:text-accent-ink',
       )}
     >
       {children}

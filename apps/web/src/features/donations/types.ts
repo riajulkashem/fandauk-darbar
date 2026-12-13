@@ -23,6 +23,8 @@ export interface PaymentOrder {
   id: string;
   purpose: DonationPurposeId;
   amount: number;
+  /** Template payment-method label (e.g. 'bKash Merchant'). */
+  method?: string;
   anonymous: boolean;
   donorName?: string;
   mobile?: string;
@@ -35,6 +37,7 @@ export interface PaymentOrder {
 export interface CreatePaymentInput {
   purpose: DonationPurposeId;
   amount: number;
+  method?: string;
   anonymous: boolean;
   name?: string;
   mobile?: string;

@@ -1,141 +1,170 @@
 'use client';
 
 /**
- * Why client: reads the order via repository.verifyPayment (the only
- * trusted status source — URL params are never believed, final plan §5.6).
+ * Payment result — exact port of the template's resultView()
+ * (burst check + ticket + action row). Status always comes from
+ * repository.verifyPayment — never from URL parameters.
  */
 import { use, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
-import { formatDate, formatMoney } from '@/lib/format';
+import { loc } from '@/lib/template';
+import { Corners, RouteHeader, dispCls } from '@/components/template/primitives';
+import { TplIcon } from '@/components/template/tpl-icon';
 import { withLocale } from '@/lib/utils';
 import { donationRepository } from '../repository';
-
-function ReceiptRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-      <dt className="text-text/60">{label}</dt>
-      <dd className="font-medium tabular-nums">{value}</dd>
-    </div>
-  );
-}
+import { PURPOSE_TO_FUND } from '../fund-map';
+import { DonationTicket } from './donation-ticket';
 
 export function PaymentResult() {
   const searchParams = useSearchParams();
   const orderId = searchParams.get('order');
   const locale = useLocale() as 'bn' | 'en';
   const t = useTranslations('resultPage');
-  const nav = useTranslations('nav');
-  const purposes = useTranslations('donations.purposes');
-  const donate = useTranslations('donatePage');
+  const L = (v: { bn: string; en: string }) => loc(v, locale);
 
   const [orderPromise] = useState(() =>
-    orderId ? donationRepository.verifyPayment(orderId) : Promise.resolve(null),
+    orderId
+      ? donationRepository.verifyPayment(orderId)
+      : Promise.resolve(null),
   );
   const order = use(orderPromise);
 
-  const donateHref = withLocale(locale, '/donate');
   const homeHref = withLocale(locale, '/');
+  const donateHref = withLocale(locale, '/donate');
+
+  const emptyCard = (
+    icon: string,
+    title: string,
+    text: string,
+    action: React.ReactNode,
+  ) => (
+    <>
+      <RouteHeader
+        locale={locale}
+        homeHref={homeHref}
+        kicker={L({ bn: 'দান', en: 'Donate' })}
+        title={L({ bn: 'ফলাফল', en: 'Result' })}
+      />
+      <div className="mx-auto max-w-xl px-4 pb-20">
+        <div className="glass relative rounded-3xl p-10 text-center">
+          <Corners />
+          <span className="gold-text">
+            <TplIcon name={icon} size={36} className="mx-auto" />
+          </span>
+          <h2 className="mt-4 text-xl font-bold">{title}</h2>
+          <p className="muted mt-3">{text}</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+            {action}
+          </div>
+        </div>
+      </div>
+    </>
+  );
 
   if (!order) {
-    return (
-      <div className="max-w-xl rounded-[20px] border border-sand bg-surface p-6">
-        <h2 className="font-display text-xl font-semibold text-primary">
-          {t('notFoundTitle')}
-        </h2>
-        <p className="mt-2 text-text/70">{t('notFoundText')}</p>
-        <Button href={donateHref} variant="accent" className="mt-5">
-          {t('donateAgain')}
-        </Button>
-      </div>
+    return emptyCard(
+      'info',
+      t('notFoundTitle'),
+      t('notFoundText'),
+      <Link href={donateHref} className="btn-gold">
+        <TplIcon name="heart" size={16} />{' '}
+        {L({ bn: 'দান করুন', en: 'Donate' })}
+      </Link>,
     );
   }
 
   if (order.status === 'pending') {
-    return (
-      <div className="max-w-xl rounded-[20px] border border-sand bg-surface p-6">
-        <h2 className="font-display text-xl font-semibold text-primary">
-          {t('pendingTitle')}
-        </h2>
-        <p className="mt-2 text-text/70">{t('pendingText')}</p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Button
-            variant="primary"
-            onClick={() => window.location.reload()}
-          >
-            {t('retryVerify')}
-          </Button>
-          <Button href={donateHref} variant="ghost">
-            {t('donateAgain')}
-          </Button>
-        </div>
-      </div>
+    return emptyCard(
+      'clock',
+      t('pendingTitle'),
+      t('pendingText'),
+      <>
+        <button
+          className="btn-gold"
+          onClick={() => window.location.reload()}
+        >
+          <TplIcon name="check" size={16} /> {t('retryVerify')}
+        </button>
+        <Link href={donateHref} className="btn-soft">
+          {L({ bn: 'আবার দান করুন', en: 'Donate Again' })}
+        </Link>
+      </>,
     );
   }
 
-  if (order.status === 'success') {
-    return (
-      <div className="max-w-xl rounded-[20px] border border-sand bg-surface p-6">
-        <h2 className="font-display text-2xl font-semibold text-primary">
-          {t('successTitle')}
-        </h2>
-        <dl className="mt-5 divide-y divide-sand/70">
-          {order.receiptNo ? (
-            <ReceiptRow label={t('receiptLabel')} value={order.receiptNo} />
-          ) : null}
-          <ReceiptRow
-            label={t('dateLabel')}
-            value={formatDate(locale, new Date(order.createdAtISO))}
-          />
-          <ReceiptRow
-            label={donate('purposeLabel')}
-            value={purposes(order.purpose)}
-          />
-          <ReceiptRow
-            label={donate('amountLabel')}
-            value={`৳${formatMoney(locale, order.amount)}`}
-          />
-          <ReceiptRow
-            label={donate('donorTitle')}
-            value={
-              order.anonymous
-                ? t('anonymousLabel')
-                : (order.donorName ?? '—')
-            }
-          />
-        </dl>
-        {order.mobile ? (
-          <p className="mt-4 text-text/70">{t('receiptPhoneNote')}</p>
-        ) : null}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button href={donateHref} variant="accent">
-            {t('donateAgain')}
-          </Button>
-          <Button href={homeHref} variant="ghost">
-            {nav('home')}
-          </Button>
-        </div>
-      </div>
+  if (order.status !== 'success') {
+    const failed = order.status === 'failed';
+    return emptyCard(
+      failed ? 'warn' : 'info',
+      failed ? t('failedTitle') : t('cancelledTitle'),
+      failed ? t('failedText') : t('cancelledText'),
+      <Link href={donateHref} className="btn-gold">
+        <TplIcon name="heart" size={16} />{' '}
+        {L({ bn: 'আবার দান করুন', en: 'Donate Again' })}
+      </Link>,
     );
   }
 
-  const failed = order.status === 'failed';
   return (
-    <div className="max-w-xl rounded-[20px] border border-sand bg-surface p-6">
-      <h2 className="font-display text-xl font-semibold text-primary">
-        {failed ? t('failedTitle') : t('cancelledTitle')}
-      </h2>
-      <p className="mt-2 text-text/70">
-        {failed ? t('failedText') : t('cancelledText')}
-      </p>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Button href={donateHref} variant="accent">
-          {t('donateAgain')}
-        </Button>
-        <Button href={homeHref} variant="ghost">
-          {nav('home')}
-        </Button>
+    <div className="mx-auto max-w-2xl px-4 pt-12 pb-20 sm:px-6">
+      <div className="mb-8 text-center" id="result-burst">
+        <div
+          className="inline-flex h-20 w-20 items-center justify-center rounded-full"
+          style={{
+            background:
+              'linear-gradient(135deg,var(--accent-champagne),var(--accent-gold))',
+            color: 'var(--gold-ink)',
+            boxShadow: '0 0 60px rgba(212,175,55,.5)',
+          }}
+        >
+          <TplIcon name="check" size={38} />
+        </div>
+        <h1 className={`${dispCls(locale)} mt-5 text-3xl font-bold`}>
+          {L({
+            bn: 'দান কবুল হয়েছে — জাযাকাল্লাহু খাইরান!',
+            en: 'Donation Received — Jazakallahu Khairan!',
+          })}
+        </h1>
+        <p className="muted mt-2 text-[14px]">
+          {L({
+            bn: 'রসিদটি আপনার দাতা-ইতিহাসে সংরক্ষিত হয়েছে।',
+            en: 'The receipt has been saved to your donor history.',
+          })}
+        </p>
+      </div>
+      <DonationTicket
+        locale={locale}
+        showActions
+        data={{
+          id: order.receiptNo ?? order.id,
+          dateISO: order.createdAtISO,
+          fund: PURPOSE_TO_FUND[order.purpose],
+          method: order.method ?? 'bKash Merchant',
+          amount: order.amount,
+          donor: order.anonymous
+            ? L({ bn: 'গোপন দাতা', en: 'Anonymous donor' })
+            : (order.donorName ?? '—'),
+          status: 'Verified',
+        }}
+      />
+      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <Link
+          href={withLocale(locale, '/account/donations')}
+          className="btn-soft !py-3"
+        >
+          <TplIcon name="file" size={16} />{' '}
+          {L({ bn: 'দানের ইতিহাস', en: 'Donation History' })}
+        </Link>
+        <Link href={donateHref} className="btn-soft !py-3">
+          <TplIcon name="heart" size={16} />{' '}
+          {L({ bn: 'আবার দান করুন', en: 'Donate Again' })}
+        </Link>
+        <Link href={homeHref} className="btn-soft !py-3">
+          <TplIcon name="homeI" size={16} />{' '}
+          {L({ bn: 'নীড়পাতা', en: 'Home' })}
+        </Link>
       </div>
     </div>
   );

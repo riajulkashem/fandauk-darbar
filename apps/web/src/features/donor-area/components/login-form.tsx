@@ -1,147 +1,162 @@
 'use client';
 
 /**
- * Why client: two-step OTP interaction + localStorage session (mock).
- * Final plan §5.14: mobile + one-time code; the mock code is displayed
- * ONLY in development. Real OTP delivery/verification is backend work.
+ * Sign-in form — exact port of the template's loginView form side:
+ * email + password (demo: any 4+ char password), demo-account button.
+ * Session mechanics unchanged (localStorage + cookie gate the account
+ * area, phase 3 replaces with real auth).
  */
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useLocale, useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
-import {
-  FormField,
-  fieldErrorClass,
-  fieldInputClass,
-} from '@/components/ui/form-field';
+import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useLocale } from 'next-intl';
+import { loc } from '@/lib/template';
+import { TplIcon } from '@/components/template/tpl-icon';
+import { fdsToast } from '@/components/template/toast';
 import { cn, withLocale } from '@/lib/utils';
 import { SESSION_COOKIE, SESSION_KEY } from '../session';
-import { OTP_KEY } from './otp-storage';
 
 export function LoginForm() {
-  const auth = useTranslations('auth');
-  const forms = useTranslations('forms');
   const locale = useLocale() as 'bn' | 'en';
-  const router = useRouter();
+  const L = (v: { bn: string; en: string }) => loc(v, locale);
+  const [email, setEmail] = useState('abdullah.murid@example.com');
+  const [password, setPassword] = useState('');
+  const [errorFields, setErrorFields] = useState<string[]>([]);
 
-  const [step, setStep] = useState<'mobile' | 'otp'>('mobile');
-  const [mobile, setMobile] = useState('');
-  const [otp, setOtp] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [mockCode, setMockCode] = useState<string | null>(null);
-
-  const isDev = process.env.NODE_ENV === 'development';
-
-  function sendCode() {
-    if (mobile.replace(/\D/g, '').length < 10) {
-      setError(forms('phoneError'));
-      return;
-    }
-    const code = String(Math.floor(100_000 + Math.random() * 900_000));
+  useEffect(() => {
     try {
-      localStorage.setItem(OTP_KEY, JSON.stringify({ mobile, code }));
+      if (localStorage.getItem(SESSION_KEY)) {
+        // Full navigation so the session cookie reaches the server guard.
+        window.location.replace(withLocale(locale, '/account'));
+      }
     } catch {
-      // storage unavailable — code kept in component state below
+      // storage unavailable — stay on the form
     }
-    setMockCode(code);
-    setError(null);
-    setStep('otp');
-  }
+  }, [locale]);
 
-  function verify() {
-    let expected: string | null = mockCode;
-    try {
-      const raw = localStorage.getItem(OTP_KEY);
-      if (raw) expected = (JSON.parse(raw) as { code: string }).code;
-    } catch {
-      // fall back to in-state code
-    }
-    if (!expected || otp.trim() !== expected) {
-      setError(auth('wrongCode'));
-      return;
-    }
+  function doLogin(loginEmail: string) {
     try {
       localStorage.setItem(
         SESSION_KEY,
         JSON.stringify({
           donorId: 'demo-donor',
-          mobile,
+          email: loginEmail,
           at: new Date().toISOString(),
         }),
       );
+      localStorage.setItem('fds-email', JSON.stringify(loginEmail));
     } catch {
-      // storage unavailable — cookie below still gates the account area
+      // cookie below still gates the account area
     }
     document.cookie = `${SESSION_COOKIE}=1; path=/; max-age=2592000; samesite=lax`;
-    router.push(withLocale(locale, '/account'));
+    fdsToast(
+      locale === 'bn'
+        ? 'স্বাগতম! খাদেম ড্যাশবোর্ডে প্রবেশ করেছেন'
+        : 'Welcome! Signed in to the Khadim dashboard',
+      'ok',
+    );
+    // Full navigation so the just-set cookie reaches the server guard.
+    window.location.href = withLocale(locale, '/account');
   }
 
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const missing = [
+      ...(!email.trim() ? ['lemail'] : []),
+      ...(!password.trim() ? ['lpass'] : []),
+    ];
+    if (missing.length) {
+      setErrorFields(missing);
+      fdsToast(
+        locale === 'bn'
+          ? 'প্রয়োজনীয় ঘর পূরণ করুন'
+          : 'Please fill the required fields',
+        'warn',
+      );
+      return;
+    }
+    if (password.length < 4) {
+      setErrorFields(['lpass']);
+      fdsToast(
+        locale === 'bn'
+          ? 'পাসওয়ার্ড কমপক্ষে ৪ অক্ষর'
+          : 'Password must be 4+ characters',
+        'warn',
+      );
+      return;
+    }
+    setErrorFields([]);
+    doLogin(email.trim());
+  };
+
+  const err = (name: string) =>
+    cn('inp', errorFields.includes(name) && 'err');
+
   return (
-    <div className="space-y-5">
-      {step === 'mobile' ? (
-        <>
-          <FormField
-            label={forms('phone')}
-            htmlFor="login-mobile"
-            error={error ?? undefined}
-          >
-            <input
-              id="login-mobile"
-              type="tel"
-              autoComplete="tel"
-              inputMode="tel"
-              value={mobile}
-              onChange={(e) => setMobile(e.target.value)}
-              className={cn(fieldInputClass, fieldErrorClass(error ?? undefined))}
-              aria-invalid={Boolean(error)}
-            />
-          </FormField>
-          <Button variant="accent" size="lg" onClick={sendCode}>
-            {auth('sendCode')}
-          </Button>
-        </>
-      ) : (
-        <>
-          <FormField
-            label={auth('otpLabel')}
-            htmlFor="login-otp"
-            error={error ?? undefined}
-          >
-            <input
-              id="login-otp"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              className={cn(
-                fieldInputClass,
-                'tracking-[0.3em] tabular-nums',
-                fieldErrorClass(error ?? undefined),
-              )}
-              aria-invalid={Boolean(error)}
-            />
-          </FormField>
-
-          {isDev && mockCode ? (
-            <p className="rounded-2xl bg-marigold-soft px-4 py-3 text-sm text-text/75">
-              {auth('mockCodeLabel')}:{' '}
-              <strong className="tabular-nums tracking-widest text-primary">
-                {mockCode}
-              </strong>
-            </p>
-          ) : null}
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="accent" size="lg" onClick={verify}>
-              {auth('verifyCode')}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={sendCode}>
-              {auth('resend')}
-            </Button>
-          </div>
-        </>
-      )}
-    </div>
+    <form data-form="login" onSubmit={submit} noValidate>
+      <h2 className="mb-1 text-xl font-bold md:hidden">
+        {L({ bn: 'খাদেম অ্যাকাউন্ট', en: 'Khadim Account' })}
+      </h2>
+      <div className="hidden text-[17px] font-bold md:block">
+        {L({ bn: 'সাইন ইন করুন', en: 'Sign In' })}
+      </div>
+      <div className="mt-5 space-y-4">
+        <div>
+          <label className="lbl" htmlFor="login-email">
+            {L({ bn: 'ইমেইল *', en: 'Email *' })}
+          </label>
+          <input
+            id="login-email"
+            className={err('lemail')}
+            type="email"
+            name="lemail"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="lbl" htmlFor="login-password">
+            {L({ bn: 'পাসওয়ার্ড *', en: 'Password *' })}
+          </label>
+          <input
+            id="login-password"
+            className={err('lpass')}
+            type="password"
+            name="lpass"
+            required
+            minLength={4}
+            placeholder="••••••••"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+      </div>
+      <button className="btn-gold mt-6 w-full !py-3.5" type="submit">
+        <TplIcon name="user" size={17} />{' '}
+        {L({ bn: 'সাইন ইন', en: 'Sign In' })}
+      </button>
+      <button
+        className="btn-line mt-2.5 w-full !py-3"
+        type="button"
+        onClick={() => doLogin('abdullah.murid@example.com')}
+      >
+        <TplIcon name="star" size={16} />{' '}
+        {L({
+          bn: 'ডেমো খাদেম অ্যাকাউন্টে প্রবেশ',
+          en: 'Enter demo Khadim account',
+        })}
+      </button>
+      <p className="muted mt-4 text-center text-[11px]">
+        {L({ bn: 'সদস্য নন?', en: 'Not a member?' })}{' '}
+        <Link
+          href={withLocale(locale, '/membership')}
+          className="gold-text font-bold"
+        >
+          {L({ bn: 'সদস্যপদ নিন', en: 'Join membership' })}
+        </Link>
+      </p>
+    </form>
   );
 }

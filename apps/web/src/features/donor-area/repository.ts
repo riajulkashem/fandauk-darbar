@@ -28,6 +28,8 @@ function orderToRecord(order: PaymentOrder): DonationRecord {
     receiptNo: order.receiptNo ?? '—',
     purpose: order.purpose,
     amount: order.amount,
+    method: order.method,
+    donor: order.donorName,
     dateISO: order.createdAtISO,
     status: 'success',
   };

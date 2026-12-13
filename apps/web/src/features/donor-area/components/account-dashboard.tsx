@@ -1,0 +1,453 @@
+'use client';
+
+/**
+ * Donor dashboard + history — exact port of the template's
+ * accountView(): greeting header, stat cells, jump-pills, fund bars,
+ * recent/full tables (.tbl), CSV export, receipt modal rows.
+ */
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import type { Locale } from '@/i18n/routing';
+import { FUNDS } from '@/lib/template-data';
+import { loc, tFmtDate, tMoney } from '@/lib/template';
+import { Corners, StatCell, TemplateModal, dispCls } from '@/components/template/primitives';
+import { TplIcon } from '@/components/template/tpl-icon';
+import { fdsToast } from '@/components/template/toast';
+import { DonationTicket, type TicketData } from '@/features/donations/components/donation-ticket';
+import { withLocale } from '@/lib/utils';
+import { SESSION_COOKIE, SESSION_KEY } from '../session';
+import type { FundKey } from '@/features/donations/fund-map';
+
+export interface AccountRecord extends TicketData {
+  receiptNo: string;
+}
+
+const FUND_KEYS = Object.keys(FUNDS) as FundKey[];
+
+function downloadCsv(records: AccountRecord[], locale: Locale) {
+  const rows = [
+    ['Receipt', 'Date', 'Fund', 'Amount(BDT)', 'Method', 'Status'],
+    ...records.map((d) => [
+      d.id,
+      d.dateISO,
+      FUNDS[d.fund].name.en,
+      String(d.amount),
+      d.method,
+      d.status,
+    ]),
+  ];
+  const csv = rows
+    .map((r) =>
+      r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(','),
+    )
+    .join('\n');
+  const blob = new Blob(['\ufeff' + csv], {
+    type: 'text/csv;charset=utf-8',
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'fandauk-donation-history.csv';
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  fdsToast(
+    locale === 'bn' ? 'CSV ডাউনলোড হয়েছে' : 'CSV downloaded',
+    'ok',
+  );
+}
+
+export function AccountDashboard({
+  locale,
+  tab,
+  donorName,
+  email,
+  membershipActive,
+  records,
+}: {
+  locale: Locale;
+  tab: 'overview' | 'donations';
+  donorName: string;
+  email: string;
+  membershipActive: boolean;
+  records: AccountRecord[];
+}) {
+  const L = (v: string | { bn: string; en: string }) => loc(v, locale);
+  const router = useRouter();
+  const [receipt, setReceipt] = useState<AccountRecord | null>(null);
+  const [search, setSearch] = useState('');
+  const [fundFilter, setFundFilter] = useState<string>('all');
+  const [sort, setSort] = useState<string>('date-desc');
+  const [displayEmail, setDisplayEmail] = useState(email);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { email?: string };
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- sync from localStorage on mount
+        if (parsed.email) setDisplayEmail(parsed.email);
+      }
+    } catch {
+      // fall back to the server-provided default
+    }
+  }, []);
+
+  const total = records.reduce((s, d) => s + d.amount, 0);
+  const yr = String(new Date().getFullYear());
+  const yearTotal = records
+    .filter((d) => d.dateISO.startsWith(yr))
+    .reduce((s, d) => s + d.amount, 0);
+  const fundTotals = FUND_KEYS.map((k) => ({
+    k,
+    v: records
+      .filter((d) => d.fund === k)
+      .reduce((s, d) => s + d.amount, 0),
+  }));
+  const maxF = Math.max(1, ...fundTotals.map((f) => f.v));
+
+  const filtered = useMemo(() => {
+    let list = records.slice();
+    const q = search.trim().toLowerCase();
+    if (q)
+      list = list.filter((d) =>
+        `${d.id} ${L(FUNDS[d.fund].name)} ${d.method} ${tFmtDate(locale, d.dateISO)}`
+          .toLowerCase()
+          .includes(q),
+      );
+    if (fundFilter !== 'all')
+      list = list.filter((d) => d.fund === fundFilter);
+    const parts = sort.split('-');
+    const a = parts[0];
+    const b = parts[1];
+    list.sort((x, y) => {
+      const va = a === 'date' ? x.dateISO : x.amount;
+      const vb = a === 'date' ? y.dateISO : y.amount;
+      const r = va < vb ? -1 : va > vb ? 1 : 0;
+      return b === 'asc' ? r : -r;
+    });
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- L is a stable locale pick via loc()
+  }, [records, search, fundFilter, sort, locale]);
+
+  const logout = () => {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.setItem('fds-login', 'false');
+    } catch {
+      // cookie expiry below still signs out server-side
+    }
+    document.cookie = `${SESSION_COOKIE}=; path=/; max-age=0; samesite=lax`;
+    fdsToast(
+      locale === 'bn' ? 'লগআউট হয়েছে' : 'Signed out',
+      'info',
+    );
+    router.push(withLocale(locale, '/login'));
+  };
+
+  const isDon = tab === 'donations';
+  const recent = records.slice(0, 5);
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 pt-10 pb-20 sm:px-6">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="chip cat-gold mb-2">
+            <TplIcon name="star" size={13} />{' '}
+            {L({ bn: 'খাদেম সদস্য', en: 'Khadim Member' })}
+          </div>
+          <h1 className={`${dispCls(locale)} text-3xl font-bold`}>
+            {L({ bn: 'আসসালামু আলাইকুম,', en: 'Assalamu Alaikum,' })}{' '}
+            {donorName}
+          </h1>
+          <div className="muted mt-1 text-[12.5px]">{displayEmail}</div>
+        </div>
+        <div className="flex gap-2.5">
+          <Link href={withLocale(locale, '/donate')} className="btn-gold">
+            <TplIcon name="heart" size={16} />{' '}
+            {L({ bn: 'নতুন দান', en: 'New Donation' })}
+          </Link>
+          <button className="btn-soft" onClick={logout}>
+            <TplIcon name="logout" size={16} />{' '}
+            {L({ bn: 'লগআউট', en: 'Logout' })}
+          </button>
+        </div>
+      </div>
+
+      <div className="mb-8 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <StatCell
+          locale={locale}
+          value={total}
+          label={L({ bn: 'মোট দান (৳)', en: 'Total Given (৳)' })}
+        />
+        <StatCell
+          locale={locale}
+          value={records.length}
+          label={L({ bn: 'দানের সংখ্যা', en: 'Donations' })}
+        />
+        <StatCell
+          locale={locale}
+          value={yearTotal}
+          label={L({ bn: 'এই বছরে (৳)', en: 'This Year (৳)' })}
+        />
+        <StatCell
+          locale={locale}
+          value={membershipActive ? 1 : 0}
+          label={L({
+            bn: 'সক্রিয় সদস্যপদ',
+            en: 'Active Membership',
+          })}
+        />
+      </div>
+
+      <div className="mb-6 flex gap-2">
+        <Link
+          href={withLocale(locale, '/account')}
+          className={`jump-pill${!isDon ? ' on' : ''}`}
+        >
+          <TplIcon name="homeI" size={14} />{' '}
+          {L({ bn: 'ওভারভিউ', en: 'Overview' })}
+        </Link>
+        <Link
+          href={withLocale(locale, '/account/donations')}
+          className={`jump-pill${isDon ? ' on' : ''}`}
+        >
+          <TplIcon name="file" size={14} />{' '}
+          {L({ bn: 'দানের ইতিহাস', en: 'Donation History' })}
+        </Link>
+      </div>
+
+      {!isDon ? (
+        <div className="grid gap-6 lg:grid-cols-[.9fr_1.1fr]">
+          <div className="glass relative h-fit rounded-3xl p-6">
+            <Corners />
+            <h3 className="mb-4 text-[15px] font-bold">
+              {L({
+                bn: 'তহবিলভিত্তিক অবদান',
+                en: 'Contributions by Fund',
+              })}
+            </h3>
+            {fundTotals.map((f) => {
+              const pct = total ? Math.round((f.v / total) * 100) : 0;
+              return (
+                <div key={f.k} className="mb-4">
+                  <div className="mb-1.5 flex justify-between text-[12.5px]">
+                    <span className="font-semibold">
+                      {L(FUNDS[f.k].name)}
+                    </span>
+                    <span className="gold-text font-bold">
+                      {tMoney(locale, f.v)}{' '}
+                      <span className="muted font-normal">
+                        (
+                        {locale === 'bn'
+                          ? String(pct).replace(
+                              /\d/g,
+                              (d) => '০১২৩৪৫৬৭৮৯'[Number(d)],
+                            )
+                          : pct}
+                        %)
+                      </span>
+                    </span>
+                  </div>
+                  <div className="bar-track">
+                    <div
+                      className={`bar-fill ${FUNDS[f.k].bar}`}
+                      style={{
+                        width: `${Math.round((f.v / maxF) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+            <div className="hairline my-4" />
+            <button
+              className="btn-line w-full !py-2.5 text-[13px]"
+              onClick={() => downloadCsv(records, locale)}
+            >
+              <TplIcon name="dl" size={15} />{' '}
+              {L({
+                bn: 'ইতিহাস CSV ডাউনলোড',
+                en: 'Download history CSV',
+              })}
+            </button>
+          </div>
+
+          <div className="glass relative overflow-hidden rounded-3xl p-6">
+            <Corners />
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-[15px] font-bold">
+                {L({ bn: 'সাম্প্রতিক দান', en: 'Recent Donations' })}
+              </h3>
+              <Link
+                href={withLocale(locale, '/account/donations')}
+                className="btn-soft !px-3 !py-1.5 text-[12px]"
+              >
+                {L({ bn: 'সব দেখুন', en: 'View all' })}{' '}
+                <TplIcon name="arrR" size={13} />
+              </Link>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>{L({ bn: 'রসিদ', en: 'Receipt' })}</th>
+                    <th>{L({ bn: 'তারিখ', en: 'Date' })}</th>
+                    <th>{L({ bn: 'তহবিল', en: 'Fund' })}</th>
+                    <th className="text-right">
+                      {L({ bn: 'পরিমাণ', en: 'Amount' })}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recent.map((d) => (
+                    <tr key={d.id} onClick={() => setReceipt(d)}>
+                      <td className="gold-text font-bold">{d.id}</td>
+                      <td className="whitespace-nowrap">
+                        {tFmtDate(locale, d.dateISO)}
+                      </td>
+                      <td>{L(FUNDS[d.fund].name)}</td>
+                      <td className="text-right font-bold whitespace-nowrap">
+                        {tMoney(locale, d.amount)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="glass relative rounded-3xl p-6">
+          <Corners />
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-[15px] font-bold">
+              {L({
+                bn: 'সম্পূর্ণ দান-ইতিহাস',
+                en: 'Full Donation History',
+              })}
+            </h3>
+            <button
+              className="btn-line !py-2 text-[12.5px]"
+              onClick={() => downloadCsv(records, locale)}
+            >
+              <TplIcon name="dl" size={14} /> CSV
+            </button>
+          </div>
+          <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_180px_170px]">
+            <div className="relative">
+              <span className="muted absolute top-1/2 left-3 -translate-y-1/2">
+                <TplIcon name="search" size={15} />
+              </span>
+              <input
+                className="inp !pl-9"
+                placeholder={L({
+                  bn: 'রসিদ, তহবিল, মাধ্যম খুঁজুন…',
+                  en: 'Search receipt, fund, method…',
+                })}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <select
+              className="inp"
+              value={fundFilter}
+              onChange={(e) => setFundFilter(e.target.value)}
+              aria-label="fund"
+            >
+              <option value="all">
+                {L({ bn: 'সব তহবিল', en: 'All funds' })}
+              </option>
+              {FUND_KEYS.map((k) => (
+                <option key={k} value={k}>
+                  {L(FUNDS[k].name)}
+                </option>
+              ))}
+            </select>
+            <select
+              className="inp"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              aria-label="sort"
+            >
+              <option value="date-desc">
+                {L({ bn: 'নতুন আগে', en: 'Newest first' })}
+              </option>
+              <option value="date-asc">
+                {L({ bn: 'পুরনো আগে', en: 'Oldest first' })}
+              </option>
+              <option value="amount-desc">
+                {L({ bn: 'বড় অঙ্ক আগে', en: 'Amount ↓' })}
+              </option>
+              <option value="amount-asc">
+                {L({ bn: 'ছোট অঙ্ক আগে', en: 'Amount ↑' })}
+              </option>
+            </select>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>{L({ bn: 'রসিদ নং', en: 'Receipt No' })}</th>
+                  <th>{L({ bn: 'তারিখ', en: 'Date' })}</th>
+                  <th>{L({ bn: 'তহবিল', en: 'Fund' })}</th>
+                  <th>{L({ bn: 'মাধ্যম', en: 'Method' })}</th>
+                  <th className="text-right">
+                    {L({ bn: 'পরিমাণ', en: 'Amount' })}
+                  </th>
+                  <th>{L({ bn: 'অবস্থা', en: 'Status' })}</th>
+                </tr>
+              </thead>
+              <tbody id="hist-body">
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="muted py-8 text-center">
+                      {L({
+                        bn: 'কোনো রেকর্ড পাওয়া যায়নি',
+                        en: 'No records found',
+                      })}
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.map((d) => (
+                    <tr key={d.id} onClick={() => setReceipt(d)}>
+                      <td className="gold-text font-bold whitespace-nowrap">
+                        {d.id}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        {tFmtDate(locale, d.dateISO)}
+                      </td>
+                      <td>{L(FUNDS[d.fund].name)}</td>
+                      <td className="whitespace-nowrap">{d.method}</td>
+                      <td className="text-right font-bold whitespace-nowrap">
+                        {tMoney(locale, d.amount)}
+                      </td>
+                      <td>
+                        <span className="chip cat-emer">{d.status}</span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted mt-3 text-[11.5px]">
+            {L({
+              bn: 'যেকোনো সারিতে ক্লিক করলে পূর্ণ রসিদ খুলবে।',
+              en: 'Click any row to open the full receipt.',
+            })}
+          </p>
+        </div>
+      )}
+
+      <TemplateModal
+        open={receipt !== null}
+        onClose={() => setReceipt(null)}
+        size="sm"
+      >
+        {receipt ? (
+          <DonationTicket data={receipt} locale={locale} showActions />
+        ) : null}
+      </TemplateModal>
+    </div>
+  );
+}

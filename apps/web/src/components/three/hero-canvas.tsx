@@ -80,8 +80,8 @@ function Lattice() {
               key={`${x}-${y}`}
               position={[x, y, 0]}
               size={1.15}
-              color={isCenter ? '#C9A24B' : '#0E4D3A'}
-              opacity={isCenter ? 0.95 : 0.5}
+              color={isCenter ? '#F3D98B' : '#2E9E6B'}
+              opacity={isCenter ? 0.95 : 0.65}
             />
           );
         }),

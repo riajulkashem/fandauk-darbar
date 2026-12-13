@@ -1,34 +1,35 @@
 'use client';
 
 /**
- * Why client: tap counting, vibration and localStorage persistence are
- * browser-only. The counter feels physical (final plan §1/§6):
- * haptic tick, filling ring, soft burst at each completed round.
+ * Tasbih panel — exact port of the template's tasbihPanel(): phrase
+ * pills, target pills + custom target, SVG progress ring around the
+ * big .tas-btn circle, haptic/visual tick + player blip, lifetime
+ * and cycle chips. Persistence migrates the previous Next shape.
  */
 import { useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
-import { ChipButton } from '@/components/ui/chip-button';
 import type { Locale } from '@/i18n/routing';
-import { formatNumber } from '@/lib/format';
-import { pickLocalized } from '@/lib/utils';
-import type { TasbihDhikr } from '../types';
+import { TAS_PHRASES } from '@/lib/template-data';
+import { bnD, tNum } from '@/lib/template';
+import { TplIcon } from '@/components/template/tpl-icon';
+import { fdsToast } from '@/components/template/toast';
 
 const STORAGE_KEY = 'darbar-tasbih';
-const TARGETS = [33, 99, 100];
+const TARGETS = [33, 99, 100, 1000];
 const CIRCUMFERENCE = 2 * Math.PI * 104;
 
 interface TasbihState {
-  dhikrIndex: number;
+  phraseIndex: number;
   count: number;
-  rounds: number;
+  total: number;
+  cycles: number;
   target: number;
 }
 
 const DEFAULT_STATE: TasbihState = {
-  dhikrIndex: 0,
+  phraseIndex: 0,
   count: 0,
-  rounds: 0,
+  total: 0,
+  cycles: 0,
   target: 33,
 };
 
@@ -36,35 +37,32 @@ function loadState(): TasbihState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<TasbihState>;
+    const parsed = JSON.parse(raw) as Partial<TasbihState> & {
+      dhikrIndex?: number;
+      rounds?: number;
+    };
+    const target =
+      typeof parsed.target === 'number' && parsed.target > 0
+        ? Math.min(100000, parsed.target)
+        : 33;
+    const cycles = Number(parsed.cycles ?? parsed.rounds ?? 0);
+    const count = Number(parsed.count ?? 0);
     return {
-      dhikrIndex: Number(parsed.dhikrIndex ?? 0),
-      count: Number(parsed.count ?? 0),
-      rounds: Number(parsed.rounds ?? 0),
-      target: TARGETS.includes(parsed.target ?? 33)
-        ? (parsed.target as number)
-        : 33,
+      phraseIndex: Number(parsed.phraseIndex ?? parsed.dhikrIndex ?? 0),
+      count,
+      total: Number(parsed.total ?? count + cycles * target),
+      cycles,
+      target,
     };
   } catch {
     return DEFAULT_STATE;
   }
 }
 
-export function TasbihCounter({
-  dhikrs,
-  locale,
-}: {
-  dhikrs: TasbihDhikr[];
-  locale: Locale;
-}) {
-  const t = useTranslations('tasbihPage');
-  const common = useTranslations('common');
+export function TasbihCounter({ locale }: { locale: Locale }) {
   const [state, setState] = useState<TasbihState>(DEFAULT_STATE);
   const [loaded, setLoaded] = useState(false);
-  const [burst, setBurst] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
 
-  // Hydration-safe localStorage load (server renders the default state).
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- external store sync on mount
     setState(loadState());
@@ -80,141 +78,183 @@ export function TasbihCounter({
     }
   }
 
-  const dhikr = dhikrs[state.dhikrIndex] ?? dhikrs[0];
-  const progress = state.target > 0 ? state.count / state.target : 0;
+  const phrase =
+    TAS_PHRASES[state.phraseIndex] ?? TAS_PHRASES[0];
+  const bn = locale === 'bn';
+  const fmt = (n: number) => (bn ? bnD(n) : String(n));
 
-  function tap() {
-    if (!loaded || !dhikr) return;
-    if ('vibrate' in navigator) navigator.vibrate(12);
-    if (state.count + 1 >= state.target) {
-      setBurst(true);
-      window.setTimeout(() => setBurst(false), 650);
-      update({
-        ...state,
-        count: 0,
-        rounds: state.rounds + 1,
-      });
-    } else {
-      update({ ...state, count: state.count + 1 });
-    }
+  function blip(freq: number, dur: number, vol: number) {
+    window.dispatchEvent(
+      new CustomEvent('fds:tas-blip', { detail: { freq, dur, vol } }),
+    );
   }
 
-  if (!dhikr) return null;
+  function tap() {
+    if (!loaded) return;
+    if (navigator.vibrate) {
+      try {
+        navigator.vibrate(8);
+      } catch {
+        // vibrate unsupported
+      }
+    }
+    blip(720 + Math.random() * 60, 0.05, 0.07);
+    let count = state.count + 1;
+    const total = state.total + 1;
+    let cycles = state.cycles;
+    if (count >= state.target) {
+      cycles += 1;
+      blip(660, 0.25, 0.12);
+      window.setTimeout(() => blip(880, 0.35, 0.12), 140);
+      fdsToast(
+        bn
+          ? `মাশাআল্লাহ! ${fmt(state.target)} পূর্ণ — নতুন চক্র শুরু`
+          : `MashaAllah! ${state.target} complete — new cycle begins`,
+        'ok',
+      );
+      count = 0;
+    }
+    update({ ...state, count, total, cycles });
+  }
 
   return (
-    <div className="mx-auto max-w-md text-center">
-      <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={pickLocalized(dhikr.name, locale)}>
-        {dhikrs.map((d, i) => (
-          <ChipButton
-            key={d.id}
-            selected={i === state.dhikrIndex}
-            onClick={() =>
-              update({ ...state, dhikrIndex: i, count: 0 })
-            }
+    <div className="text-center">
+      <div className="mb-4 flex flex-wrap justify-center gap-2">
+        {TAS_PHRASES.map((p, i) => (
+          <button
+            key={p.en}
+            className={`jump-pill${i === state.phraseIndex ? ' on' : ''}`}
+            onClick={() => update({ ...state, phraseIndex: i })}
           >
-            {pickLocalized(d.name, locale)}
-          </ChipButton>
+            {bn ? p.bn : p.en}
+          </button>
         ))}
       </div>
-      {dhikr.verify ? (
-        <p className="mt-2 text-xs text-text/50">
-          <span
-            data-verify
-            className="inline-flex items-center rounded-full bg-marigold-soft px-2 py-0.5 font-medium text-accent-ink"
+      <div className="mb-6 flex flex-wrap items-center justify-center gap-2">
+        <span className="muted text-[12px] font-bold">
+          {bn ? 'লক্ষ্য:' : 'Target:'}
+        </span>
+        {TARGETS.map((t) => (
+          <button
+            key={t}
+            className={`jump-pill${state.target === t ? ' on' : ''}`}
+            onClick={() => update({ ...state, target: t, count: 0 })}
           >
-            {common('verifyTag')}
-          </span>
-        </p>
-      ) : null}
+            {fmt(t)}
+          </button>
+        ))}
+        <input
+          className="inp !w-24 !py-1.5 !text-[13px]"
+          type="number"
+          min="1"
+          max="100000"
+          placeholder={bn ? 'কাস্টম' : 'custom'}
+          aria-label="custom target"
+          onChange={(e) => {
+            const v = Math.round(Number(e.target.value) || 0);
+            if (v > 0)
+              update({
+                ...state,
+                target: Math.min(100000, v),
+                count: 0,
+              });
+          }}
+        />
+      </div>
 
-      <div className="relative mx-auto mt-6 h-64 w-64">
-        {burst ? (
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 animate-ping rounded-full bg-marigold/40"
-          />
-        ) : null}
-        <svg viewBox="0 0 240 240" className="h-full w-full -rotate-90" aria-hidden="true">
-          <circle cx="120" cy="120" r="104" fill="none" stroke="var(--color-sand)" strokeWidth="10" />
+      <div className="relative inline-block">
+        <svg
+          width="260"
+          height="260"
+          viewBox="0 0 260 260"
+          className="pointer-events-none absolute"
+          style={{
+            left: '50%',
+            top: '50%',
+            transform: 'translate(-50%,-50%)',
+          }}
+          aria-hidden="true"
+        >
           <circle
-            cx="120"
-            cy="120"
+            cx="130"
+            cy="130"
             r="104"
             fill="none"
-            stroke="var(--color-marigold)"
-            strokeWidth="10"
+            stroke="var(--glass-border)"
+            strokeWidth="7"
+          />
+          <circle
+            id="tas-ring"
+            cx="130"
+            cy="130"
+            r="104"
+            fill="none"
+            stroke="var(--accent-gold)"
+            strokeWidth="7"
             strokeLinecap="round"
-            strokeDasharray={CIRCUMFERENCE}
-            strokeDashoffset={CIRCUMFERENCE * (1 - progress)}
-            className="transition-[stroke-dashoffset] duration-150"
+            strokeDasharray={CIRCUMFERENCE.toFixed(1)}
+            strokeDashoffset={(
+              CIRCUMFERENCE *
+              (1 - state.count / state.target)
+            ).toFixed(1)}
+            transform="rotate(-90 130 130)"
+            style={{ transition: 'stroke-dashoffset .2s' }}
           />
         </svg>
         <button
-          type="button"
+          className="tas-btn"
           onClick={tap}
+          id="tas-btn"
+          aria-label="count tasbih"
           disabled={!loaded}
-          aria-label={t('tapHint')}
-          className="absolute inset-6 flex flex-col items-center justify-center rounded-full bg-surface shadow-sm outline-none transition-transform active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-accent-ink disabled:opacity-60"
         >
-          <span lang="ar" dir="rtl" className="font-arabic text-2xl leading-relaxed text-primary">
-            {dhikr.arabic}
-          </span>
-          <span aria-live="polite" className="mt-1 font-display text-6xl font-bold tabular-nums text-primary">
-            {formatNumber(locale, state.count)}
-          </span>
-          <span className="mt-1 text-sm text-text/55">
-            {t('targetLabel')}: {formatNumber(locale, state.target)}
-          </span>
+          <div
+            className="gold-text font-ar px-6 text-[22px] leading-tight"
+            dir="rtl"
+            id="tas-ar"
+          >
+            {phrase.ar}
+          </div>
+          <div
+            className="font-enD mt-1 text-5xl font-bold tabular-nums"
+            id="tas-count"
+          >
+            {fmt(state.count)}
+          </div>
+          <div className="muted mt-1 text-[11px] font-bold" id="tas-of">
+            / {fmt(state.target)}
+          </div>
         </button>
       </div>
 
-      <p className="mt-4 text-text/65">
-        {t('roundsLabel')}:{' '}
-        <span className="font-semibold tabular-nums text-primary">
-          {formatNumber(locale, state.rounds)}
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <button
+          className="btn-soft"
+          onClick={() => {
+            update({ ...state, count: 0 });
+            fdsToast(
+              bn ? 'তসবিহ রিসেট হয়েছে' : 'Tasbih reset',
+              'info',
+            );
+          }}
+        >
+          <TplIcon name="reset" size={15} />{' '}
+          {bn ? 'রিসেট' : 'Reset'}
+        </button>
+        <span className="chip cat-gold">
+          <TplIcon name="beads" size={13} />{' '}
+          {bn ? 'মোট জিকির' : 'Lifetime'}:{' '}
+          <b id="tas-total">{tNum(locale, state.total)}</b>
         </span>
-      </p>
-
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-        <span className="text-sm text-text/60">{t('targetLabel')}:</span>
-        {TARGETS.map((target) => (
-          <ChipButton
-            key={target}
-            selected={state.target === target}
-            onClick={() => update({ ...state, target, count: 0 })}
-          >
-            <span className="tabular-nums">{formatNumber(locale, target)}</span>
-          </ChipButton>
-        ))}
+        <span className="chip cat-emer">
+          {bn ? 'পূর্ণ চক্র' : 'Cycles'}:{' '}
+          <b id="tas-cycles">{tNum(locale, state.cycles)}</b>
+        </span>
       </div>
-
-      <div className="mt-6">
-        {confirmReset ? (
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <span className="text-text/75">{t('resetConfirm')}</span>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => {
-                update({ ...state, count: 0, rounds: 0 });
-                setConfirmReset(false);
-              }}
-            >
-              {t('yes')}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setConfirmReset(false)}
-            >
-              {t('no')}
-            </Button>
-          </div>
-        ) : (
-          <Button variant="ghost" size="sm" onClick={() => setConfirmReset(true)}>
-            {t('reset')}
-          </Button>
-        )}
+      <div className="muted mt-4 text-[11.5px]">
+        {bn
+          ? 'বৃত্তে ট্যাপ করুন — প্রতি গণনায় কম্পন ও শব্দ (প্লেয়ার চালু থাকলে)। লক্ষ্য পূর্ণ হলে নতুন চক্র শুরু হয়।'
+          : 'Tap the circle — haptic tick each count (with sound while the player runs). A new cycle begins at target.'}
       </div>
     </div>
   );

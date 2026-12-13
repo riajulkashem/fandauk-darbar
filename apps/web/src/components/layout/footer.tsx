@@ -1,105 +1,226 @@
-import Image from 'next/image';
+'use client';
+
+/**
+ * Site footer (redesigned) — template glass/gold language, grouped by
+ * the navbar's merged categories: brand + verse, About (lineage,
+ * history, institutions, membership), Events (mahfil, activities,
+ * notices, booking), Services & Tools (donate, tools, gallery,
+ * account), and a contact column. Theme/language settings live in
+ * the bottom bar.
+ */
 import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { usePathname } from 'next/navigation';
 import type { Locale } from '@/i18n/routing';
 import { withLocale } from '@/lib/utils';
-import { VerifyTag } from '../ui/verify-tag';
+import { bnD, loc } from '@/lib/template';
+import { TplIcon } from '../template/tpl-icon';
+import { useTheme } from '../template/use-theme';
 
-const EXPLORE_PATHS = [
-  { key: 'about', path: '/about' },
-  { key: 'mahfil', path: '/mahfil' },
-  { key: 'institutions', path: '/institutions' },
-  { key: 'membership', path: '/membership' },
-  { key: 'gallery', path: '/gallery' },
-  { key: 'notices', path: '/notices' },
-  { key: 'contact', path: '/contact' },
-] as const;
+interface FooterGroup {
+  title: { bn: string; en: string };
+  links: Array<[string, { bn: string; en: string }]>;
+}
 
-const TOOL_PATHS = [
-  { key: 'prayerTimes', path: '/tools/prayer-times' },
-  { key: 'hijri', path: '/tools/hijri' },
-  { key: 'qibla', path: '/tools/qibla' },
-  { key: 'zakat', path: '/tools/zakat' },
-  { key: 'tasbih', path: '/tools/tasbih' },
-  { key: 'duas', path: '/tools/duas' },
-] as const;
+const GROUPS: FooterGroup[] = [
+  {
+    title: { bn: 'পরিচিতি', en: 'About' },
+    links: [
+      ['/about', { bn: 'সিলসিলা ও মাশায়েখ', en: 'Lineage & Mashayekh' }],
+      ['/history', { bn: 'ইতিহাস ও ঐতিহ্য', en: 'History & Heritage' }],
+      ['/institutions', { bn: 'প্রতিষ্ঠানসমূহ', en: 'Institutions' }],
+      ['/membership', { bn: 'সদস্যপদ', en: 'Membership' }],
+    ],
+  },
+  {
+    title: { bn: 'অনুষ্ঠান ও কার্যক্রম', en: 'Events & Activities' },
+    links: [
+      ['/mahfil', { bn: 'মাহফিল ক্যালেন্ডার', en: 'Mahfil Calendar' }],
+      ['/activities', { bn: 'কার্যক্রম ও সফর', en: 'Activities & Safar' }],
+      ['/notices', { bn: 'নোটিশ ও সংবাদ', en: 'Notices & News' }],
+      ['/mahfil/book', { bn: 'বুকিং রিকোয়েস্ট', en: 'Booking Request' }],
+    ],
+  },
+  {
+    title: { bn: 'সেবা ও টুলস', en: 'Services & Tools' },
+    links: [
+      ['/donate', { bn: 'দান করুন', en: 'Donate' }],
+      ['/tools', { bn: 'ইসলামী টুলস', en: 'Islamic Tools' }],
+      ['/gallery', { bn: 'গ্যালারি ও বয়ান', en: 'Gallery & Bayan' }],
+      ['/account', { bn: 'আমার দান', en: 'My Donations' }],
+    ],
+  },
+];
 
-export async function Footer({ locale }: { locale: Locale }) {
-  const site = await getTranslations({ locale, namespace: 'site' });
-  const nav = await getTranslations({ locale, namespace: 'nav' });
-  const tools = await getTranslations({ locale, namespace: 'tools' });
-  const footer = await getTranslations({ locale, namespace: 'footer' });
-  const common = await getTranslations({ locale, namespace: 'common' });
+export function Footer({ locale }: { locale: Locale }) {
+  const { theme, toggle: toggleTheme } = useTheme();
+  const pathname = usePathname() ?? '/';
+  const cleanPath = pathname.replace(/^\/en(?=\/|$)/, '') || '/';
+  const langHref =
+    locale === 'bn'
+      ? `/en${cleanPath === '/' ? '' : cleanPath}`
+      : cleanPath;
+
+  const linkCls =
+    'block py-1 text-[12.5px] muted transition-all hover:translate-x-0.5 hover:text-[var(--accent-champagne)]';
 
   return (
-    <footer className="bg-night text-bg print:hidden">
-      <div className="shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <Image
-            src="/logo.png"
-            alt={site('name')}
-            width={1024}
-            height={678}
-            className="w-60 max-w-full"
-          />
-          <p className="mt-2 text-bg/70">{site('tagline')}</p>
-          <p className="mt-4 text-sm text-bg/50">{footer('privacyNote')}</p>
+    <footer id="site-footer" className="print:hidden">
+      <div
+        className="glass-soft mt-8 border-t"
+        style={{ borderColor: 'var(--glass-border)' }}
+      >
+        <div className="hairline" />
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.3fr]">
+          {/* Brand */}
+          <div>
+            <div className="flex items-center gap-2.5">
+              <span
+                className="flex h-10 w-10 items-center justify-center rounded-xl"
+                style={{
+                  background: 'var(--secondary)',
+                  border: '1px solid var(--accent-gold)',
+                  color: 'var(--accent-champagne)',
+                }}
+              >
+                <TplIcon name="star" size={20} />
+              </span>
+              <div className="text-[15px] font-bold">
+                {loc(
+                  {
+                    bn: 'ফান্দাউক দরবার শরীফ',
+                    en: 'Fandauk Darbar Sharif',
+                  },
+                  locale,
+                )}
+              </div>
+            </div>
+            <p className="muted mt-3 text-[12.5px] leading-relaxed">
+              {loc(
+                {
+                  bn: 'ফান্দাউক, নাসিরনগর, ব্রাহ্মণবাড়িয়া, বাংলাদেশ। শরীয়ত, মারেফত ও মানবতার সেবায় নিবেদিত ঐতিহ্যবাহী মারকায।',
+                  en: 'Fandauk, Nasirnagar, Brahmanbaria, Bangladesh. A historic sanctuary of Shariah, Ma’rifah & service.',
+                },
+                locale,
+              )}
+            </p>
+            <div className="gold-text font-ar mt-4 text-lg" dir="rtl">
+              أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ
+            </div>
+          </div>
+
+          {/* Grouped links (merged navbar categories) */}
+          {GROUPS.map((group) => (
+            <nav key={group.title.en} aria-label={loc(group.title, locale)}>
+              <h2 className="gold-text mb-4 flex items-center gap-2 text-[11px] font-bold tracking-[.18em] uppercase">
+                <TplIcon name="star" size={12} />
+                {loc(group.title, locale)}
+              </h2>
+              {group.links.map(([path, label]) => (
+                <Link
+                  key={path}
+                  href={withLocale(locale, path)}
+                  className={linkCls}
+                >
+                  {loc(label, locale)}
+                </Link>
+              ))}
+            </nav>
+          ))}
+
+          {/* Contact */}
+          <div>
+            <h2 className="gold-text mb-4 flex items-center gap-2 text-[11px] font-bold tracking-[.18em] uppercase">
+              <TplIcon name="pin" size={12} />
+              {loc({ bn: 'যোগাযোগ', en: 'Contact' }, locale)}
+            </h2>
+            <div className="space-y-2.5 text-[12.5px]">
+              <p className="muted flex items-start gap-2 leading-relaxed">
+                <TplIcon
+                  name="pin"
+                  size={14}
+                  className="gold-text mt-0.5 flex-none"
+                />
+                <span>
+                  {loc(
+                    {
+                      bn: 'ফান্দাউক দরবার শরীফ, ফান্দাউক গ্রাম, নাসিরনগর উপজেলা, ব্রাহ্মণবাড়িয়া-৩৪৬০',
+                      en: 'Fandauk Darbar Sharif, Fandauk Village, Nasirnagar Upazila, Brahmanbaria-3460',
+                    },
+                    locale,
+                  )}
+                </span>
+              </p>
+              <p className="flex items-center gap-2">
+                <TplIcon name="phone" size={14} className="gold-text flex-none" />
+                <span className="font-bold" dir="ltr">
+                  +880 1711-234567
+                </span>
+              </p>
+              <p className="flex items-center gap-2">
+                <TplIcon name="mail" size={14} className="gold-text flex-none" />
+                <span className="font-bold">info@fandaukdarbar.org</span>
+              </p>
+              <p className="muted flex items-center gap-2">
+                <TplIcon name="clock" size={14} className="gold-text flex-none" />
+                <span>
+                  {loc(
+                    {
+                      bn: 'অফিস: সকাল ৯টা – বাদ আছর • মুসাফিরখানা ২৪ ঘণ্টা',
+                      en: 'Office: 9 AM – after Asr • Musafirkhana 24h',
+                    },
+                    locale,
+                  )}
+                </span>
+              </p>
+            </div>
+          </div>
         </div>
 
-        <nav aria-label={footer('exploreTitle')}>
-          <h2 className="font-semibold">{footer('exploreTitle')}</h2>
-          <ul className="mt-3 space-y-2">
-            {EXPLORE_PATHS.map(({ key, path }) => (
-              <li key={key}>
-                <Link
-                  href={withLocale(locale, path)}
-                  className="inline-flex min-h-11 items-center text-bg/80 hover:text-bg"
-                >
-                  {nav(key)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <nav aria-label={footer('toolsTitle')}>
-          <h2 className="font-semibold">{footer('toolsTitle')}</h2>
-          <ul className="mt-3 space-y-2">
-            {TOOL_PATHS.map(({ key, path }) => (
-              <li key={key}>
-                <Link
-                  href={withLocale(locale, path)}
-                  className="inline-flex min-h-11 items-center text-bg/80 hover:text-bg"
-                >
-                  {tools(key)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div>
-          <h2 className="font-semibold">{footer('contactTitle')}</h2>
-          <address className="mt-3 space-y-2 not-italic text-bg/80">
-            <p>{footer('address')}</p>
-            <p>
-              {footer('phone')}
-              <VerifyTag locale={locale} />
-            </p>
-          </address>
-          <p className="mt-6 font-semibold text-bg">{footer('socialTitle')}</p>
-          <ul className="mt-2 space-y-1 text-bg/80">
-            <li>
-              Facebook
-              <VerifyTag locale={locale} />
-            </li>
-            <li>
-              YouTube
-              <VerifyTag locale={locale} />
-            </li>
-          </ul>
-          <p className="mt-4 text-sm text-bg/50">{footer('prayerNote')}</p>
-          <p className="mt-2 text-sm text-bg/40">{common('sampleNote')}</p>
+        {/* Bottom bar: copyright + settings */}
+        <div
+          className="border-t"
+          style={{ borderColor: 'var(--glass-border)' }}
+        >
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+            <span className="muted text-[11.5px]">
+              © {locale === 'bn' ? bnD(2026) : 2026}{' '}
+              {loc(
+                {
+                  bn: 'ফান্দাউক দরবার শরীফ, নাসিরনগর, ব্রাহ্মণবাড়িয়া। সর্বস্বত্ব সংরক্ষিত।',
+                  en: 'Fandauk Darbar Sharif, Nasirnagar, Brahmanbaria. All rights reserved.',
+                },
+                locale,
+              )}
+            </span>
+            <div className="flex gap-2">
+              <button
+                className="btn-soft !px-3 !py-1.5 text-[11.5px]"
+                onClick={toggleTheme}
+                aria-label={loc(
+                  {
+                    bn: 'থিম পরিবর্তন (আলো / রাত)',
+                    en: 'Toggle Light / Dark Theme',
+                  },
+                  locale,
+                )}
+              >
+                <TplIcon
+                  name={theme === 'dark' ? 'sun' : 'moon'}
+                  size={13}
+                />{' '}
+                {theme === 'dark'
+                  ? loc({ bn: 'আলো', en: 'Light' }, locale)
+                  : loc({ bn: 'রাত', en: 'Dark' }, locale)}
+              </button>
+              <Link
+                href={langHref}
+                className="btn-soft !px-3 !py-1.5 text-[11.5px]"
+              >
+                <TplIcon name="globe" size={13} />{' '}
+                {locale === 'bn' ? 'English' : 'বাংলা'}
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </footer>

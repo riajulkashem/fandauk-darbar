@@ -15,11 +15,12 @@ export const donationSchema = z.object({
       return Number.isFinite(n) && n >= 10;
     }, 'amount'),
   anonymous: z.boolean(),
-  name: z.string().optional(),
+  method: z.string().optional(),
+  name: z.string().min(1, 'required'),
   mobile: z
     .string()
-    .refine((v) => v === '' || v.replace(/\D/g, '').length >= 10, 'phone')
-    .optional(),
+    .min(1, 'required')
+    .refine((v) => v.replace(/\D/g, '').length >= 10, 'phone'),
   email: z
     .string()
     .refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'email')

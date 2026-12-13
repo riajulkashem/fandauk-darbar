@@ -6,13 +6,15 @@ type Variant = 'accent' | 'primary' | 'outline' | 'ghost';
 type Size = 'sm' | 'md' | 'lg';
 
 const variantClasses: Record<Variant, string> = {
+  /* Template .btn-gold: champagne→gold gradient, dark ink. */
   accent:
-    'bg-accent text-night hover:bg-marigold focus-visible:outline-accent-ink',
+    'bg-gradient-to-br from-champagne to-accent text-night shadow-[0_6px_22px_rgba(212,175,55,0.32)] hover:brightness-105 focus-visible:outline-accent',
   primary:
-    'bg-primary text-white hover:bg-night focus-visible:outline-primary',
+    'bg-emerald text-white hover:bg-primary hover:text-night focus-visible:outline-primary',
+  /* Template .btn-line: gold hairline, champagne text. */
   outline:
-    'border border-primary/30 text-primary hover:border-primary hover:bg-primary/5 focus-visible:outline-primary',
-  ghost: 'text-primary hover:bg-primary/5 focus-visible:outline-primary',
+    'border border-accent/60 text-accent-ink hover:border-accent hover:bg-accent/10 focus-visible:outline-accent',
+  ghost: 'text-accent-ink hover:bg-accent/10 focus-visible:outline-accent',
 };
 
 const sizeClasses: Record<Size, string> = {
@@ -35,8 +37,8 @@ interface ButtonProps {
 }
 
 /**
- * The one button/link-action component (DRY). Brass is reserved for the
- * single most valuable action on a screen; everything else stays quiet.
+ * The one button/link-action component (DRY). The template gold gradient
+ * is reserved for the single most valuable action; everything else quiet.
  */
 export function Button({
   children,

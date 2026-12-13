@@ -6,7 +6,6 @@ import { SESSION_COOKIE } from '@/features/donor-area/session';
 import { withLocale } from '@/lib/utils';
 import { SiteShell } from '@/components/layout/site-shell';
 import { AccountGuard } from '@/features/donor-area/components/account-guard';
-import { AccountNav } from '@/features/donor-area/components/account-nav';
 
 /** Donor area is private: never indexed (final plan §5.14/§9). */
 export const metadata: Metadata = {
@@ -26,10 +25,7 @@ export default async function AccountLayout({
   }
   return (
     <SiteShell locale={locale}>
-      <AccountGuard>
-        <AccountNav />
-        {children}
-      </AccountGuard>
+      <AccountGuard>{children}</AccountGuard>
     </SiteShell>
   );
 }

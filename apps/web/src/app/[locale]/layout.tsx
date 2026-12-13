@@ -1,5 +1,14 @@
 import type { Metadata } from 'next';
-import { Amiri, Hind_Siliguri, Noto_Serif_Bengali } from 'next/font/google';
+import Script from 'next/script';
+import {
+  Amiri,
+  Cinzel_Decorative,
+  Cormorant_Garamond,
+  Hind_Siliguri,
+  Plus_Jakarta_Sans,
+  Tiro_Bangla,
+} from 'next/font/google';
+import { WebglBg } from '@/components/template/webgl-bg';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -7,22 +16,48 @@ import { routing } from '@/i18n/routing';
 import '../globals.css';
 
 /*
- * Fonts (docs/website-plan.md §1): Hind Siliguri = body/UI (Bangla-first),
- * Noto Serif Bengali = display headings, Amiri = Arabic (Quran/duas only).
- * Self-hosted by next/font with display: swap; mapped to Tailwind tokens
- * in globals.css. Only used weights/subsets are downloaded.
+ * Fonts — template type system (docs/design/reference-template.html):
+ * BN body Hind Siliguri, BN display Tiro Bangla (.font-bnD), EN body
+ * Plus Jakarta Sans, EN display Cinzel Decorative (.font-enD), Amiri =
+ * Arabic (Quran/duas only). Self-hosted by next/font with display: swap;
+ * mapped to Tailwind tokens in globals.css, where [lang="en"] remaps
+ * --font-body/--font-serif-bn to the English faces. Only used
+ * weights/subsets are downloaded.
  */
 const bodyFont = Hind_Siliguri({
   subsets: ['bengali', 'latin'],
-  weight: ['400', '500', '600'],
+  weight: ['300', '400', '500', '600', '700'],
   variable: '--font-body',
   display: 'swap',
 });
 
-const displayFont = Noto_Serif_Bengali({
+const displayFont = Tiro_Bangla({
   subsets: ['bengali', 'latin'],
-  weight: ['600', '700'],
+  weight: ['400'],
+  style: ['normal', 'italic'],
   variable: '--font-serif-bn',
+  display: 'swap',
+});
+
+const enBodyFont = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700', '800'],
+  variable: '--font-jakarta',
+  display: 'swap',
+});
+
+const enDisplayFont = Cinzel_Decorative({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-cinzel',
+  display: 'swap',
+});
+
+const serifEnFont = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['500', '600'],
+  style: ['normal', 'italic'],
+  variable: '--font-cormorant',
   display: 'swap',
 });
 
@@ -82,9 +117,23 @@ export default async function LocaleLayout({
   return (
     <html
       lang={locale}
-      className={`${bodyFont.variable} ${displayFont.variable} ${arabicFont.variable}`}
+      data-theme="dark"
+      suppressHydrationWarning
+      className={`${bodyFont.variable} ${displayFont.variable} ${enBodyFont.variable} ${enDisplayFont.variable} ${serifEnFont.variable} ${arabicFont.variable}`}
     >
-      <body className="bg-bg font-sans text-text antialiased">
+      <body className="antialiased">
+        {/* Template boot (fds-theme from localStorage, before paint). */}
+        <Script id="fds-boot" strategy="beforeInteractive">
+          {`(function(){try{var t=localStorage.getItem('fds-theme')||'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`}
+        </Script>
+        {/* Template ambience (reference-template.html #aurora/#grain/#webgl-bg). */}
+        <div id="aurora" aria-hidden="true">
+          <div className="a1" />
+          <div className="a2" />
+          <div className="a3" />
+        </div>
+        <WebglBg />
+        <div id="grain" aria-hidden="true" />
         <NextIntlClientProvider locale={locale} messages={messages}>
           {children}
         </NextIntlClientProvider>

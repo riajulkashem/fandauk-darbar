@@ -1,161 +1,232 @@
 'use client';
 
 /**
- * Why client: live calculation as amounts are typed (final plan §6).
- * Math lives in the pure calculateZakat function (unit-tested).
+ * Zakat panel — exact port of the template's zakatPanel/computeZakat:
+ * cash/gold/silver/business/receivables/debt fields + silver rate,
+ * nisab 612.36g silver, 2.5% due, send-to-donation action.
  */
-import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useTranslations } from 'next-intl';
-import {
-  FormField,
-  fieldErrorClass,
-  fieldInputClass,
-} from '@/components/ui/form-field';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { Locale } from '@/i18n/routing';
-import { formatMoney } from '@/lib/format';
-import { cn } from '@/lib/utils';
-import { zakatSchema, type ZakatFormValues } from '../zakat-schema';
-import { calculateZakat } from '../zakat';
-import type { NisabRates } from '../types';
+import { loc, tMoney } from '@/lib/template';
+import { TplIcon } from '@/components/template/tpl-icon';
+import { fdsToast } from '@/components/template/toast';
+import { withLocale } from '@/lib/utils';
 
-interface ZakatCalculatorProps {
-  rates: NisabRates;
-  updatedOnLabel: string;
-  locale: Locale;
-}
-
-function money(locale: Locale, value: number): string {
-  return `৳${formatMoney(locale, Math.round(value))}`;
-}
-
-export function ZakatCalculator({
-  rates,
-  updatedOnLabel,
-  locale,
-}: ZakatCalculatorProps) {
-  const t = useTranslations('zakatPage');
-  const forms = useTranslations('forms');
-  const common = useTranslations('common');
-
-  const {
-    register,
-    control,
-    formState: { errors },
-  } = useForm<ZakatFormValues>({
-    resolver: zodResolver(zakatSchema),
-    defaultValues: {
-      cash: '',
-      goldGrams: '',
-      silverGrams: '',
-      otherAssets: '',
-      liabilities: '',
+const FIELDS: Array<{
+  key: string;
+  label: { bn: string; en: string };
+  def: number;
+}> = [
+  {
+    key: 'cash',
+    label: { bn: 'নগদ ও ব্যাংক জমা (৳)', en: 'Cash & bank balance (৳)' },
+    def: 50000,
+  },
+  {
+    key: 'gold',
+    label: { bn: 'স্বর্ণের বাজারমূল্য (৳)', en: 'Gold market value (৳)' },
+    def: 120000,
+  },
+  {
+    key: 'silver',
+    label: { bn: 'রুপার বাজারমূল্য (৳)', en: 'Silver market value (৳)' },
+    def: 15000,
+  },
+  {
+    key: 'biz',
+    label: {
+      bn: 'ব্যবসায়িক পণ্য ও বিনিয়োগ (৳)',
+      en: 'Business stock & investments (৳)',
     },
+    def: 80000,
+  },
+  {
+    key: 'recv',
+    label: {
+      bn: 'পাওনা (ফেরতযোগ্য আশা করা যায়) (৳)',
+      en: 'Receivables (expected recoverable) (৳)',
+    },
+    def: 10000,
+  },
+  {
+    key: 'debt',
+    label: {
+      bn: 'দেনা ও তাৎক্ষণিক খরচ (বিয়োগ) (৳)',
+      en: 'Debts & immediate expenses (deduct) (৳)',
+    },
+    def: 25000,
+  },
+];
+
+export function ZakatCalculator({ locale }: { locale: Locale }) {
+  const L = (v: { bn: string; en: string }) => loc(v, locale);
+  const router = useRouter();
+  const [values, setValues] = useState<Record<string, number>>(() => {
+    const init: Record<string, number> = { rate: 160 };
+    FIELDS.forEach((f) => {
+      init[f.key] = f.def;
+    });
+    return init;
   });
 
-  const values = useWatch({ control });
-  const num = (v?: string) => {
-    const n = Number(v ?? 0);
-    return Number.isFinite(n) ? n : 0;
+  const get = (k: string) => Math.max(0, values[k] || 0);
+  const rate = get('rate') || 160;
+  const nisab = 612.36 * rate;
+  const net =
+    get('cash') +
+    get('gold') +
+    get('silver') +
+    get('biz') +
+    get('recv') -
+    get('debt');
+  const eligible = net >= nisab;
+  const due = eligible ? Math.round(net * 0.025) : 0;
+
+  const set = (k: string, v: number) =>
+    setValues((prev) => ({ ...prev, [k]: v }));
+
+  const send = () => {
+    if (due > 0) {
+      fdsToast(
+        L({
+          bn: `যাকাত ${tMoney(locale, due)} দান ফর্মে পাঠানো হয়েছে`,
+          en: `Zakat ${tMoney(locale, due)} sent to the donation form`,
+        }),
+        'ok',
+      );
+      router.push(
+        withLocale(locale, `/donate?purpose=orphanage&amount=${due}`),
+      );
+    } else {
+      fdsToast(
+        L({
+          bn: 'প্রদেয় যাকাত নেই — নিসাব যাচাই করুন',
+          en: 'No Zakat due — check nisab',
+        }),
+        'warn',
+      );
+    }
   };
-  const result = calculateZakat(
-    {
-      cash: num(values.cash),
-      goldGrams: num(values.goldGrams),
-      silverGrams: num(values.silverGrams),
-      otherAssets: num(values.otherAssets),
-      liabilities: num(values.liabilities),
-    },
-    rates,
-  );
 
-  const fields = [
-    { key: 'cash', label: t('cash') },
-    { key: 'goldGrams', label: t('gold') },
-    { key: 'silverGrams', label: t('silver') },
-    { key: 'otherAssets', label: t('assets') },
-    { key: 'liabilities', label: t('liabilities') },
-  ] as const;
-
-  const resultRows = [
-    { label: t('goldValue'), value: money(locale, result.goldValue) },
-    { label: t('silverValue'), value: money(locale, result.silverValue) },
-    { label: t('grossLabel'), value: money(locale, result.grossAssets) },
-    { label: t('netLabel'), value: money(locale, result.netAssets) },
-    { label: t('nisabLabel'), value: money(locale, result.silverThreshold) },
-    { label: t('nisabGoldLabel'), value: money(locale, result.goldThreshold) },
-  ];
+  const reset = () => {
+    const init: Record<string, number> = { rate: values.rate || 160 };
+    FIELDS.forEach((f) => {
+      init[f.key] = 0;
+    });
+    setValues(init);
+  };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
-      <form noValidate onSubmit={(e) => e.preventDefault()} className="space-y-5">
-        {fields.map((field) => {
-          const error = errors[field.key]?.message;
-          const errorText = error ? forms('positiveError') : undefined;
-          return (
-            <FormField
-              key={field.key}
-              label={field.label}
-              htmlFor={`zakat-${field.key}`}
-              error={errorText}
-            >
-              <input
-                id={`zakat-${field.key}`}
-                type="text"
-                inputMode="decimal"
-                className={cn(
-                  fieldInputClass,
-                  'tabular-nums',
-                  fieldErrorClass(errorText),
-                )}
-                aria-invalid={Boolean(error)}
-                {...register(field.key)}
-              />
-            </FormField>
-          );
+    <div>
+      <div className="mb-1 text-[16px] font-bold">
+        {L({
+          bn: 'যাকাত ক্যালকুলেটর (২.৫%)',
+          en: 'Zakat Calculator (2.5%)',
         })}
-        <p className="text-sm text-text/55">
-          {t('updatedOn')}: {updatedOnLabel}
-          {rates.verify ? (
-            <span
-              data-verify
-              className="ml-2 inline-flex items-center rounded-full bg-marigold-soft px-2 py-0.5 align-middle text-xs font-medium text-accent-ink"
-            >
-              {common('verifyTag')}
-            </span>
-          ) : null}
-        </p>
-        <p className="text-sm text-text/60">{t('scholarNote')}</p>
-      </form>
+      </div>
+      <div className="muted mb-5 text-[12px]">
+        {L({
+          bn: 'নিসাব: ৬১২.৩৬ গ্রাম রুপার মূল্য। নিসাবের বেশি সম্পদ এক চন্দ্রবর্ষ ধরে থাকলে যাকাত ফরজ।',
+          en: 'Nisab: value of 612.36g of silver. Zakat is due on wealth held above nisab for one lunar year.',
+        })}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {FIELDS.map((f) => (
+          <div key={f.key}>
+            <label className="lbl" htmlFor={`zakat-${f.key}`}>
+              {L(f.label)}
+            </label>
+            <input
+              className="inp"
+              id={`zakat-${f.key}`}
+              type="number"
+              min="0"
+              value={values[f.key] ?? 0}
+              onChange={(e) => set(f.key, Number(e.target.value) || 0)}
+            />
+          </div>
+        ))}
+        <div>
+          <label className="lbl" htmlFor="zakat-rate">
+            {L({
+              bn: 'রুপার দর প্রতি গ্রাম (৳)',
+              en: 'Silver rate per gram (৳)',
+            })}
+          </label>
+          <input
+            className="inp"
+            id="zakat-rate"
+            type="number"
+            min="1"
+            value={values.rate ?? 160}
+            onChange={(e) => set('rate', Number(e.target.value) || 0)}
+          />
+        </div>
+      </div>
 
-      <section
-        aria-label={t('resultTitle')}
-        className="h-fit rounded-[20px] border border-sand bg-mint-soft/60 p-6"
-      >
-        <h2 className="font-display text-xl font-semibold text-primary">
-          {t('resultTitle')}
-        </h2>
-        <dl className="mt-4 divide-y divide-sand/70">
-          {resultRows.map((row) => (
-            <div key={row.label} className="flex items-baseline justify-between gap-4 py-2.5">
-              <dt className="text-text/65">{row.label}</dt>
-              <dd className="font-medium tabular-nums">{row.value}</dd>
+      <div className="glass-soft mt-6 rounded-2xl p-5">
+        <div className="flex justify-between text-[13px]">
+          <span className="muted">
+            {L({ bn: 'নিসাব সীমা', en: 'Nisab threshold' })}
+          </span>
+          <span className="font-bold" id="zk-nisab">
+            {tMoney(locale, Math.round(nisab))}
+          </span>
+        </div>
+        <div className="mt-2 flex justify-between text-[13px]">
+          <span className="muted">
+            {L({
+              bn: 'যাকাতযোগ্য নিট সম্পদ',
+              en: 'Net zakatable wealth',
+            })}
+          </span>
+          <span className="font-bold" id="zk-net">
+            {tMoney(locale, Math.max(0, net))}
+          </span>
+        </div>
+        <div className="hairline my-3.5" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="muted text-[12px] font-bold">
+              {L({ bn: 'প্রদেয় যাকাত (২.৫%)', en: 'Zakat due (2.5%)' })}
             </div>
-          ))}
-        </dl>
-        {result.meetsNisab ? (
-          <p className="mt-5 border-t border-dashed border-sand pt-4 text-lg">
-            <span className="text-text/70">{t('dueLabel')}: </span>
-            <strong className="font-display text-2xl tabular-nums text-primary">
-              {money(locale, result.zakatDue)}
-            </strong>
-          </p>
-        ) : (
-          <p className="mt-5 border-t border-dashed border-sand pt-4 font-medium text-accent-ink">
-            {t('belowNisab')}
-          </p>
-        )}
-      </section>
+            <div
+              className="gold-grad font-enD mt-1 text-3xl font-bold"
+              id="zk-due"
+            >
+              {tMoney(locale, due)}
+            </div>
+          </div>
+          <span
+            id="zk-eligible"
+            className={`chip ${eligible ? 'cat-emer' : 'cat-amber'}`}
+          >
+            {eligible
+              ? L({
+                  bn: 'নিসাব অতিক্রান্ত — যাকাত ফরজ',
+                  en: 'Above nisab — Zakat is due',
+                })
+              : L({
+                  bn: 'নিসাবের নিচে — যাকাত ফরজ নয়',
+                  en: 'Below nisab — no Zakat due',
+                })}
+          </span>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <button className="btn-gold flex-1" onClick={send}>
+            <TplIcon name="send" size={16} />{' '}
+            {L({
+              bn: 'এই যাকাত দান ফর্মে পাঠান',
+              en: 'Send this Zakat to donation',
+            })}
+          </button>
+          <button className="btn-soft" onClick={reset}>
+            <TplIcon name="reset" size={15} />{' '}
+            {L({ bn: 'রিসেট', en: 'Reset' })}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -66,7 +66,7 @@ export function HeroDome() {
     <div
       ref={wrapperRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-y-0 right-0 hidden w-2/3 text-primary/10 md:block"
+      className="pointer-events-none absolute inset-y-0 right-0 hidden w-2/3 text-accent/20 md:block"
     >
       <GeometricPattern />
       {showCanvas ? (

@@ -1,68 +1,92 @@
 import { notFound } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
-import { PageHeader } from '@/components/ui/page-header';
-import { SectionHeading } from '@/components/ui/section-heading';
-import { ShareButton } from '@/features/content/components/share-button';
-import { contentRepository } from '@/features/content/repository';
+import Link from 'next/link';
+import { NOTICES } from '@/lib/template-data';
+import { loc } from '@/lib/template';
 import { routing, type Locale } from '@/i18n/routing';
+import { contentRepository } from '@/features/content/repository';
+import { NoticeModalContent } from '@/components/template/sections/notices';
+import { RouteHeader } from '@/components/template/primitives';
+import { TplIcon } from '@/components/template/tpl-icon';
 import { pickLocalized, withLocale } from '@/lib/utils';
 
-/** Notice detail (final plan §5.10/D2): date, full body, attachments, share. */
 export async function generateStaticParams() {
   const notices = await contentRepository.notices.list();
+  const slugs = new Set<string>([
+    ...notices.map((n) => n.slug),
+    ...NOTICES.map((n) => n.slug),
+  ]);
   return routing.locales.flatMap((locale) =>
-    notices.map((notice) => ({ locale, slug: notice.slug })),
+    [...slugs].map((slug) => ({ locale, slug })),
   );
 }
 
+/** Notice detail — template noticeModal content as a page. */
 export default async function NoticeDetailPage({
   params,
 }: PageProps<'/[locale]/notices/[slug]'>) {
   const { slug } = await params;
   const locale = (await params).locale as Locale;
-  const notice = await contentRepository.notices.bySlug(slug);
-  if (!notice) notFound();
-
-  const nav = await getTranslations({ locale, namespace: 'nav' });
-  const page = await getTranslations({ locale, namespace: 'noticesPage' });
+  const L = (v: { bn: string; en: string }) => loc(v, locale);
+  const tplNotice = NOTICES.find((n) => n.slug === slug);
 
   return (
-    <div className="shell py-10 sm:py-14">
-      <PageHeader
-        title={pickLocalized(notice.title, locale)}
-        summary={pickLocalized(notice.dateLabel, locale)}
-        breadcrumbs={[
-          { label: nav('home'), href: withLocale(locale, '/') },
-          { label: nav('notices'), href: withLocale(locale, '/notices') },
-          { label: pickLocalized(notice.title, locale) },
-        ]}
+    <>
+      <RouteHeader
+        locale={locale}
+        homeHref={withLocale(locale, '/')}
+        kicker={L({ bn: 'নোটিশ ও সংবাদ', en: 'Notices & News' })}
+        title={
+          tplNotice
+            ? L(tplNotice.t)
+            : locale === 'bn'
+              ? 'নোটিশ'
+              : 'Notice'
+        }
       />
-
-      <div className="max-w-3xl space-y-5">
-        <p>{pickLocalized(notice.body, locale)}</p>
+      <div className="mx-auto max-w-2xl px-4 pb-20 sm:px-6">
+        <div className="glass relative rounded-3xl p-6 sm:p-8">
+          {tplNotice ? (
+            <NoticeModalContent notice={tplNotice} locale={locale} />
+          ) : (
+            <LegacyNotice slug={slug} locale={locale} />
+          )}
+        </div>
+        <Link
+          href={withLocale(locale, '/notices')}
+          className="btn-soft mt-5 !py-2.5 text-[13px]"
+        >
+          <TplIcon name="arrL" size={15} />{' '}
+          {L({ bn: 'সব নোটিশ', en: 'All notices' })}
+        </Link>
       </div>
+    </>
+  );
+}
 
-      {notice.attachments && notice.attachments.length > 0 ? (
-        <section className="mt-12 max-w-3xl">
-          <SectionHeading title={page('attachmentsTitle')} className="mb-4" />
-          <ul className="space-y-2">
-            {notice.attachments.map((attachment) => (
-              <li key={attachment.href}>
-                <a
-                  href={attachment.href}
-                  className="inline-flex min-h-11 items-center font-medium text-primary underline decoration-sand underline-offset-4 hover:decoration-accent"
-                >
-                  {pickLocalized(attachment.label, locale)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <div className="mt-12">
-        <ShareButton />
+async function LegacyNotice({
+  slug,
+  locale,
+}: {
+  slug: string;
+  locale: Locale;
+}) {
+  const notice = await contentRepository.notices.bySlug(slug);
+  if (!notice) notFound();
+  const body = pickLocalized(notice.body, locale);
+  return (
+    <>
+      <h2 className="text-xl leading-snug font-bold">
+        {pickLocalized(notice.title, locale)}
+      </h2>
+      <div className="hairline my-4" />
+      <div className="muted space-y-3.5 text-[14px] leading-relaxed">
+        {body
+          .split(/\n{2,}/)
+          .filter(Boolean)
+          .map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
       </div>
-    </div>
+    </>
   );
 }

@@ -1,95 +1,190 @@
 'use client';
 
 /**
- * Why client: interactive form. Sample submit in the UI phase (no network);
- * phase 3 wires it to the API through the content repository.
+ * Dua & inquiry form — exact port of the template's contactFormHTML()
+ * + ticket success panel. (Sample submit only — phase 3 posts via
+ * the content repository; the ticket ID is generated like the template.)
  */
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
-import {
-  FormField,
-  fieldErrorClass,
-  fieldInputClass,
-} from '@/components/ui/form-field';
+import { useState, type FormEvent } from 'react';
+import type { Locale } from '@/i18n/routing';
+import { loc } from '@/lib/template';
+import { Corners, dispCls } from '@/components/template/primitives';
+import { TplIcon } from '@/components/template/tpl-icon';
+import { fdsCopyText, fdsToast } from '@/components/template/toast';
 import { cn } from '@/lib/utils';
-import { contactSchema, type ContactFormValues } from '../schema';
 
-export function ContactForm() {
-  const t = useTranslations('forms');
-  const [submitted, setSubmitted] = useState(false);
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<ContactFormValues>({ resolver: zodResolver(contactSchema) });
+const TOPICS: Array<{ bn: string; en: string }> = [
+  { bn: 'দুআর দরখাস্ত', en: 'Dua request' },
+  { bn: 'জিয়ারত ও আবাসন', en: 'Ziyarat & lodging' },
+  { bn: 'মাদরাসা ভর্তি', en: 'Madrasah admission' },
+  { bn: 'হিফজ ভর্তি', en: 'Hifz admission' },
+  { bn: 'স্বেচ্ছাসেবক', en: 'Volunteering' },
+  { bn: 'অন্যান্য', en: 'Other' },
+];
 
-  const errorText = (code?: string) =>
-    code === 'required'
-      ? t('requiredError')
-      : code === 'phone'
-        ? t('phoneError')
-        : undefined;
+export function ContactForm({ locale }: { locale: Locale }) {
+  const L = (v: { bn: string; en: string }) => loc(v, locale);
+  const [ticket, setTicket] = useState<string | null>(null);
+  const [errorFields, setErrorFields] = useState<string[]>([]);
 
-  if (submitted) {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const missing = [
+      ...(!String(fd.get('cname') ?? '').trim() ? ['cname'] : []),
+      ...(!String(fd.get('cphone') ?? '').trim() ? ['cphone'] : []),
+      ...(!String(fd.get('cmsg') ?? '').trim() ? ['cmsg'] : []),
+    ];
+    if (missing.length) {
+      setErrorFields(missing);
+      fdsToast(
+        locale === 'bn'
+          ? 'প্রয়োজনীয় ঘর পূরণ করুন'
+          : 'Please fill the required fields',
+        'warn',
+      );
+      return;
+    }
+    setErrorFields([]);
+    setTicket(
+      `FDS-T-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+    );
+    fdsToast(
+      locale === 'bn' ? 'টিকিট তৈরি হয়েছে' : 'Ticket created',
+      'ok',
+    );
+  };
+
+  if (ticket) {
     return (
-      <div className="rounded-[20px] border border-success/40 bg-success/5 p-6">
-        <h3 className="font-display text-xl font-semibold text-primary">
-          {t('successTitle')}
-        </h3>
-        <p className="mt-2 text-text/75">{t('contactSuccess')}</p>
-        <Button
-          variant="ghost"
-          className="mt-4 -ml-3"
-          onClick={() => {
-            reset();
-            setSubmitted(false);
+      <div className="glass relative h-fit rounded-3xl p-8 text-center lg:sticky lg:top-24">
+        <Corners />
+        <div
+          className="inline-flex h-16 w-16 items-center justify-center rounded-full"
+          style={{
+            background:
+              'linear-gradient(135deg,var(--accent-champagne),var(--accent-gold))',
+            color: 'var(--gold-ink)',
           }}
         >
-          {t('sendAnother')}
-        </Button>
+          <TplIcon name="send" size={28} />
+        </div>
+        <h3 className={`${dispCls(locale)} mt-4 text-xl font-bold`}>
+          {L({ bn: 'বার্তা পৌঁছে গেছে!', en: 'Message Delivered!' })}
+        </h3>
+        <p className="muted mt-2 text-[13px]">
+          {L({
+            bn: 'আপনার দুআ/অনুসন্ধান খেদমত অফিসে পৌঁছেছে। ২৪ ঘণ্টার মধ্যে উত্তর পাবেন ইনশাআল্লাহ।',
+            en: 'Your dua/inquiry reached the seva office. Expect a reply within 24 hours, inshaAllah.',
+          })}
+        </p>
+        <div className="gold-grad font-enD mt-4 text-2xl font-bold">
+          {ticket}
+        </div>
+        <div className="muted mt-1 text-[11px]">
+          {L({
+            bn: 'টিকিট আইডি — সংরক্ষণ করুন',
+            en: 'Ticket ID — keep it safe',
+          })}
+        </div>
+        <div className="mt-5 flex justify-center gap-2.5">
+          <button
+            className="btn-line !py-2.5 text-[13px]"
+            onClick={() => fdsCopyText(ticket, locale)}
+          >
+            <TplIcon name="copy" size={14} />{' '}
+            {L({ bn: 'কপি', en: 'Copy' })}
+          </button>
+          <button
+            className="btn-soft !py-2.5 text-[13px]"
+            onClick={() => setTicket(null)}
+          >
+            <TplIcon name="reset" size={14} />{' '}
+            {L({ bn: 'নতুন বার্তা', en: 'New message' })}
+          </button>
+        </div>
       </div>
     );
   }
 
+  const err = (name: string) =>
+    cn('inp', errorFields.includes(name) && 'err');
+
   return (
     <form
-      noValidate
-      onSubmit={(e) => {
-        const fd = new FormData(e.currentTarget);
-        if (String(fd.get('website') ?? '').trim()) {
-          setSubmitted(true); // bot trap: pretend success, store nothing
-          return;
-        }
-        void handleSubmit(() => setSubmitted(true))(e);
-      }}
-      className="space-y-5"
+      className="glass relative h-fit rounded-3xl p-6 lg:sticky lg:top-24"
+      data-form="contact"
+      onSubmit={submit}
     >
-      <FormField label={t('name')} htmlFor="contact-name" error={errorText(errors.name?.message)}>
-        <input id="contact-name" autoComplete="name" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.name?.message)))} aria-invalid={Boolean(errors.name)} {...register('name')} />
-      </FormField>
-
-      <FormField label={t('phone')} htmlFor="contact-phone" error={errorText(errors.phone?.message)}>
-        <input id="contact-phone" type="tel" autoComplete="tel" inputMode="tel" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.phone?.message)))} aria-invalid={Boolean(errors.phone)} {...register('phone')} />
-      </FormField>
-
-      <FormField label={t('message')} htmlFor="contact-message" error={errorText(errors.message?.message)}>
-        <textarea id="contact-message" rows={5} className={cn(fieldInputClass, fieldErrorClass(errorText(errors.message?.message)))} aria-invalid={Boolean(errors.message)} {...register('message')} />
-      </FormField>
-
-      <div className="sr-only" aria-hidden="true">
-        <label>
-          {t('websiteField')}
-          <input name="website" tabIndex={-1} autoComplete="off" />
-        </label>
+      <Corners />
+      <h3 className="flex items-center gap-2 text-[16px] font-bold">
+        <TplIcon name="send" size={17} className="gold-text" />{' '}
+        {L({
+          bn: 'দুআ ও অনুসন্ধান ফর্ম',
+          en: 'Dua & Inquiry Form',
+        })}
+      </h3>
+      <p className="muted mt-1.5 text-[12px]">
+        {L({
+          bn: 'দুআর দরখাস্ত, জিয়ারত, ভর্তি বা খেদমত সংক্রান্ত যেকোনো প্রশ্ন — ২৪ ঘণ্টার মধ্যে উত্তর দেওয়া হয় ইনশাআল্লাহ।',
+          en: 'Dua requests, ziyarat, admissions or seva questions — answered within 24 hours, inshaAllah.',
+        })}
+      </p>
+      <div className="mt-5 space-y-4">
+        <div>
+          <label className="lbl" htmlFor="contact-name">
+            {L({ bn: 'নাম *', en: 'Name *' })}
+          </label>
+          <input id="contact-name" className={err('cname')} name="cname" required />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="lbl" htmlFor="contact-phone">
+              {L({ bn: 'মোবাইল *', en: 'Mobile *' })}
+            </label>
+            <input
+              id="contact-phone"
+              className={err('cphone')}
+              name="cphone"
+              required
+              inputMode="tel"
+            />
+          </div>
+          <div>
+            <label className="lbl" htmlFor="contact-topic">
+              {L({ bn: 'বিষয় *', en: 'Subject *' })}
+            </label>
+            <select className="inp" id="contact-topic" name="ctopic">
+              {TOPICS.map((t) => (
+                <option key={t.en}>{L(t)}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label className="lbl" htmlFor="contact-message">
+            {L({ bn: 'বার্তা *', en: 'Message *' })}
+          </label>
+          <textarea
+            id="contact-message"
+            className={err('cmsg')}
+            rows={4}
+            name="cmsg"
+            required
+            placeholder={L({
+              bn: 'আপনার দুআ বা প্রশ্ন লিখুন…',
+              en: 'Write your dua or question…',
+            })}
+          />
+        </div>
       </div>
-
-      <Button type="submit" variant="primary">
-        {t('submit')}
-      </Button>
+      <button className="btn-gold mt-5 w-full !py-3.5" type="submit">
+        <TplIcon name="send" size={16} />{' '}
+        {L({
+          bn: 'পাঠান — টিকিট আইডি তৈরি হবে',
+          en: 'Send — generate Ticket ID',
+        })}
+      </button>
     </form>
   );
 }

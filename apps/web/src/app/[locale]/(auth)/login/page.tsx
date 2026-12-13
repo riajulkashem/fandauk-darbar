@@ -1,43 +1,63 @@
-import Image from 'next/image';
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { LoginForm } from '@/features/donor-area/components/login-form';
+import { ShamsaSvg } from '@/components/template/art';
+import { Corners } from '@/components/template/primitives';
+import { dispCls, loc } from '@/lib/template';
 import type { Locale } from '@/i18n/routing';
 
-/** Login is private entry — never indexed (final plan §5.14/§9). */
+/** Login is private entry — never indexed. */
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Donor login (final plan §5.14/D1): mobile + one-time code (mock). */
+/** Sign-in (template loginView): emerald welcome panel + form. */
 export default async function LoginPage({
   params,
 }: PageProps<'/[locale]/login'>) {
   const locale = (await params).locale as Locale;
-  const auth = await getTranslations({ locale, namespace: 'auth' });
+  const L = (v: { bn: string; en: string }) => loc(v, locale);
 
   return (
-    <main className="shell flex min-h-[70vh] items-center justify-center py-14">
-      <div className="w-full max-w-md rounded-[20px] border border-sand bg-surface p-6 sm:p-8">
-        <Image
-          src="/logo-mark.png"
-          alt=""
-          width={512}
-          height={215}
-          className="mx-auto h-20 w-auto"
-          priority
-        />
-        <h1 className="mt-4 text-center font-display text-3xl font-bold text-primary">
-          {auth('title')}
-        </h1>
-        <p className="mt-2 text-center text-text/65">{auth('donorLogin')}</p>
-        <div className="mt-6">
+    <div className="mx-auto max-w-4xl px-4 pt-12 pb-20 sm:px-6">
+      <div className="glass relative grid overflow-hidden rounded-3xl md:grid-cols-2">
+        <Corners />
+        <div
+          className="relative hidden flex-col justify-between overflow-hidden p-8 sm:p-10 md:flex"
+          style={{
+            background:
+              'linear-gradient(160deg,var(--emerald-deep),var(--secondary))',
+          }}
+        >
+          <div className="pointer-events-none absolute -right-12 -bottom-12 opacity-25">
+            <ShamsaSvg size={260} />
+          </div>
+          <div>
+            <div className="gold-text font-ar text-xl" dir="rtl">
+              إِنَّمَا الْمُؤْمِنُونَ إِخْوَةٌ
+            </div>
+            <h2
+              className={`${dispCls(locale)} mt-4 text-2xl leading-snug font-bold`}
+            >
+              {L({ bn: 'খাদেম অ্যাকাউন্ট', en: 'Khadim Account' })}
+            </h2>
+            <p className="muted mt-3 text-[13px] leading-relaxed">
+              {L({
+                bn: 'আপনার দানের ইতিহাস, রসিদ ও সদস্যপদ — এক নিরাপদ জায়গায়। প্রতিটি দানের হিসাব আমানত হিসেবে সংরক্ষিত।',
+                en: 'Your donation history, receipts and membership — in one secure place. Every gift is kept as a trust.',
+              })}
+            </p>
+          </div>
+          <div className="muted relative mt-8 text-[12px]">
+            {L({
+              bn: 'ডেমো পরিবেশ — যেকোনো ইমেইল/পাসওয়ার্ড (৪+ অক্ষর) দিয়ে প্রবেশ করা যায়।',
+              en: 'Demo environment — any email/password (4+ chars) signs you in.',
+            })}
+          </div>
+        </div>
+        <div className="p-8 sm:p-10">
           <LoginForm />
         </div>
-        <p className="mt-6 text-center text-sm text-text/45">
-          {auth('structureNote')}
-        </p>
       </div>
-    </main>
+    </div>
   );
 }

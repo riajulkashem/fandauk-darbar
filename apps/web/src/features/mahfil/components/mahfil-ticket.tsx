@@ -16,7 +16,7 @@ const statusStyles: Record<
     Icon: Clock,
   },
   booked: {
-    badge: 'border-primary bg-primary text-white',
+    badge: 'border-accent bg-accent text-night',
     Icon: BadgeCheck,
   },
   completed: {

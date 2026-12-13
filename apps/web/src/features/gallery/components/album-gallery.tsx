@@ -119,7 +119,7 @@ export function AlbumGallery({
               type="button"
               onClick={close}
               aria-label={t('close')}
-              className="inline-flex min-h-11 items-center rounded-full border border-bg/40 px-4 hover:border-accent hover:text-accent"
+              className="inline-flex min-h-11 items-center rounded-full border border-accent/50 px-4 hover:border-accent hover:text-accent"
             >
               {t('close')}
             </button>
@@ -130,7 +130,7 @@ export function AlbumGallery({
               type="button"
               onClick={() => step(-1)}
               aria-label={t('prev')}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-bg/40 hover:border-accent hover:text-accent"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-accent/50 hover:border-accent hover:text-accent"
             >
               <ChevronLeft aria-hidden="true" className="h-6 w-6" />
             </button>
@@ -152,7 +152,7 @@ export function AlbumGallery({
               type="button"
               onClick={() => step(1)}
               aria-label={t('next')}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-bg/40 hover:border-accent hover:text-accent"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-accent/50 hover:border-accent hover:text-accent"
             >
               <ChevronRight aria-hidden="true" className="h-6 w-6" />
             </button>

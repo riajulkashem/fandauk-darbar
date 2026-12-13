@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Visual-layout regression (M8 gap closure): no horizontal overflow at
- * phone (360px) or desktop (1280px) widths, and the mobile-only chrome
- * (BottomBar, header donate CTA) appears/disappears at the right widths.
+ * Visual-layout regression (template UI): no horizontal overflow at
+ * phone (360px) or desktop (1280px), the bottom player bar is present
+ * on mobile, and the header donate button hides below md.
  */
 const ROUTES = [
   '/',
@@ -34,22 +34,17 @@ for (const width of [360, 1280]) {
   });
 }
 
-test('bottom bar shows on mobile and header donate hides', async ({
+test('player bar shows on mobile and header donate hides', async ({
   page,
 }) => {
-  const bottomMahfil = page
-    .getByRole('navigation', { name: 'Primary' })
-    .getByRole('link', { name: 'মাহফিল', exact: true });
+  const headerDonate = page
+    .getByRole('banner')
+    .getByRole('link', { name: 'দান', exact: true });
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
-  await expect(bottomMahfil).toBeVisible();
-  await expect(
-    page.getByRole('banner').getByRole('link', { name: 'দান করুন' }),
-  ).toBeHidden();
+  await expect(page.locator('#player-bar')).toBeVisible();
+  await expect(headerDonate).toBeHidden();
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(bottomMahfil).toBeHidden();
-  await expect(
-    page.getByRole('banner').getByRole('link', { name: 'দান করুন' }),
-  ).toBeVisible();
+  await expect(headerDonate).toBeVisible();
 });

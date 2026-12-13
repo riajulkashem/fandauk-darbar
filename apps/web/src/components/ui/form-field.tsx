@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 /** Shared input styling for every form field (DRY — website-plan §6). */
 export const fieldInputClass =
-  'w-full min-h-11 rounded-2xl border border-sand bg-white px-4 py-2.5 text-text placeholder:text-text/35 focus:border-primary focus:outline-none';
+  'w-full min-h-11 rounded-2xl border border-sand bg-surface px-4 py-2.5 text-text placeholder:text-text/35 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20';
 
 interface FormFieldProps {
   label: string;

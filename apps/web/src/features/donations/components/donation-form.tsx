@@ -1,72 +1,44 @@
 'use client';
 
 /**
- * Why client: form interaction + creating the payment via the repository
- * (mock now, backend in phase 3) and redirecting to the gateway.
- * Calm flow — no animation beyond state changes (final plan §1/§5.6).
+ * Donation form — exact port of the template's donateSec() form
+ * (fund cards with progress, amount presets, method chips, donor
+ * fields, sticky summary ticket). Submission keeps the existing
+ * repository flow: createPayment → /donate/pay?order=…
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { ShieldCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import {
-  FormField,
-  fieldErrorClass,
-  fieldInputClass,
-} from '@/components/ui/form-field';
-import { formatMoney } from '@/lib/format';
+import { FUNDS, METHODS } from '@/lib/template-data';
+import { loc, tMoney } from '@/lib/template';
+import { Corners } from '@/components/template/primitives';
+import { TplIcon } from '@/components/template/tpl-icon';
 import { cn, withLocale } from '@/lib/utils';
 import { donationRepository } from '../repository';
 import { donationSchema, type DonationFormValues } from '../schema';
-import type {
-  BankDetails,
-  DonationPurposeId,
-} from '../types';
+import { FUND_TO_PURPOSE, PURPOSE_TO_FUND, type FundKey } from '../fund-map';
+import type { DonationPurposeId } from '../types';
+import { SESSION_KEY } from '@/features/donor-area/session';
+import { donorRepository } from '@/features/donor-area/repository';
 
-const AMOUNT_PRESETS = [100, 500, 1000, 5000];
-
-interface DonationFormProps {
-  purposeIds: DonationPurposeId[];
-  initialPurpose?: DonationPurposeId;
-  bankDetails: BankDetails;
-}
-
-function CopyTextButton({ value }: { value: string }) {
-  const t = useTranslations('donatePage');
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 2000);
-        } catch {
-          // clipboard unavailable — value stays visible to copy manually
-        }
-      }}
-    >
-      {copied ? t('copied') : t('copy')}
-    </Button>
-  );
-}
+const FUND_KEYS = Object.keys(FUNDS) as FundKey[];
+const PRESETS = [500, 1000, 5000, 10000];
 
 export function DonationForm({
-  purposeIds,
   initialPurpose,
-  bankDetails,
-}: DonationFormProps) {
-  const t = useTranslations('donatePage');
-  const purposes = useTranslations('donations.purposes');
+  initialAmount,
+}: {
+  initialPurpose?: DonationPurposeId;
+  initialAmount?: number;
+}) {
   const forms = useTranslations('forms');
-  const common = useTranslations('common');
-  const locale = useLocale();
+  const locale = useLocale() as 'bn' | 'en';
   const router = useRouter();
+  const L = (v: { bn: string; en: string }) => loc(v, locale);
+
+  const [method, setMethod] = useState<string>(METHODS[0].id);
 
   const {
     register,
@@ -77,15 +49,43 @@ export function DonationForm({
   } = useForm<DonationFormValues>({
     resolver: zodResolver(donationSchema),
     defaultValues: {
-      purpose: initialPurpose ?? purposeIds[0] ?? 'general',
-      amount: '500',
+      purpose: FUND_TO_PURPOSE[
+        initialPurpose ? PURPOSE_TO_FUND[initialPurpose] : 'yatim'
+      ],
+      amount: String(initialAmount ?? 1000),
       anonymous: false,
+      method: METHODS[0].id,
     },
   });
 
   const watchedAmount = useWatch({ control, name: 'amount' });
-  const watchedPurpose = useWatch({ control, name: 'purpose' });
+  const watchedPurpose = useWatch({
+    control,
+    name: 'purpose',
+  }) as DonationPurposeId;
   const amountNumber = Number(watchedAmount) || 0;
+  const fundKey: FundKey =
+    PURPOSE_TO_FUND[watchedPurpose] ?? 'yatim';
+  const fund = FUNDS[fundKey];
+
+  // Template prefills donor name/email when signed in.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        if (!localStorage.getItem(SESSION_KEY)) return;
+        const me = await donorRepository.me();
+        if (cancelled) return;
+        setValue('name', me.name[locale]);
+        setValue('email', 'abdullah.murid@example.com');
+      } catch {
+        // prefill is best-effort only
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [locale, setValue]);
 
   const errorText = (code?: string) =>
     code === 'required'
@@ -102,175 +102,384 @@ export function DonationForm({
     const { orderId } = await donationRepository.createPayment({
       purpose: values.purpose as DonationPurposeId,
       amount: Number(values.amount),
-      anonymous: values.anonymous,
+      method,
+      anonymous: false,
       name: values.name,
       mobile: values.mobile,
-      email: values.email,
+      email: values.email || undefined,
     });
-    router.push(withLocale(locale as 'bn' | 'en', `/donate/pay?order=${orderId}`));
+    router.push(
+      withLocale(locale, `/donate/pay?order=${orderId}`),
+    );
   }
 
-  const bankRows = [
-    { label: t('bankName'), value: bankDetails.bankName[locale as 'bn' | 'en'] },
-    { label: t('accountName'), value: bankDetails.accountName[locale as 'bn' | 'en'] },
-    { label: t('accountNo'), value: bankDetails.accountNo },
-    { label: t('branch'), value: bankDetails.branch[locale as 'bn' | 'en'] },
-  ];
+  const errCls = (msg?: string) =>
+    cn(msg && 'err');
 
   return (
     <form
+      id="donate-form"
+      data-form="donate"
       noValidate
       onSubmit={(e) => void handleSubmit(onValid)(e)}
-      className="space-y-7"
+      className="grid gap-7 lg:grid-cols-[1.15fr_.85fr]"
     >
-      {/* Purpose */}
-      <fieldset>
-        <legend className="mb-3 font-medium text-primary">
-          {t('purposeLabel')}
-        </legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {purposeIds.map((purpose) => (
-            <label key={purpose} className="cursor-pointer">
-              <input
-                type="radio"
-                value={purpose}
-                className="peer sr-only"
-                {...register('purpose')}
-              />
-              <span className="flex min-h-11 items-center justify-center rounded-[20px] border border-sand bg-surface px-3 py-2 text-center text-sm font-medium peer-checked:border-primary peer-checked:bg-mint-soft peer-checked:ring-1 peer-checked:ring-primary">
-                {purposes(purpose)}
-              </span>
-            </label>
-          ))}
+      <div className="space-y-6">
+        {/* 1. Fund */}
+        <div data-reveal>
+          <div className="lbl mb-3 !text-[13px]">
+            {L({ bn: '১. তহবিল নির্বাচন করুন', en: '1. Choose a fund' })}
+          </div>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            {FUND_KEYS.map((k) => {
+              const v = FUNDS[k];
+              const pct = Math.round((v.raised / v.goal) * 100);
+              const selected = FUND_TO_PURPOSE[k] === watchedPurpose;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() =>
+                    setValue('purpose', FUND_TO_PURPOSE[k], {
+                      shouldValidate: true,
+                    })
+                  }
+                  className={cn(
+                    'glass card-hover rounded-2xl p-4 text-left transition-all',
+                    selected && 'sel-ring',
+                  )}
+                  data-fund-card={k}
+                  aria-pressed={selected}
+                >
+                  <div className="flex items-center justify-between">
+                    <span
+                      className="flex h-10 w-10 items-center justify-center rounded-xl"
+                      style={{
+                        background: 'var(--secondary)',
+                        border: '1px solid var(--glass-border)',
+                        color: 'var(--accent-champagne)',
+                      }}
+                    >
+                      <TplIcon name={v.icon} size={19} />
+                    </span>
+                    <span className={`chip ${v.cat}`}>
+                      {locale === 'bn'
+                        ? pct
+                            .toString()
+                            .replace(
+                              /\d/g,
+                              (d) => '০১২৩৪৫৬৭৮৯'[Number(d)],
+                            )
+                        : pct}
+                      %
+                    </span>
+                  </div>
+                  <div className="mt-2.5 text-[14.5px] font-bold">
+                    {L(v.name)}
+                  </div>
+                  <div className="muted mt-1 text-[11.5px] leading-snug">
+                    {L(v.desc)}
+                  </div>
+                  <div className="bar-track mt-3">
+                    <div
+                      className={`bar-fill ${v.bar}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className="muted mt-1.5 flex justify-between text-[10.5px]">
+                    <span>{tMoney(locale, v.raised)}</span>
+                    <span>
+                      {L({ bn: 'লক্ষ্য', en: 'goal' })}{' '}
+                      {tMoney(locale, v.goal)}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
-        {errorText(errors.purpose?.message) ? (
-          <p role="alert" className="mt-2 text-sm font-medium text-danger">
-            {errorText(errors.purpose?.message)}
-          </p>
-        ) : null}
-      </fieldset>
 
-      {/* Amount */}
-      <FormField
-        label={t('amountLabel')}
-        htmlFor="donate-amount"
-        error={errorText(errors.amount?.message)}
-      >
-        <div className="flex flex-wrap gap-2">
-          {AMOUNT_PRESETS.map((preset) => (
-            <button
-              key={preset}
-              type="button"
-              onClick={() =>
-                setValue('amount', String(preset), { shouldValidate: true })
-              }
-              aria-pressed={watchedAmount === String(preset)}
-              className={cn(
-                'inline-flex min-h-11 items-center rounded-full border px-4 font-medium tabular-nums',
-                watchedAmount === String(preset)
-                  ? 'border-primary bg-primary text-white'
-                  : 'border-sand bg-surface hover:border-primary/40',
-              )}
-            >
-              ৳{formatMoney(locale as 'bn' | 'en', preset)}
-            </button>
-          ))}
-        </div>
-        <input
-          id="donate-amount"
-          type="text"
-          inputMode="numeric"
-          placeholder={t('customAmount')}
-          className={cn(
-            fieldInputClass,
-            'mt-3 tabular-nums',
-            fieldErrorClass(errorText(errors.amount?.message)),
-          )}
-          aria-invalid={Boolean(errors.amount)}
-          {...register('amount')}
-        />
-      </FormField>
-
-      {/* Donor identity (optional) */}
-      <fieldset>
-        <legend className="mb-3 font-medium text-primary">
-          {t('donorTitle')}
-        </legend>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <FormField label={forms('name')} htmlFor="donate-name">
-            <input id="donate-name" autoComplete="name" className={fieldInputClass} {...register('name')} />
-          </FormField>
-          <FormField label={forms('phone')} htmlFor="donate-mobile" error={errorText(errors.mobile?.message)}>
-            <input id="donate-mobile" type="tel" autoComplete="tel" inputMode="tel" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.mobile?.message)))} aria-invalid={Boolean(errors.mobile)} {...register('mobile')} />
-          </FormField>
-        </div>
-        <div className="mt-5">
-          <FormField label={t('emailLabel')} htmlFor="donate-email" error={errorText(errors.email?.message)}>
-            <input id="donate-email" type="email" autoComplete="email" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.email?.message)))} aria-invalid={Boolean(errors.email)} {...register('email')} />
-          </FormField>
-        </div>
-        <label className="mt-5 flex min-h-11 cursor-pointer items-center gap-3">
+        {/* 2. Amount */}
+        <div data-reveal>
+          <div className="lbl mb-3 !text-[13px]">
+            {L({ bn: '২. পরিমাণ (৳)', en: '2. Amount (৳)' })}
+          </div>
+          <div className="mb-3 grid grid-cols-4 gap-2.5">
+            {PRESETS.map((a) => (
+              <button
+                key={a}
+                type="button"
+                onClick={() =>
+                  setValue('amount', String(a), {
+                    shouldValidate: true,
+                  })
+                }
+                className={cn(
+                  'btn-soft font-enD !py-3 !text-[15px]',
+                  amountNumber === a && 'sel-ring',
+                )}
+                data-preset={a}
+                aria-pressed={amountNumber === a}
+              >
+                {tMoney(locale, a)}
+              </button>
+            ))}
+          </div>
           <input
-            type="checkbox"
-            className="h-5 w-5 accent-[#0e4d3a]"
-            {...register('anonymous')}
+            className={cn(
+              'inp !text-[16px] font-bold',
+              errCls(errorText(errors.amount?.message)),
+            )}
+            type="number"
+            min="10"
+            step="1"
+            id="don-amount"
+            aria-label="amount"
+            placeholder={L({
+              bn: 'কাস্টম পরিমাণ লিখুন',
+              en: 'Enter custom amount',
+            })}
+            aria-invalid={Boolean(errors.amount)}
+            {...register('amount')}
           />
-          <span className="font-medium">{t('anonymous')}</span>
-        </label>
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-text/60">
-          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-primary" />
-          {t('privacyLine')}
-        </p>
-      </fieldset>
-
-      {/* Review row */}
-      <p className="flex items-center justify-between border-y border-dashed border-sand py-3 text-lg">
-        <span className="text-text/70">{t('reviewLabel')}</span>
-        <strong className="tabular-nums text-primary">
-          ৳{formatMoney(locale as 'bn' | 'en', amountNumber)}
-          {watchedPurpose ? (
-            <span className="font-normal text-text/60">
-              {' '}
-              — {purposes(watchedPurpose as DonationPurposeId)}
-            </span>
-          ) : null}
-        </strong>
-      </p>
-
-      <Button
-        type="submit"
-        variant="accent"
-        size="lg"
-        disabled={isSubmitting}
-      >
-        {t('submit')}
-      </Button>
-
-      {/* Bank transfer alternative */}
-      <details className="rounded-[20px] border border-sand bg-surface p-5">
-        <summary className="min-h-11 cursor-pointer font-medium text-primary">
-          {t('bankTitle')}
-          {bankDetails.verify ? (
-            <span
-              data-verify
-              className="ml-2 inline-flex items-center rounded-full bg-marigold-soft px-2 py-0.5 align-middle text-xs font-medium text-accent-ink"
+          {errorText(errors.amount?.message) ? (
+            <p
+              role="alert"
+              className="mt-1.5 text-[12px]"
+              style={{ color: 'var(--err)' }}
             >
-              {common('verifyTag')}
-            </span>
+              {errorText(errors.amount?.message)}
+            </p>
           ) : null}
-        </summary>
-        <dl className="mt-4 space-y-3">
-          {bankRows.map((row) => (
-            <div key={row.label} className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <dt className="text-sm text-text/55">{row.label}</dt>
-                <dd className="font-medium tabular-nums">{row.value}</dd>
-              </div>
-              <CopyTextButton value={row.value} />
-            </div>
-          ))}
-        </dl>
-      </details>
+        </div>
+
+        {/* 3. Method */}
+        <div data-reveal>
+          <div className="lbl mb-3 !text-[13px]">
+            {L({
+              bn: '৩. পেমেন্ট মাধ্যম',
+              en: '3. Payment method',
+            })}
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            {METHODS.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  setMethod(m.id);
+                  setValue('method', m.id);
+                }}
+                className={cn(
+                  'btn-soft',
+                  method === m.id && 'sel-ring',
+                )}
+                data-method-chip={m.id}
+                aria-pressed={method === m.id}
+              >
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ background: m.dot }}
+                />
+                {m.id}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Donor identity */}
+        <div className="grid gap-4 sm:grid-cols-2" data-reveal>
+          <div>
+            <label className="lbl" htmlFor="donate-name">
+              {L({ bn: 'দাতার নাম *', en: 'Donor name *' })}
+            </label>
+            <input
+              id="donate-name"
+              className={cn(
+                'inp',
+                errCls(errorText(errors.name?.message)),
+              )}
+              autoComplete="name"
+              placeholder={L({ bn: 'পূর্ণ নাম', en: 'Full name' })}
+              aria-invalid={Boolean(errors.name)}
+              {...register('name')}
+            />
+            {errorText(errors.name?.message) ? (
+              <p
+                role="alert"
+                className="mt-1.5 text-[12px]"
+                style={{ color: 'var(--err)' }}
+              >
+                {errorText(errors.name?.message)}
+              </p>
+            ) : null}
+          </div>
+          <div>
+            <label className="lbl" htmlFor="donate-mobile">
+              {L({ bn: 'মোবাইল নম্বর *', en: 'Mobile number *' })}
+            </label>
+            <input
+              id="donate-mobile"
+              className={cn(
+                'inp',
+                errCls(errorText(errors.mobile?.message)),
+              )}
+              required
+              placeholder="01XXXXXXXXX"
+              inputMode="tel"
+              autoComplete="tel"
+              aria-invalid={Boolean(errors.mobile)}
+              {...register('mobile')}
+            />
+            {errorText(errors.mobile?.message) ? (
+              <p
+                role="alert"
+                className="mt-1.5 text-[12px]"
+                style={{ color: 'var(--err)' }}
+              >
+                {errorText(errors.mobile?.message)}
+              </p>
+            ) : null}
+          </div>
+          <div className="sm:col-span-2">
+            <label className="lbl" htmlFor="donate-email">
+              {L({
+                bn: 'ইমেইল (ঐচ্ছিক — রসিদ পাঠানো হবে)',
+                en: 'Email (optional — receipt will be sent)',
+              })}
+            </label>
+            <input
+              id="donate-email"
+              className={cn(
+                'inp',
+                errCls(errorText(errors.email?.message)),
+              )}
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              aria-invalid={Boolean(errors.email)}
+              {...register('email')}
+            />
+            {errorText(errors.email?.message) ? (
+              <p
+                role="alert"
+                className="mt-1.5 text-[12px]"
+                style={{ color: 'var(--err)' }}
+              >
+                {errorText(errors.email?.message)}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div
+          className="glass-soft muted flex gap-2.5 rounded-2xl p-4 text-[12px]"
+          data-reveal
+        >
+          <TplIcon name="info" size={16} className="mt-0.5 flex-none" />
+          <span>
+            {L({
+              bn: 'এটি ডেমো পরিবেশ — প্রকৃত অর্থ কর্তন হয় না। প্রত্যেক দানের তাৎক্ষণিক রসিদ তৈরি হয়ে দাতার হিসাবে সংরক্ষিত হয়।',
+              en: 'This is a demo environment — no real money moves. Every gift generates an instant receipt saved to the donor ledger.',
+            })}
+          </span>
+        </div>
+      </div>
+
+      {/* Summary ticket */}
+      <div
+        className="glass relative h-fit rounded-3xl p-6 lg:sticky lg:top-24"
+        data-reveal
+      >
+        <Corners />
+        <h3 className="flex items-center gap-2 text-[16px] font-bold">
+          <TplIcon name="heart" size={17} className="gold-text" />{' '}
+          {L({ bn: 'দানের সারসংক্ষেপ', en: 'Donation Summary' })}
+        </h3>
+        <div className="hairline my-4" />
+        <div className="space-y-3 text-[13.5px]">
+          <div className="flex justify-between gap-3">
+            <span className="muted">
+              {L({ bn: 'তহবিল', en: 'Fund' })}
+            </span>
+            <span className="text-right font-bold" data-sum="fund">
+              {L(fund.name)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="muted">
+              {L({ bn: 'পরিমাণ', en: 'Amount' })}
+            </span>
+            <span className="gold-text text-lg font-bold" data-sum="amount">
+              {tMoney(locale, amountNumber)}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="muted">
+              {L({ bn: 'মাধ্যম', en: 'Method' })}
+            </span>
+            <span className="font-bold" data-sum="method">
+              {method}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="muted">
+              {L({ bn: 'প্রসেসিং ফি', en: 'Processing fee' })}
+            </span>
+            <span className="font-bold" style={{ color: 'var(--ok)' }}>
+              {L({
+                bn: '৳০ (ফাউন্ডেশন বহন করে)',
+                en: '৳0 (borne by foundation)',
+              })}
+            </span>
+          </div>
+        </div>
+        <div className="ticket-perf my-5" />
+        <div className="flex items-center justify-between">
+          <span className="font-bold">
+            {L({ bn: 'সর্বমোট', en: 'Total' })}
+          </span>
+          <span
+            className="gold-grad font-enD text-2xl font-bold"
+            data-sum="total"
+          >
+            {tMoney(locale, amountNumber)}
+          </span>
+        </div>
+        <button
+          type="submit"
+          form="donate-form"
+          disabled={isSubmitting}
+          className="btn-gold mt-5 w-full !py-3.5 text-[15px]"
+        >
+          {isSubmitting ? (
+            <span className="spin-load" aria-hidden="true" />
+          ) : null}
+          {L({
+            bn: 'পেমেন্টে এগিয়ে যান',
+            en: 'Proceed to Payment',
+          })}{' '}
+          <TplIcon name="arrR" size={16} />
+        </button>
+        <div className="muted mt-4 flex items-center justify-center gap-4 text-[10.5px]">
+          <span className="inline-flex items-center gap-1">
+            <TplIcon name="check" size={12} />{' '}
+            {L({
+              bn: 'নিবন্ধিত ফাউন্ডেশন S-12345/2003',
+              en: 'Registered foundation S-12345/2003',
+            })}
+          </span>
+        </div>
+        <div className="muted mt-1.5 flex items-center justify-center gap-1.5 text-[10.5px]">
+          <TplIcon name="info" size={12} />
+          <span>
+            {L({
+              bn: 'বার্ষিক নিরীক্ষিত হিসাব প্রকাশিত হয়',
+              en: 'Audited accounts published annually',
+            })}
+          </span>
+        </div>
+      </div>
     </form>
   );
 }

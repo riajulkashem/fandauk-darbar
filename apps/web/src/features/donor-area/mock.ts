@@ -16,14 +16,16 @@ export async function getMockDonor(): Promise<DonorProfile> {
 
 export async function getSampleDonations(): Promise<DonationRecord[]> {
   return [
-    { id: 'sample-rcpt-1', receiptNo: 'DRB-2026-001A', purpose: 'orphanage', amount: 5000, dateISO: '2026-11-05', status: 'success' },
-    { id: 'sample-rcpt-2', receiptNo: 'DRB-2026-002B', purpose: 'hafizi', amount: 1000, dateISO: '2026-09-18', status: 'success' },
-    { id: 'sample-rcpt-3', receiptNo: 'DRB-2026-003C', purpose: 'mahfil', amount: 500, dateISO: '2026-07-02', status: 'success' },
-    { id: 'sample-rcpt-4', receiptNo: 'DRB-2026-004D', purpose: 'general', amount: 2000, dateISO: '2026-04-11', status: 'success' },
-    { id: 'sample-rcpt-5', receiptNo: 'DRB-2025-005E', purpose: 'alia', amount: 100, dateISO: '2025-12-20', status: 'success' },
-    { id: 'sample-rcpt-6', receiptNo: 'DRB-2026-006F', purpose: 'complex', amount: 2500, dateISO: '2026-02-14', status: 'success' },
-    { id: 'sample-rcpt-7', receiptNo: 'DRB-2026-007G', purpose: 'mahfil', amount: 1000, dateISO: '2026-01-08', status: 'success' },
-    { id: 'sample-rcpt-8', receiptNo: 'DRB-2025-008H', purpose: 'orphanage', amount: 300, dateISO: '2025-09-03', status: 'success' },
+    { id: 'RCP-2026-901', receiptNo: 'RCP-2026-901', purpose: 'orphanage', amount: 5000, method: 'Islami Bank PLC', dateISO: '2026-12-10', status: 'success' },
+    { id: 'RCP-2026-742', receiptNo: 'RCP-2026-742', purpose: 'mahfil', amount: 2000, method: 'bKash Merchant', dateISO: '2026-11-18', status: 'success' },
+    { id: 'RCP-2026-519', receiptNo: 'RCP-2026-519', purpose: 'general', amount: 3000, method: 'Nagad Merchant', dateISO: '2026-10-04', status: 'success' },
+    { id: 'sample-rcpt-2', receiptNo: 'DRB-2026-002B', purpose: 'hafizi', amount: 1000, method: 'bKash Merchant', dateISO: '2026-09-18', status: 'success' },
+    { id: 'sample-rcpt-3', receiptNo: 'DRB-2026-003C', purpose: 'mahfil', amount: 500, method: 'Rocket', dateISO: '2026-07-02', status: 'success' },
+    { id: 'sample-rcpt-4', receiptNo: 'DRB-2026-004D', purpose: 'general', amount: 2000, method: 'Nagad Merchant', dateISO: '2026-04-11', status: 'success' },
+    { id: 'sample-rcpt-5', receiptNo: 'DRB-2025-005E', purpose: 'alia', amount: 100, method: 'Card (SSLCommerz)', dateISO: '2025-12-20', status: 'success' },
+    { id: 'sample-rcpt-6', receiptNo: 'DRB-2026-006F', purpose: 'complex', amount: 2500, method: 'Islami Bank PLC', dateISO: '2026-02-14', status: 'success' },
+    { id: 'sample-rcpt-7', receiptNo: 'DRB-2026-007G', purpose: 'mahfil', amount: 1000, method: 'bKash Merchant', dateISO: '2026-01-08', status: 'success' },
+    { id: 'sample-rcpt-8', receiptNo: 'DRB-2025-008H', purpose: 'orphanage', amount: 300, method: 'bKash Merchant', dateISO: '2025-09-03', status: 'success' },
   ];
 }
 

@@ -14,6 +14,10 @@ export interface DonationRecord {
   receiptNo: string;
   purpose: DonationPurposeId;
   amount: number;
+  /** Template payment-method label, when known. */
+  method?: string;
+  /** Donor display name from the order, when known. */
+  donor?: string;
   /** ISO timestamp/date; display formatting via lib/format. */
   dateISO: string;
   status: 'success';
