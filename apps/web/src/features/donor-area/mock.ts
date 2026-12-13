@@ -1,0 +1,43 @@
+import type { DonationRecord, DonorProfile, MembershipRecord } from './types';
+
+/**
+ * Sample donor-area data (UI phase). The donor is obviously fictional
+ * (final plan hard rule: মোঃ নমুনা উত্তম). Phase 3 replaces bodies with
+ * authenticated API calls scoped to the signed-in donor only.
+ */
+
+export async function getMockDonor(): Promise<DonorProfile> {
+  return {
+    id: 'demo-donor',
+    name: { bn: 'মোঃ নমুনা উত্তম', en: 'Md. Nomuna Uttam' },
+    mobile: '01700000000',
+  };
+}
+
+export async function getSampleDonations(): Promise<DonationRecord[]> {
+  return [
+    { id: 'sample-rcpt-1', receiptNo: 'DRB-2026-001A', purpose: 'orphanage', amount: 5000, dateISO: '2026-11-05', status: 'success' },
+    { id: 'sample-rcpt-2', receiptNo: 'DRB-2026-002B', purpose: 'hafizi', amount: 1000, dateISO: '2026-09-18', status: 'success' },
+    { id: 'sample-rcpt-3', receiptNo: 'DRB-2026-003C', purpose: 'mahfil', amount: 500, dateISO: '2026-07-02', status: 'success' },
+    { id: 'sample-rcpt-4', receiptNo: 'DRB-2026-004D', purpose: 'general', amount: 2000, dateISO: '2026-04-11', status: 'success' },
+    { id: 'sample-rcpt-5', receiptNo: 'DRB-2025-005E', purpose: 'alia', amount: 100, dateISO: '2025-12-20', status: 'success' },
+  ];
+}
+
+export async function getMemberships(): Promise<MembershipRecord[]> {
+  return [
+    {
+      id: 'membership-1',
+      type: 'lifetime',
+      sinceLabel: { bn: '২০২৪ থেকে', en: 'Since 2024' },
+      status: 'active',
+    },
+    {
+      id: 'membership-2',
+      type: 'complex',
+      projectId: 'complex-building',
+      sinceLabel: { bn: '২০২৫ থেকে', en: 'Since 2025' },
+      status: 'active',
+    },
+  ];
+}

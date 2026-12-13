@@ -31,7 +31,7 @@ export async function Footer({ locale }: { locale: Locale }) {
   const common = await getTranslations({ locale, namespace: 'common' });
 
   return (
-    <footer className="bg-night text-bg">
+    <footer className="bg-night text-bg print:hidden">
       <div className="shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <p className="font-display text-xl font-bold">{site('name')}</p>

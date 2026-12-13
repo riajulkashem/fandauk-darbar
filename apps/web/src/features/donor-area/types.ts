@@ -1,0 +1,29 @@
+import type { Locale } from '@/i18n/routing';
+import type { DonationPurposeId } from '@/features/donations/types';
+import type { MembershipType } from '@/features/members/types';
+
+export interface DonorProfile {
+  id: string;
+  name: Record<Locale, string>;
+  mobile: string;
+}
+
+/** One row of the donor's own history (sample records + own mock orders). */
+export interface DonationRecord {
+  id: string;
+  receiptNo: string;
+  purpose: DonationPurposeId;
+  amount: number;
+  /** ISO timestamp/date; display formatting via lib/format. */
+  dateISO: string;
+  status: 'success';
+}
+
+export interface MembershipRecord {
+  id: string;
+  type: MembershipType;
+  /** Complex project id, when type is complex. */
+  projectId?: string;
+  sinceLabel: Record<Locale, string>;
+  status: 'active';
+}

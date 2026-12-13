@@ -26,7 +26,7 @@ export function BottomBar({ items, donateHref, menuLinks }: BottomBarProps) {
   const common = useTranslations('common');
 
   return (
-    <div className="sm:hidden">
+    <div className="sm:hidden print:hidden">
       {open ? (
         <div className="fixed inset-x-0 bottom-16 z-40 border-t border-sand bg-bg shadow-lg">
           <nav aria-label="Primary" className="shell py-4">

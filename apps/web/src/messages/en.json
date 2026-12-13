@@ -359,6 +359,26 @@
     "emptyText": "Duas from a verified source reviewed by the Darbar's scholars will be published here.",
     "quranComingSoon": "Quran recitation — coming soon"
   },
+  "donorPage": {
+    "sampleBanner": "This is sample information",
+    "welcome": "Welcome",
+    "dashboard": "Dashboard",
+    "donationsTitle": "My donations",
+    "totalGiven": "Total given",
+    "donationCount": "Donations",
+    "membershipsTitle": "My memberships",
+    "recentTitle": "Recent donations",
+    "viewAll": "View all",
+    "logout": "Log out",
+    "receiptTitle": "Donation receipt",
+    "print": "Print",
+    "emptyText": "No donations yet — make your first donation.",
+    "activeStatus": "Active",
+    "dateCol": "Date",
+    "purposeCol": "Purpose",
+    "amountCol": "Amount",
+    "receiptCol": "Receipt"
+  },
   "admin": {
     "title": "Admin Panel",
     "structureNote": "Accounts, members & committees, safar, institutions, activities and messaging modules will live here. Login is required — all accounts are private."
@@ -367,6 +387,12 @@
     "title": "Login",
     "donorLogin": "Donor / Member Login",
     "staffLogin": "Staff / Admin Login",
-    "structureNote": "The login system arrives with the backend phase (phase 3)."
+    "structureNote": "The login system arrives with the backend phase (phase 3).",
+    "sendCode": "Send code",
+    "otpLabel": "One-time code (OTP)",
+    "verifyCode": "Verify",
+    "resend": "Resend code",
+    "wrongCode": "That code is not correct. Please try again.",
+    "mockCodeLabel": "Mock code (development)"
   }
 }

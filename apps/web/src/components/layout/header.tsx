@@ -25,7 +25,7 @@ export async function Header({ locale }: { locale: Locale }) {
   }));
 
   return (
-    <header className="sticky top-0 z-40 border-b border-sand bg-bg/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-sand bg-bg/95 backdrop-blur print:hidden">
       <div className="shell relative flex min-h-16 items-center justify-between gap-3">
         <Link
           href={withLocale(locale, '/')}

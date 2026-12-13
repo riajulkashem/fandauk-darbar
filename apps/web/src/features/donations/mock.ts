@@ -78,6 +78,11 @@ export async function createMockPayment(
   return { orderId };
 }
 
+/** All locally-stored orders (donor-area history merges its successes). */
+export function getStoredOrders(): PaymentOrder[] {
+  return Object.values(readOrders());
+}
+
 export async function verifyMockPayment(
   orderId: string,
 ): Promise<PaymentOrder | null> {
