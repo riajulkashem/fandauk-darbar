@@ -33,6 +33,15 @@ const sampleNotices: Notice[] = [
     slug: 'madrasa-admissions-open',
     category: 'madrasa',
     institutionSlug: 'hafizi-madrasa',
+    attachments: [
+      {
+        label: {
+          bn: 'ভর্তির বিজ্ঞপ্তি (PDF)',
+          en: 'Admission notice (PDF)',
+        },
+        href: '#',
+      },
+    ],
     dateLabel: { bn: '৮ ডিসেম্বর ২০২৬', en: '8 December 2026' },
     title: {
       bn: 'মাদ্রাসায় ভর্তি চলছে',
@@ -114,6 +123,48 @@ const sampleNotices: Notice[] = [
       en: 'Progress of organisational activities was reviewed at the recent committee review meeting.',
     },
   },
+  {
+    id: 'sample-notice-8',
+    slug: 'annual-isale-sawab-announcement',
+    category: 'mahfil',
+    dateLabel: { bn: '১ নভেম্বর ২০২৬', en: '1 November 2026' },
+    title: {
+      bn: 'বার্ষিক ইসালে সাওয়াব মাহফিলের প্রস্তুতি',
+      en: 'Annual Isale Sawab mahfil preparations begin',
+    },
+    body: {
+      bn: 'ফাল্গুন মাসের শেষ শুক্রবার ও শনিবার বার্ষিক ইসালে সাওয়াব মাহফিলের প্রস্তুতি কার্যক্রম শুরু হয়েছে। স্লট বুকিং সংক্রান্ত তথ্য মাহফিল ক্যালেন্ডারে দেওয়া হবে। [তারিখ যাচাই প্রয়োজন]',
+      en: 'Preparations have begun for the annual Isale Sawab mahfil on the last Friday and Saturday of Falgun. Slot booking information will be posted on the mahfil calendar. [Dates to be verified]',
+    },
+  },
+  {
+    id: 'sample-notice-9',
+    slug: 'general-donation-receipt-info',
+    category: 'general',
+    dateLabel: { bn: '২৫ অক্টোবর ২০২৬', en: '25 October 2026' },
+    title: {
+      bn: 'দানের রসিদ সংক্রান্ত তথ্য',
+      en: 'Information about donation receipts',
+    },
+    body: {
+      bn: 'অনলাইনে যাচাইকৃত প্রতিটি দানের জন্য রসিদ প্রদান করা হয়। দাতা লগইন করে নিজের রসিদ দেখতে ও প্রিন্ট করতে পারবেন।',
+      en: 'A receipt is issued for every verified online donation. Donors can view and print their receipts after logging in.',
+    },
+  },
+  {
+    id: 'sample-notice-10',
+    slug: 'village-meeting-schedule-january',
+    category: 'meeting',
+    dateLabel: { bn: '১৮ অক্টোবর ২০২৬', en: '18 October 2026' },
+    title: {
+      bn: 'জানুয়ারি মাসের গ্রামভিত্তিক সভার সূচি',
+      en: 'January village meeting schedule',
+    },
+    body: {
+      bn: 'জানুয়ারি মাসের গ্রামভিত্তিক সভার সূচি কার্যক্রম পৃষ্ঠায় প্রকাশ করা হবে। সংশ্লিষ্ট গ্রাম কমিটিকে উপস্থিত থাকার অনুরোধ করা হলো।',
+      en: 'The January village meeting schedule will be published on the activities page. Village committees are requested to attend on their dates.',
+    },
+  },
 ];
 
 export async function getAllNotices(): Promise<Notice[]> {
@@ -152,6 +203,10 @@ export async function getAboutContent(): Promise<AboutContent> {
       {
         bn: 'ব্রাহ্মণবাড়িয়ার নাসিরনগর উপজেলার ফান্দাউক গ্রামে অবস্থিত এই দরবার দীনি শিক্ষা, যিকির ও মানবসেবার এক কেন্দ্র। এখানে নিয়মিত মাহফিল, গ্রামভিত্তিক সভা ও শিক্ষাপ্রতিষ্ঠানের কার্যক্রম পরিচালিত হয়।',
         en: 'Located in Fandauk village of Nasirnagar upazila, Brahmanbaria, this Darbar is a centre of religious education, zikir and service to humanity. Regular mahfils, village meetings and educational institution activities are held here.',
+      },
+      {
+        bn: 'মাসিক ও বাৎসরিক মাহফিল, গ্রামভিত্তিক সভা, ওয়াজ ও জিকির মজলিস নিয়মিত অনুষ্ঠিত হয়। এছাড়া দূরবর্তী এলাকায় সফর ও প্রচার কার্যক্রমও দরবারের নিয়মিত উদ্যোগের অংশ।',
+        en: 'Monthly and annual mahfils, village meetings, and waz and zikir gatherings are held regularly. Safar and outreach to distant areas are also part of the Darbar’s regular work.',
       },
     ],
     location: [
@@ -250,7 +305,10 @@ export async function getContactInfo(): Promise<ContactInfo> {
       bn: 'ফান্দাউক, নাসিরনগর, ব্রাহ্মণবাড়িয়া',
       en: 'Fandauk, Nasirnagar, Brahmanbaria',
     },
-    phones: ['[ফোন নম্বর শীঘ্রই যুক্ত হবে]'],
+    phones: [
+      '[ফোন নম্বর শীঘ্রই যুক্ত হবে]',
+      '[আরেকটি নম্বর শীঘ্রই যুক্ত হবে]',
+    ],
     phonesNeedVerification: true,
     email: {
       bn: '[ইমেইল শীঘ্রই যুক্ত হবে]',

@@ -58,6 +58,37 @@ export async function getActivities(): Promise<Activity[]> {
       venue: { bn: '[স্থান যাচাই প্রয়োজন]', en: '[Venue to be verified]' },
       recurrenceLabel: { bn: 'ত্রৈমাসিক', en: 'Quarterly' },
     },
+    {
+      id: 'sample-activity-6',
+      category: 'village',
+      title: {
+        bn: 'গ্রামভিত্তিক সভা — দক্ষিণ পাড়া',
+        en: 'Village meeting — south para',
+      },
+      dateLabel: { bn: 'আগামী রবিবার, বাদ আসর', en: 'Next Sunday, after Asr' },
+      venue: { bn: '[স্থান যাচাই প্রয়োজন]', en: '[Venue to be verified]' },
+    },
+    {
+      id: 'sample-activity-7',
+      category: 'darbar',
+      title: {
+        bn: 'দরবার পরিষ্কার-পরিচ্ছন্নতা কার্যক্রম',
+        en: 'Darbar cleaning activity',
+      },
+      dateLabel: { bn: 'প্রতি শুক্রবার সকাল ৯টা', en: 'Every Friday at 9 AM' },
+      venue: { bn: 'দরবার শরীফ প্রাঙ্গণ', en: 'Darbar Sharif premises' },
+    },
+    {
+      id: 'sample-activity-8',
+      category: 'recurring',
+      title: {
+        bn: 'মাসিক পর্যালোচনা সভা',
+        en: 'Monthly review meeting',
+      },
+      dateLabel: { bn: 'প্রতি মাসের শেষ শনিবার', en: 'Last Saturday of every month' },
+      venue: { bn: 'দরবার শরীফ', en: 'Darbar Sharif' },
+      recurrenceLabel: { bn: 'মাসিক', en: 'Monthly' },
+    },
   ];
 }
 
@@ -109,6 +140,54 @@ export async function getSafars(): Promise<SafarTrip[]> {
       note: {
         bn: '২০২৫ সালের সফর সম্পন্ন হয়েছে।',
         en: 'The 2025 safar has been completed.',
+      },
+    },
+    {
+      id: 'sample-safar-3',
+      slug: 'sylhet',
+      status: 'upcoming',
+      verify: true,
+      destination: { bn: 'সিলেট', en: 'Sylhet' },
+      dateLabel: { bn: '[তারিখ শীঘ্রই ঘোষণা হবে]', en: '[Date to be announced]' },
+      routeLabel: {
+        bn: 'ফান্দাউক থেকে সিলেট (যাতায়াতের ব্যবস্থা যাচাই প্রয়োজন)',
+        en: 'Fandauk to Sylhet (transport to be verified)',
+      },
+      costLabel: {
+        bn: '[খরচ যাচাই প্রয়োজন]',
+        en: '[Cost to be verified]',
+      },
+      seatsLabel: {
+        bn: '[আসন সংখ্যা যাচাই প্রয়োজন]',
+        en: '[Seat count to be verified]',
+      },
+      note: {
+        bn: 'সিলেট সফরে অংশগ্রহণে আগ্রহীদের নিবন্ধনের অনুরোধ পাঠান।',
+        en: 'Those wishing to join the Sylhet safar are requested to register.',
+      },
+    },
+    {
+      id: 'sample-safar-4',
+      slug: 'mushapur-2024',
+      status: 'past',
+      verify: true,
+      destination: { bn: 'মুছাপুর', en: 'Mushapur' },
+      dateLabel: { bn: '২০২৪ [সঠিক তারিখ যাচাই প্রয়োজন]', en: '2024 [exact date to be verified]' },
+      routeLabel: {
+        bn: 'ফান্দাউক থেকে মুছাপুর',
+        en: 'Fandauk to Mushapur',
+      },
+      costLabel: {
+        bn: '[খরচ যাচাই প্রয়োজন]',
+        en: '[Cost to be verified]',
+      },
+      seatsLabel: {
+        bn: '[আসন সংখ্যা যাচাই প্রয়োজন]',
+        en: '[Seat count to be verified]',
+      },
+      note: {
+        bn: '২০২৪ সালের সফর সম্পন্ন হয়েছে।',
+        en: 'The 2024 safar has been completed.',
       },
     },
   ];

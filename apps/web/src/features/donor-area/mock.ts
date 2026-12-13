@@ -21,6 +21,9 @@ export async function getSampleDonations(): Promise<DonationRecord[]> {
     { id: 'sample-rcpt-3', receiptNo: 'DRB-2026-003C', purpose: 'mahfil', amount: 500, dateISO: '2026-07-02', status: 'success' },
     { id: 'sample-rcpt-4', receiptNo: 'DRB-2026-004D', purpose: 'general', amount: 2000, dateISO: '2026-04-11', status: 'success' },
     { id: 'sample-rcpt-5', receiptNo: 'DRB-2025-005E', purpose: 'alia', amount: 100, dateISO: '2025-12-20', status: 'success' },
+    { id: 'sample-rcpt-6', receiptNo: 'DRB-2026-006F', purpose: 'complex', amount: 2500, dateISO: '2026-02-14', status: 'success' },
+    { id: 'sample-rcpt-7', receiptNo: 'DRB-2026-007G', purpose: 'mahfil', amount: 1000, dateISO: '2026-01-08', status: 'success' },
+    { id: 'sample-rcpt-8', receiptNo: 'DRB-2025-008H', purpose: 'orphanage', amount: 300, dateISO: '2025-09-03', status: 'success' },
   ];
 }
 

@@ -30,6 +30,7 @@ const institutions: Institution[] = [
     classesList: [
       { bn: 'হিফজ বিভাগ', en: 'Hifz section' },
       { bn: 'নাজেরা বিভাগ', en: 'Nazera section' },
+      { bn: 'মক্তব বিভাগ', en: 'Maktab section' },
       { bn: 'প্রাথমিক শিক্ষা', en: 'Primary education' },
     ],
     classesVerify: true,
@@ -58,6 +59,7 @@ const institutions: Institution[] = [
     classesList: [
       { bn: 'প্রাথমিক স্তর', en: 'Primary level' },
       { bn: 'মাধ্যমিক স্তর', en: 'Secondary level' },
+      { bn: 'উচ্চমাধ্যমিক স্তর', en: 'Higher secondary level' },
     ],
     classesVerify: true,
     contactNote: {

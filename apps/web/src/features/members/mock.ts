@@ -31,5 +31,13 @@ export async function getComplexProjects(): Promise<ComplexProject[]> {
         en: 'Library project',
       },
     },
+    {
+      id: 'orphan-fund-project',
+      verify: true,
+      name: {
+        bn: 'এতিম তহবিল প্রকল্প',
+        en: 'Orphan fund project',
+      },
+    },
   ];
 }
