@@ -4,4 +4,6 @@ export interface Institution {
   slug: string;
   name: Record<Locale, string>;
   summary: Record<Locale, string>;
+  /** Longer overview paragraphs for the detail page. */
+  details: Record<Locale, string>[];
 }

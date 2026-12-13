@@ -30,6 +30,7 @@ interface ButtonProps {
   className?: string;
   type?: 'button' | 'submit';
   disabled?: boolean;
+  onClick?: () => void;
 }
 
 /**
@@ -44,6 +45,7 @@ export function Button({
   className,
   type = 'button',
   disabled,
+  onClick,
 }: ButtonProps) {
   const classes = cn(
     'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors',
@@ -63,7 +65,12 @@ export function Button({
   }
 
   return (
-    <button type={type} className={classes} disabled={disabled}>
+    <button
+      type={type}
+      className={classes}
+      disabled={disabled}
+      onClick={onClick}
+    >
       {children}
     </button>
   );

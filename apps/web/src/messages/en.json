@@ -87,6 +87,72 @@
     "privacyNote": "Darbar accounts are fully private — selected totals are published only with permission.",
     "prayerNote": "Prayer-time calculation method is set by the Darbar."
   },
+  "about": {
+    "summary": "The identity, purpose and activities of Fandauk Darbar Sharif."
+  },
+  "history": {
+    "summary": "A short history of the Darbar's journey — the important milestones."
+  },
+  "noticesPage": {
+    "summary": "The Darbar's latest announcements and news.",
+    "emptyTitle": "No notices yet",
+    "emptyText": "New notices will appear here when published."
+  },
+  "institutionsPage": {
+    "summary": "The educational and service institutions run by the Darbar.",
+    "readMore": "Read more",
+    "overviewTitle": "Overview",
+    "relatedNoticesTitle": "Related notices",
+    "donateFor": "Donate to this institution",
+    "backToAll": "All institutions"
+  },
+  "activitiesPage": {
+    "summary": "Village meetings, Darbar activities and safar information.",
+    "upcomingTitle": "Upcoming activities",
+    "safarTitle": "Safar",
+    "registerTitle": "Request safar registration",
+    "noActivities": "There are no upcoming activities right now."
+  },
+  "galleryPage": {
+    "summary": "Photo and video albums from mahfils, safars and institutions.",
+    "all": "All",
+    "albumCount": "{count} albums",
+    "mediaCount": "{count} photos/videos",
+    "consentBadge": "Published with guardian consent",
+    "close": "Close",
+    "counter": "{current} / {total}",
+    "categories": {
+      "mahfil": "Mahfil",
+      "safar": "Safar",
+      "institution": "Institutions",
+      "other": "Other"
+    }
+  },
+  "contactPage": {
+    "summary": "Address, phone numbers and a way to send us a message.",
+    "addressTitle": "Address",
+    "phoneTitle": "Phone",
+    "emailTitle": "Email",
+    "officeHoursTitle": "Office hours",
+    "formTitle": "Send a message",
+    "mapTitle": "Map",
+    "mapComingSoon": "A map will be added soon. Please use the address for now."
+  },
+  "forms": {
+    "name": "Your name",
+    "phone": "Mobile number",
+    "message": "Message",
+    "partySize": "Companions besides you",
+    "trip": "Safar",
+    "submit": "Send",
+    "successTitle": "Thank you — your request has been received",
+    "contactSuccess": "We will contact you shortly.",
+    "safarSuccess": "We have received your registration request — we will call to confirm.",
+    "requiredError": "This field is required.",
+    "phoneError": "Please enter a valid mobile number (at least 10 digits).",
+    "sendAnother": "Send another",
+    "websiteField": "Website"
+  },
   "admin": {
     "title": "Admin Panel",
     "structureNote": "Accounts, members & committees, safar, institutions, activities and messaging modules will live here. Login is required — all accounts are private."

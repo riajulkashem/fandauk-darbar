@@ -1,0 +1,46 @@
+import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
+
+/** Shared input styling for every form field (DRY — website-plan §6). */
+export const fieldInputClass =
+  'w-full min-h-11 rounded-2xl border border-sand bg-white px-4 py-2.5 text-ink placeholder:text-ink/35 focus:border-forest focus:outline-none';
+
+interface FormFieldProps {
+  label: string;
+  htmlFor: string;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+  className?: string;
+}
+
+/** Label + control + hint/error wrapper used by all request forms. */
+export function FormField({
+  label,
+  htmlFor,
+  hint,
+  error,
+  children,
+  className,
+}: FormFieldProps) {
+  return (
+    <div className={className}>
+      <label htmlFor={htmlFor} className="mb-1.5 block font-medium text-forest">
+        {label}
+      </label>
+      {children}
+      {hint && !error ? (
+        <p className="mt-1.5 text-sm text-ink/50">{hint}</p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-1.5 text-sm font-medium text-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function fieldErrorClass(error?: string) {
+  return cn(error && 'border-error');
+}

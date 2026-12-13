@@ -1,0 +1,94 @@
+import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/ui/page-header';
+import { SectionHeading } from '@/components/ui/section-heading';
+import { Button } from '@/components/ui/button';
+import { NoticeRow } from '@/features/content/components/notice-row';
+import { getNoticesByInstitution } from '@/features/content/data';
+import {
+  getInstitutionBySlug,
+  getInstitutions,
+} from '@/features/institutions/data';
+import { routing, type Locale } from '@/i18n/routing';
+import { pickLocalized, withLocale } from '@/lib/utils';
+
+export async function generateStaticParams() {
+  const institutions = await getInstitutions();
+  return routing.locales.flatMap((locale) =>
+    institutions.map((institution) => ({
+      locale,
+      slug: institution.slug,
+    })),
+  );
+}
+
+export default async function InstitutionDetailPage({
+  params,
+}: PageProps<'/[locale]/institutions/[slug]'>) {
+  const { slug } = await params;
+  const locale = (await params).locale as Locale;
+  const institution = await getInstitutionBySlug(slug);
+  if (!institution) notFound();
+
+  const nav = await getTranslations({ locale, namespace: 'nav' });
+  const page = await getTranslations({
+    locale,
+    namespace: 'institutionsPage',
+  });
+  const noticesPage = await getTranslations({
+    locale,
+    namespace: 'noticesPage',
+  });
+  const related = await getNoticesByInstitution(slug);
+
+  return (
+    <div className="shell py-10 sm:py-14">
+      <PageHeader
+        title={pickLocalized(institution.name, locale)}
+        summary={pickLocalized(institution.summary, locale)}
+        breadcrumbs={[
+          { label: nav('home'), href: withLocale(locale, '/') },
+          {
+            label: nav('institutions'),
+            href: withLocale(locale, '/institutions'),
+          },
+          { label: pickLocalized(institution.name, locale) },
+        ]}
+      />
+
+      <section className="max-w-3xl">
+        <SectionHeading title={page('overviewTitle')} className="mb-4" />
+        <div className="space-y-5">
+          {institution.details.map((paragraph, i) => (
+            <p key={i}>{pickLocalized(paragraph, locale)}</p>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-14 max-w-4xl">
+        <SectionHeading
+          title={page('relatedNoticesTitle')}
+          className="mb-2"
+        />
+        {related.length > 0 ? (
+          <div className="divide-y divide-sand/70">
+            {related.map((notice) => (
+              <NoticeRow key={notice.id} notice={notice} locale={locale} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-ink/65">{noticesPage('emptyText')}</p>
+        )}
+      </section>
+
+      <div className="mt-14 flex max-w-4xl flex-wrap items-center justify-between gap-4 rounded-3xl border border-sand bg-white/70 p-6">
+        <p className="font-display text-xl font-semibold text-forest">
+          {pickLocalized(institution.name, locale)}
+        </p>
+        <Button href={withLocale(locale, '/donate')} variant="brass">
+          {page('donateFor')}
+        </Button>
+      </div>
+    </div>
+  );
+}
