@@ -16,13 +16,28 @@ interface RegMat {
   light: THREE.Color;
 }
 
+/** Admin routes are calm surfaces (PRD): no animated background there. */
+function isAdminPath(p: string | null): boolean {
+  if (!p) return false;
+  const s = p === '/en' || p.startsWith('/en/') ? p.slice(3) || '/' : p;
+  return s === '/admin' || s.startsWith('/admin/');
+}
+
 export function WebglBg() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pulseRef = useRef<(() => void) | null>(null);
+  const pausedRef = useRef(false);
   const pathname = usePathname();
   const firstPath = useRef(true);
 
   useEffect(() => {
+    if (isAdminPath(pathname)) {
+      pausedRef.current = true;
+      if (canvasRef.current) canvasRef.current.style.display = 'none';
+      return;
+    }
+    pausedRef.current = false;
+    if (canvasRef.current) canvasRef.current.style.display = '';
     if (firstPath.current) {
       firstPath.current = false;
       return;
@@ -33,6 +48,10 @@ export function WebglBg() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    if (isAdminPath(window.location.pathname)) {
+      pausedRef.current = true;
+      canvas.style.display = 'none';
+    }
     const reduced = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches;
@@ -300,7 +319,7 @@ export function WebglBg() {
       const loop = () => {
         if (disposed) return;
         raf = requestAnimationFrame(loop);
-        if (document.hidden) return;
+        if (document.hidden || pausedRef.current) return;
         const t = clock.getElapsedTime();
         mx += (tx - mx) * 0.04;
         my += (ty - my) * 0.04;

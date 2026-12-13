@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+
+import { canViewFinance, canViewModule } from './access';
+import { demoDonations, demoLedger } from './mock';
+import { adminRepository, fundSummaries, totalGivenBy } from './repository';
+
+/**
+ * Demo-data invariants: account totals are computed from ledger rows
+ * (PRD success criteria), and each role only receives the data its
+ * module visibility allows.
+ */
+describe('admin demo repository', () => {
+  it('fund summaries match the ledger rows exactly', () => {
+    const funds = fundSummaries(demoLedger);
+    const income = demoLedger
+      .filter((e) => e.kind === 'income')
+      .reduce((s, e) => s + e.amount, 0);
+    const expense = demoLedger
+      .filter((e) => e.kind === 'expense')
+      .reduce((s, e) => s + e.amount, 0);
+    expect(funds.reduce((s, f) => s + f.income, 0)).toBe(income);
+    expect(funds.reduce((s, f) => s + f.expense, 0)).toBe(expense);
+    for (const f of funds) expect(f.balance).toBe(f.income - f.expense);
+  });
+
+  it('verified donations are posted, pending/failed are not', () => {
+    for (const d of demoDonations) {
+      expect(d.postedToLedger).toBe(d.status === 'verified');
+    }
+  });
+
+  it('totalGivenBy counts only verified gifts', () => {
+    expect(totalGivenBy('demo-donor')).toBeGreaterThan(0);
+    expect(totalGivenBy('p-selim')).toBe(0); // his demo gift is still pending
+  });
+
+  it('accountant sees finance but not users/settings; editor the reverse', () => {
+    expect(canViewFinance('accountant')).toBe(true);
+    expect(canViewModule('accountant', 'accounts')).toBe(true);
+    expect(canViewModule('accountant', 'users')).toBe(false);
+    expect(canViewModule('accountant', 'settings')).toBe(false);
+    expect(canViewModule('accountant', 'content')).toBe(false);
+
+    expect(canViewFinance('content_editor')).toBe(false);
+    expect(canViewModule('content_editor', 'content')).toBe(true);
+    expect(canViewModule('content_editor', 'mahfil')).toBe(true);
+    expect(canViewModule('content_editor', 'accounts')).toBe(false);
+
+    expect(adminRepository.ledger('content_editor')).toEqual([]);
+    expect(adminRepository.ledger('accountant').length).toBe(demoLedger.length);
+    expect(adminRepository.users('accountant')).toEqual([]);
+    expect(adminRepository.users('super_admin').length).toBeGreaterThan(0);
+  });
+
+  it('donor_member preview is scoped to their own records only', () => {
+    const donations = adminRepository.donations('donor_member');
+    expect(donations.length).toBeGreaterThan(0);
+    expect(
+      donations.every((d) => d.personId === 'demo-donor'),
+    ).toBe(true);
+    expect(adminRepository.persons('donor_member')).toHaveLength(1);
+    expect(adminRepository.ledger('donor_member')).toEqual([]);
+  });
+
+  it('monthly series and pending amounts are computed from source rows', async () => {
+    const d = await adminRepository.dashboard('accountant');
+    expect(d.monthlySeries.reduce((s, m) => s + m.income, 0)).toBe(d.totalIncome);
+    expect(d.monthlySeries.reduce((s, m) => s + m.expense, 0)).toBe(d.totalExpense);
+    expect(d.monthIncome + d.monthExpense).toBeGreaterThan(0);
+    expect(d.latestMonth).toMatch(/^\d{4}-\d{2}$/);
+    const pending = demoDonations.filter((x) => x.status === 'pending');
+    expect(d.pendingDonationAmount).toBe(
+      pending.reduce((s, x) => s + x.amount, 0),
+    );
+    expect(d.recentFinanceAudit.every((a) => a.kind === 'finance')).toBe(true);
+
+    // MoM context + cumulative balance, consistent with the series
+    expect(d.prevMonth?.month).toBe('2026-11');
+    expect(d.incomeDeltaPct).toBe(
+      Math.round(((d.monthIncome - d.prevMonth!.income) / d.prevMonth!.income) * 100),
+    );
+    expect(d.balanceSeries[d.balanceSeries.length - 1]).toBe(d.balance);
+    expect(d.negativeFunds.length).toBeGreaterThan(0);
+
+    const editor = await adminRepository.dashboard('content_editor');
+    expect(editor.monthlySeries).toEqual([]);
+    expect(editor.pendingDonationAmount).toBe(0);
+    expect(editor.incomeDeltaPct).toBeNull();
+    expect(editor.negativeFunds).toEqual([]);
+    expect(editor.funds).toEqual([]);
+  });
+
+  it('anonymous donations carry no donor identity', () => {
+    const anonymous = demoDonations.filter((d) => d.anonymous);
+    expect(anonymous.length).toBeGreaterThan(0);
+    for (const d of anonymous) {
+      expect(d.personId).toBeNull();
+      expect(d.donorName).toBeUndefined();
+    }
+  });
+});

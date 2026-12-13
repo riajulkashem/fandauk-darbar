@@ -1,0 +1,124 @@
+import type { AdminModule, AdminRole, StaffUser } from './types';
+
+/**
+ * Role → module visibility (PRD "Users and access" + data-model roles).
+ * Frontend demo gate only: phase 3 enforces the same matrix server-side
+ * and scopes every query to the signed-in user.
+ */
+export const ADMIN_ROLES: AdminRole[] = [
+  'super_admin',
+  'accountant',
+  'content_editor',
+  'donor_member',
+];
+
+const MODULES_BY_ROLE: Record<AdminRole, AdminModule[]> = {
+  super_admin: [
+    'dashboard',
+    'accounts',
+    'donations',
+    'mahfil',
+    'members',
+    'safar',
+    'activities',
+    'institutions',
+    'content',
+    'inbox',
+    'messages',
+    'users',
+    'settings',
+    'audit',
+  ],
+  accountant: [
+    'dashboard',
+    'accounts',
+    'donations',
+    'members',
+    'safar',
+    'institutions',
+    'audit',
+  ],
+  content_editor: [
+    'dashboard',
+    'mahfil',
+    'safar',
+    'activities',
+    'institutions',
+    'content',
+    'inbox',
+    'messages',
+  ],
+  donor_member: ['dashboard', 'donations', 'members', 'safar'],
+};
+
+export function canViewModule(role: AdminRole, module: AdminModule): boolean {
+  return MODULES_BY_ROLE[role].includes(module);
+}
+
+export function visibleModules(role: AdminRole): AdminModule[] {
+  return MODULES_BY_ROLE[role];
+}
+
+/** Money figures (ledger, donation queues, institution finance) — staff finance roles only. */
+export function canViewFinance(role: AdminRole): boolean {
+  return role === 'super_admin' || role === 'accountant';
+}
+
+export function parseAdminRole(value: string | undefined): AdminRole {
+  return (ADMIN_ROLES as string[]).includes(value ?? '')
+    ? (value as AdminRole)
+    : 'super_admin';
+}
+
+/** Demo staff accounts per role (also shown on the Users screen). */
+export const DEMO_STAFF_BY_ROLE: Record<AdminRole, StaffUser> = {
+  super_admin: {
+    id: 'su-super',
+    name: {
+      bn: 'মোঃ আরিফুল ইসলাম (নমুনা)',
+      en: 'Md. Ariful Islam (Demo)',
+    },
+    email: 'super@demo.fandauk.local',
+    role: 'super_admin',
+    status: 'active',
+    lastLoginISO: '2026-12-12T09:30:00+06:00',
+  },
+  accountant: {
+    id: 'su-accountant',
+    name: {
+      bn: 'মোঃ মিজানুর রহমান (নমুনা)',
+      en: 'Md. Mizanur Rahman (Demo)',
+    },
+    email: 'accountant@demo.fandauk.local',
+    role: 'accountant',
+    status: 'active',
+    lastLoginISO: '2026-12-12T11:05:00+06:00',
+  },
+  content_editor: {
+    id: 'su-editor',
+    personId: 'p-tanvir',
+    name: {
+      bn: 'মোঃ তানভীর হাসান (নমুনা)',
+      en: 'Md. Tanvir Hasan (Demo)',
+    },
+    email: 'editor@demo.fandauk.local',
+    role: 'content_editor',
+    status: 'active',
+    lastLoginISO: '2026-12-11T16:40:00+06:00',
+  },
+  donor_member: {
+    id: 'su-donor',
+    personId: 'demo-donor',
+    name: { bn: 'মোঃ নমুনা উত্তম', en: 'Md. Nomuna Uttam' },
+    email: 'donor@demo.fandauk.local',
+    role: 'donor_member',
+    status: 'active',
+    lastLoginISO: '2026-12-10T08:15:00+06:00',
+  },
+};
+
+/** Demo role cookie name (set client-side, read by server pages). */
+export const ADMIN_ROLE_COOKIE = 'darbar-demo-role';
+
+/** Person id acting as "me" for the limited donor_member preview. */
+export const DEMO_CURRENT_PERSON_ID = 'demo-donor';
