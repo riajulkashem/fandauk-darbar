@@ -136,12 +136,28 @@ CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = "Asia/Dhaka"
 
 # --- Payments (server-side only; never NEXT_PUBLIC_) ----------------------
-SHURJOPAY_MERCHANT_ID = config("SHURJOPAY_MERCHANT_ID", default="")
-SHURJOPAY_MERCHANT_PASSWORD = config("SHURJOPAY_MERCHANT_PASSWORD", default="")
-SHURJOPAY_BASE_URL = config("SHURJOPAY_BASE_URL", default="")
-# Dev-only mock gateway; local.py enables it. Real provider plugs into the
-# same verify path (apps.donations.services.verify_donation).
+# Direct API integration (docs/adr/0003-shurjopay-direct-api.md):
+# POST {base}/get_token -> POST {base}/secret-pay (checkout_url)
+# -> POST {base}/verification (sp_code 1000 = paid). Sandbox:
+# https://sandbox.shurjopayment.com/api , production:
+# https://engine.shurjopayment.com/api — set SHURJOPAY_BASE_URL per env.
+SHURJOPAY_USERNAME = config(
+    "SHURJOPAY_USERNAME", default=config("SHURJOPAY_MERCHANT_ID", default="")
+)
+SHURJOPAY_PASSWORD = config(
+    "SHURJOPAY_PASSWORD", default=config("SHURJOPAY_MERCHANT_PASSWORD", default="")
+)
+SHURJOPAY_PREFIX = config("SHURJOPAY_PREFIX", default="sp")
+SHURJOPAY_BASE_URL = config(
+    "SHURJOPAY_BASE_URL", default="https://engine.shurjopayment.com/api"
+).rstrip("/")
+# Dev-only mock gateway, used only while no merchant is configured;
+# local.py enables it. Production must leave it off.
 SHURJOPAY_MOCK_ENABLED = config("SHURJOPAY_MOCK_ENABLED", default=False, cast=bool)
+# Public frontend origin used to build return/cancel callback URLs.
+SITE_FRONTEND_URL = config("SITE_FRONTEND_URL", default="http://localhost:3000").rstrip("/")
+# Public API origin used for shurjoPay return/cancel URLs (server-side).
+API_PUBLIC_URL = config("API_PUBLIC_URL", default="http://localhost:8000").rstrip("/")
 
 # --- Messaging providers (mock locally; keys are phase-3 env) -------------
 SMS_PROVIDER_API_KEY = config("SMS_PROVIDER_API_KEY", default="")

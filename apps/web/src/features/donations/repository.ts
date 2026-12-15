@@ -25,7 +25,9 @@ import type {
 export interface DonationRepository {
   purposes(): Promise<DonationPurposeId[]>;
   bankDetails(): Promise<BankDetails>;
-  createPayment(input: CreatePaymentInput): Promise<{ orderId: string }>;
+  createPayment(
+    input: CreatePaymentInput,
+  ): Promise<{ orderId: string; checkoutUrl?: string }>;
   verifyPayment(orderId: string): Promise<PaymentOrder | null>;
   setOutcome(
     orderId: string,
@@ -69,7 +71,9 @@ function mapOrder(d: ApiDonation): PaymentOrder {
   };
 }
 
-async function createViaApi(input: CreatePaymentInput): Promise<{ orderId: string }> {
+async function createViaApi(
+  input: CreatePaymentInput,
+): Promise<{ orderId: string; checkoutUrl?: string }> {
   const data = await apiJson<ApiDonation>('/api/v1/donations/donations/', {
     method: 'POST',
     body: JSON.stringify({
@@ -82,7 +86,17 @@ async function createViaApi(input: CreatePaymentInput): Promise<{ orderId: strin
       email: input.email ?? '',
     }),
   });
-  return { orderId: data.transaction_ref };
+  // Real shurjoPay: initiate checkout server-side and hand the browser
+  // to checkout_url; verification happens on callback/IPN, never here.
+  try {
+    const init = await apiJson<{ checkout_url: string }>(
+      `/api/v1/donations/donations/${data.id}/initiate/`,
+      { method: 'POST', body: '{}' },
+    );
+    return { orderId: data.transaction_ref, checkoutUrl: init.checkout_url };
+  } catch {
+    return { orderId: data.transaction_ref };
+  }
 }
 
 async function verifyViaApi(orderId: string): Promise<PaymentOrder | null> {

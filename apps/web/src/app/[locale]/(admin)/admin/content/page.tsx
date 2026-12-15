@@ -7,6 +7,11 @@ import {
   TableWrap,
 } from '@/features/admin/components/admin-ui';
 import { VerifyTag } from '@/components/ui/verify-tag';
+import {
+  GalleryUploadForm,
+  NoticeCreateForm,
+  PageCreateForm,
+} from '@/features/admin/components/admin-forms';
 import { adminRepository, moduleBlocked } from '@/features/admin/repository';
 import { getCurrentAdminRole } from '@/features/admin/session';
 import type { Locale } from '@/i18n/routing';
@@ -40,7 +45,14 @@ export default async function AdminContentPage({
     <section>
       <AdminPageHeader title={t('content.title')} summary={t('content.summary')} />
 
+      <SectionCard title={t('content.noticesTitle')}>
+        <NoticeCreateForm />
+      </SectionCard>
+
       <SectionCard title={t('content.pagesTitle')}>
+        <div className="mb-4">
+          <PageCreateForm />
+        </div>
         <TableWrap>
           <table className="tbl">
             <thead>
@@ -141,6 +153,14 @@ export default async function AdminContentPage({
             </tbody>
           </table>
         </TableWrap>
+        <div className="mt-5 border-t border-[var(--adm-line)] pt-4">
+          <GalleryUploadForm
+            albums={albums.map((a) => ({
+              albumId: a.id,
+              label: pickLocalized(a.title, locale),
+            }))}
+          />
+        </div>
       </SectionCard>
 
       {contact ? (

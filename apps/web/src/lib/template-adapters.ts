@@ -4,14 +4,24 @@
  * these as props; in mock mode pages pass nothing and the sections
  * render the exact template constants, unchanged.
  */
+import type { Activity, SafarTrip } from '@/features/activities/types';
+import type { Album } from '@/features/gallery/types';
 import type { Institution } from '@/features/institutions/types';
 import type { Mahfil } from '@/features/mahfil/types';
 import type { Notice as FeatureNotice } from '@/features/content/types';
-import type { EVENTS, INSTITUTIONS, NOTICES } from './template-data';
+import type {
+  ACTIVITIES,
+  EVENTS,
+  GALLERY,
+  INSTITUTIONS,
+  NOTICES,
+} from './template-data';
 
 export type TplEvent = (typeof EVENTS)[number];
 export type TplNotice = (typeof NOTICES)[number];
 export type TplInstitution = (typeof INSTITUTIONS)[number];
+export type TplGalleryItem = (typeof GALLERY)[number];
+export type TplActivity = (typeof ACTIVITIES)[number];
 
 const EVENT_CAT: Record<Mahfil['type'], TplEvent['cat']> = {
   annual: 'annual',
@@ -89,4 +99,58 @@ export function institutionsToTpl(items: Institution[]): TplInstitution[] {
 
 export function institutionToTpl(i: Institution): TplInstitution {
   return institutionsToTpl([i])[0];
+}
+
+const GALLERY_CAT: Record<Album['category'], TplGalleryItem['cat']> = {
+  mahfil: 'mahfil',
+  institution: 'madrasah',
+  safar: 'heritage',
+  other: 'welfare',
+};
+
+const GALLERY_ART: Record<string, TplGalleryItem['art']> = {
+  emerald: 'mahfil',
+  deep: 'dome',
+  sand: 'madrasah',
+  accent: 'zikr',
+  paper: 'gate',
+};
+
+export function albumsToGallery(albums: Album[]): TplGalleryItem[] {
+  return albums.flatMap((a) =>
+    a.media.map((m) => ({
+      id: `${a.id}:${m.id}`,
+      cat: GALLERY_CAT[a.category],
+      art: GALLERY_ART[m.tone] ?? 'mahfil',
+      t: m.label,
+      cap: { bn: '', en: '' },
+    })),
+  );
+}
+
+export function activitiesToTpl(
+  activities: Activity[],
+  safars: SafarTrip[],
+): TplActivity[] {
+  const fromSafars: TplActivity[] = safars.map((s) => ({
+    slug: s.slug,
+    type: 'safar',
+    t: s.destination,
+    when: s.dateLabel,
+    region: s.routeLabel,
+    seats: s.seatsLabel,
+    d: s.note,
+    it: [],
+  }));
+  const fromActivities: TplActivity[] = activities.map((a) => ({
+    slug: a.id,
+    type: a.category === 'recurring' ? 'camp' : 'dawah',
+    t: a.title,
+    when: a.dateLabel,
+    region: a.venue,
+    seats: { bn: '', en: '' },
+    d: a.recurrenceLabel ?? { bn: '', en: '' },
+    it: [],
+  }));
+  return [...fromSafars, ...fromActivities];
 }

@@ -20,7 +20,10 @@ class NoticeSerializer(serializers.ModelSerializer):
 class GalleryMediaSerializer(serializers.ModelSerializer):
     class Meta:
         model = GalleryMedia
-        fields = ["id", "kind", "label_bn", "label_en", "duration_label", "guardian_consent", "tone"]
+        fields = [
+            "id", "kind", "label_bn", "label_en", "duration_label",
+            "guardian_consent", "tone", "file",
+        ]
 
 
 class GalleryAlbumSerializer(serializers.ModelSerializer):

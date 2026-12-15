@@ -22,7 +22,7 @@ class MahfilViewSet(viewsets.ModelViewSet):
     filterset_fields = ["type", "status", "district_code"]
 
 
-class MahfilSlotViewSet(viewsets.ReadOnlyModelViewSet):
+class MahfilSlotViewSet(viewsets.ModelViewSet):
     queryset = MahfilSlot.objects.select_related("mahfil").all()
     serializer_class = MahfilSlotSerializer
     permission_classes = [ReadOnlyOrEditor]

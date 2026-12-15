@@ -296,6 +296,18 @@ class AdminSettingsView(APIView):
 
     permission_classes = [IsSuperAdmin]
 
+    def patch(self, request):
+        if "publishTotals" in request.data:
+            SiteSetting.objects.update_or_create(
+                key="publish_totals",
+                defaults={"value": bool(request.data["publishTotals"])},
+            )
+        if "officeNote" in request.data:
+            SiteSetting.objects.update_or_create(
+                key="office_note", defaults={"value": request.data["officeNote"]}
+            )
+        return self.get(request)
+
     def get(self, request):
         def setting(key, default):
             row = SiteSetting.objects.filter(key=key).first()

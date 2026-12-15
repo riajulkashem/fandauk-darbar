@@ -1,5 +1,8 @@
 import { getTranslations } from 'next-intl/server';
-import { DemoToastButton } from '@/features/admin/components/review-actions';
+import {
+  ExportLedgerButton,
+  LedgerEntryForm,
+} from '@/features/admin/components/admin-forms';
 import { TableFilter } from '@/features/admin/components/table-filter';
 import {
   AdminPageHeader,
@@ -50,8 +53,10 @@ export default async function AdminAccountsPage({
         summary={t('accounts.summary')}
         actions={
           <>
-            <DemoToastButton label={t('actions.exportDemo')} message={t('accounts.note')} />
-            <DemoToastButton label={t('actions.addEntryDemo')} message={t('accounts.note')} variant="gold" />
+            <ExportLedgerButton label={t('actions.exportDemo')} />
+            <LedgerEntryForm
+              funds={funds.map((f) => ({ code: f.fund, label: fundLabel(f.fund) }))}
+            />
           </>
         }
       />

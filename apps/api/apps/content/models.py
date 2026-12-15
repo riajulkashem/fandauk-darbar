@@ -73,6 +73,7 @@ class GalleryAlbum(models.Model):
 
 class GalleryMedia(models.Model):
     album = models.ForeignKey(GalleryAlbum, on_delete=models.CASCADE, related_name="media")
+    file = models.FileField(upload_to="gallery/%Y/%m/", blank=True, default="")
     kind = models.CharField(max_length=8, choices=[("image", "Image"), ("video", "Video")])
     label_bn = models.CharField(max_length=200)
     label_en = models.CharField(max_length=200)

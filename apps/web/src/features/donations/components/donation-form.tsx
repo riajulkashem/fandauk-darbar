@@ -99,7 +99,7 @@ export function DonationForm({
             : undefined;
 
   async function onValid(values: DonationFormValues) {
-    const { orderId } = await donationRepository.createPayment({
+    const { orderId, checkoutUrl } = await donationRepository.createPayment({
       purpose: values.purpose as DonationPurposeId,
       amount: Number(values.amount),
       method,
@@ -108,6 +108,11 @@ export function DonationForm({
       mobile: values.mobile,
       email: values.email || undefined,
     });
+    if (checkoutUrl) {
+      // shurjoPay (or dev mock gateway) checkout — full navigation.
+      window.location.href = checkoutUrl;
+      return;
+    }
     router.push(
       withLocale(locale, `/donate/pay?order=${orderId}`),
     );

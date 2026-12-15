@@ -86,3 +86,37 @@ Phase 2 0% (planned).
 | 2. Admin frontend (sample data) | ✅ Done |
 | 3. Backend (login/roles, content, calendar, accounts, shurjoPay, safar, institutions, messaging) | 🟡 Implemented with mock paymen
 ...[truncated 5607 chars]
+---
+
+## Update — 2026-12-15 (later): completion pass
+
+Implemented after the audit above (same day, commits following `59fa06d`):
+
+- **shurjoPay direct API** (ADR 0003): server-side get_token →
+  secret-pay checkout → verification on callback/IPN, amount-checked,
+  idempotent. Real provider activates by env credentials only
+  (sandbox defaults documented); dev mock gateway remains for
+  unconfigured local runs. *Still pending: real merchant credentials
+  + go-live (external).*
+- **Admin edit forms wired**: ledger-entry create, prayer/nisab/
+  publish-totals settings saves, notice + page create, mahfil create
+  (+slot), campaign composer → real send endpoint (mock dispatch),
+  gallery media upload (with guardian-consent flag), ledger CSV export.
+- **Public forms wired** (API mode): contact, membership, safar
+  registration, dedicated booking page — all POST to backend review
+  queues while keeping the local success UX.
+- **Remaining template sections wired** (API mode): Activities and
+  Gallery sections + safar detail now render repository data via
+  adapters. About/History public sections still use template
+  PIRS/TIMELINE content (composite API endpoints exist; section
+  shapes differ — wiring deferred deliberately).
+- **Backups**: `scripts/backup.sh` (+ `make backup`, 30-day retention,
+  Postgres `pg_dump` or SQLite `.backup`); scheduling/deployment
+  still open.
+- **SMS/WhatsApp**: models + mock dispatch only, provider keys blank
+  by design (later phase per instruction).
+
+Still open after this pass: real credentials/providers go-live,
+PDF receipts/reports (CSV export done), deployment + backup
+scheduling, About/History section wiring, Phase 2 Hifz, fresh
+Lighthouse measurement, httpOnly-cookie auth hardening.

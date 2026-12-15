@@ -1,8 +1,8 @@
 # Run from the repository root. Web uses pnpm, API uses uv.
 .PHONY: help infra-up infra-down infra-logs \
         web-install web-dev web-build web-lint \
-        api-sync api-check api-migrate api-run api-celery api-test api-lint \
-        check
+        api-sync api-check api-migrate api-seed api-run api-celery api-test api-lint \
+        backup check
 
 help:
 	@echo "infra-up     Start PostgreSQL + Redis (docker compose)"
@@ -40,6 +40,9 @@ api-check:
 api-migrate:
 	uv run --directory apps/api python manage.py migrate
 
+api-seed:
+	uv run --directory apps/api python manage.py seed_demo
+
 api-run:
 	uv run --directory apps/api python manage.py runserver
 
@@ -51,5 +54,8 @@ api-test:
 
 api-lint:
 	uv run --directory apps/api ruff check apps config
+
+backup:
+	./scripts/backup.sh
 
 check: web-lint web-build api-check api-test

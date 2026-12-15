@@ -6,6 +6,11 @@ import {
   StatusChip,
 } from '@/features/admin/components/admin-ui';
 import { VerifyTag } from '@/components/ui/verify-tag';
+import {
+  NisabForm,
+  PrayerSettingsForm,
+  PublishTotalsForm,
+} from '@/features/admin/components/admin-forms';
 import { adminRepository, moduleBlocked } from '@/features/admin/repository';
 import { getCurrentAdminRole } from '@/features/admin/session';
 import type { Locale } from '@/i18n/routing';
@@ -41,32 +46,21 @@ export default async function AdminSettingsPage({
 
       {prayer ? (
         <SectionCard title={t('settings.prayerTitle')}>
-          <dl className="grid gap-4 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="muted text-[12px] font-bold">{t('settings.methodLabel')}</dt>
-              <dd className="mt-1 font-semibold">
-                {pickLocalized(prayer.methodLabel, locale)}
-              </dd>
-            </div>
-            <div>
-              <dt className="muted text-[12px] font-bold">{t('settings.hijriOffsetLabel')}</dt>
-              <dd className="mt-1 font-semibold tabular-nums">
-                {formatMoney(locale, prayer.hijriOffsetDays)}
-              </dd>
-            </div>
-            <div>
-              <dt className="muted text-[12px] font-bold">{t('settings.publishTotals')}</dt>
-              <dd className="mt-2">
-                <StatusChip
-                  label={t(settings?.publishTotals ? 'status.published' : 'status.draft')}
-                  tone={settings?.publishTotals ? 'ok' : 'neutral'}
-                />
-                <span className="muted block text-[12px] leading-5">
-                  {t('settings.publishTotalsNote')}
-                </span>
-              </dd>
-            </div>
-          </dl>
+          <PrayerSettingsForm
+            methodBn={prayer.methodLabel.bn}
+            methodEn={prayer.methodLabel.en}
+            offset={prayer.hijriOffsetDays}
+          />
+          <div className="mt-5 border-t border-[var(--adm-line)] pt-4">
+            <PublishTotalsForm initial={settings?.publishTotals ?? false} />
+            <p className="muted mt-2 text-[12px] leading-5">
+              {t('settings.publishTotalsNote')}
+            </p>
+            <StatusChip
+              label={t(settings?.publishTotals ? 'status.published' : 'status.draft')}
+              tone={settings?.publishTotals ? 'ok' : 'neutral'}
+            />
+          </div>
 
           <h3 className="mt-6 mb-3 text-sm font-bold">
             {t('settings.nisabTitle')}
@@ -88,6 +82,9 @@ export default async function AdminSettingsPage({
               </dd>
             </div>
           </dl>
+          <div className="mt-5 border-t border-[var(--adm-line)] pt-4">
+            <NisabForm />
+          </div>
         </SectionCard>
       ) : null}
 

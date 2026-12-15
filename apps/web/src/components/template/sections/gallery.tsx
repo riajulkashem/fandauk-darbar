@@ -25,10 +25,14 @@ type Book = (typeof BOOKS)[number];
 export function GallerySection({
   locale,
   standalone = false,
+  items,
 }: {
   locale: Locale;
   standalone?: boolean;
+  /** API mode: repository albums flattened to template tiles. */
+  items?: GalleryItem[];
 }) {
+  const galleryList = items ?? GALLERY;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
   const [filter, setFilter] = useState<string>('all');
   const [mediaTab, setMediaTab] = useState<'books' | 'audio'>('books');
@@ -62,7 +66,7 @@ export function GallerySection({
       ] as Array<[string, { bn: string; en: string }]>,
     [],
   );
-  const list = GALLERY.filter(
+  const list = galleryList.filter(
     (g) => filter === 'all' || g.cat === filter,
   );
   const lightboxItem: GalleryItem | undefined =

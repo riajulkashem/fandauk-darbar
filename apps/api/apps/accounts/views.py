@@ -1,6 +1,9 @@
 """Accounts API: funds with computed summaries + the ledger (finance only)."""
 
+import csv
+
 from django.db.models import Q, Sum
+from django.http import HttpResponse
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -55,6 +58,35 @@ class LedgerEntryViewSet(viewsets.ModelViewSet):
     permission_classes = [IsFinanceReader]
     filterset_fields = ["kind", "source_type", "source_ref", "fund__code", "date"]
     search_fields = ["category_bn", "category_en", "description_bn", "description_en"]
+
+    @action(detail=False, methods=["get"])
+    def export(self, request):
+        """Ledger CSV export (BOM-prefixed for Excel/Bangla). Finance only."""
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="ledger.csv"'
+        response.write("\ufeff")
+        writer = csv.writer(response)
+        writer.writerow(
+            [
+                "date", "fund", "kind", "category_bn", "category_en",
+                "description_bn", "description_en", "amount",
+                "source_type", "source_ref",
+            ]
+        )
+        qs = self.get_queryset().select_related("fund").order_by("date", "id")
+        kind_filter = request.query_params.get("kind")
+        if kind_filter:
+            qs = qs.filter(kind=kind_filter)
+        for e in qs.iterator():
+            writer.writerow(
+                [
+                    e.date.isoformat(), e.fund.code, e.kind,
+                    e.category_bn, e.category_en,
+                    e.description_bn, e.description_en,
+                    str(e.amount), e.source_type, e.source_ref,
+                ]
+            )
+        return response
 
     def create(self, request, *args, **kwargs):
         fund_code = request.data.get("fund_code") or request.data.get("fund")

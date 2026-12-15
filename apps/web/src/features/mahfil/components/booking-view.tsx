@@ -20,6 +20,7 @@ import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsCopyText, fdsToast } from '@/components/template/toast';
 import { withLocale } from '@/lib/utils';
 import { cn } from '@/lib/utils';
+import { API_ENABLED, apiJson } from '@/lib/api';
 
 type TplEvent = (typeof EVENTS)[number];
 
@@ -62,21 +63,25 @@ function loadBookings(): Booking[] {
 export function BookingView({
   locale,
   initialEventId,
+  events,
 }: {
   locale: Locale;
   initialEventId?: string;
+  /** API mode: repository mahfils mapped to the template event shape. */
+  events?: TplEvent[];
 }) {
+  const eventList = events ?? EVENTS;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [submitted, setSubmitted] = useState<Booking | null>(null);
   const [errorFields, setErrorFields] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string>(
-    EVENTS.some((e) => e.id === initialEventId)
+    eventList.some((e) => e.id === initialEventId)
       ? (initialEventId as string)
-      : EVENTS[0].id,
+      : eventList[0].id,
   );
   const ev: TplEvent =
-    EVENTS.find((e) => e.id === selectedId) ?? EVENTS[0];
+    eventList.find((e) => e.id === selectedId) ?? eventList[0];
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- external store sync on mount
@@ -127,8 +132,8 @@ export function BookingView({
     }
     setErrorFields([]);
     const eventObj =
-      EVENTS.find((x) => x.id === String(fd.get('bevent') ?? '')) ??
-      EVENTS[0];
+      eventList.find((x) => x.id === String(fd.get('bevent') ?? '')) ??
+      eventList[0];
     const b: Booking = {
       id: `FDS-BK-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
       event: L(eventObj.t),
@@ -143,6 +148,21 @@ export function BookingView({
     };
     const next = [b, ...bookings];
     setBookings(next);
+    if (API_ENABLED) {
+      void apiJson('/api/v1/mahfil/bookings/', {
+        method: 'POST',
+        body: JSON.stringify({
+          name,
+          mobile: phone,
+          district,
+          preferred_date: b.date,
+          event_type_bn: b.group,
+          event_type_en: b.group,
+          expected_attendance: b.group,
+          slot_code: b.eventId,
+        }),
+      }).catch(() => undefined);
+    }
     try {
       localStorage.setItem(BOOKINGS_KEY, JSON.stringify(next));
     } catch {
@@ -302,7 +322,7 @@ export function BookingView({
                       value={selectedId}
                       onChange={(e) => setSelectedId(e.target.value)}
                     >
-                      {EVENTS.map((e) => (
+                      {eventList.map((e) => (
                         <option key={e.id} value={e.id}>
                           {L(e.t)} — {tFmtDate(locale, e.date)}
                         </option>

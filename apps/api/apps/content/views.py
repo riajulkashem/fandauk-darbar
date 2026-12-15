@@ -3,8 +3,9 @@ contact messages (public create, editor review), and composite JSON
 endpoints shaped exactly like the frontend content repository."""
 
 from django.http import Http404
-from rest_framework import viewsets
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -12,7 +13,7 @@ from rest_framework.views import APIView
 from apps.core.models import SiteSetting
 from apps.users.permissions import ReadOnlyOrEditor
 
-from .models import ContactMessage, GalleryAlbum, Notice, Page
+from .models import ContactMessage, GalleryAlbum, GalleryMedia, Notice, Page
 from .serializers import (
     ContactMessageSerializer,
     GalleryAlbumSerializer,
@@ -43,6 +44,42 @@ class GalleryAlbumViewSet(viewsets.ModelViewSet):
     permission_classes = [ReadOnlyOrEditor]
     lookup_field = "album_id"
     filterset_fields = ["category", "year"]
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="media",
+        parser_classes=[MultiPartParser, FormParser],
+    )
+    def upload_media(self, request, album_id=None):
+        """Upload one media file to an album (editor/super only).
+
+        Photos of orphans/students must pass guardian_consent=true —
+        the field is recorded on the row and surfaced in admin.
+        """
+        album = self.get_object()
+        upload = request.FILES.get("file")
+        if upload is None:
+            return Response(
+                {"detail": "No file uploaded (field: file)."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        label_bn = request.data.get("label_bn") or upload.name
+        label_en = request.data.get("label_en") or upload.name
+        media = GalleryMedia.objects.create(
+            album=album,
+            kind=request.data.get("kind") or "image",
+            file=upload,
+            label_bn=label_bn,
+            label_en=label_en,
+            duration_label=request.data.get("duration_label", ""),
+            guardian_consent=str(request.data.get("guardian_consent", "")).lower()
+            in ("true", "1", "yes"),
+            tone=request.data.get("tone") or "emerald",
+        )
+        from .serializers import GalleryMediaSerializer
+
+        return Response(GalleryMediaSerializer(media).data, status=status.HTTP_201_CREATED)
 
 
 class ContactMessageViewSet(viewsets.ModelViewSet):

@@ -52,9 +52,14 @@ Models + migrations for every app, DRF viewsets with the PRD role matrix
   `GET /api/v1/auth/me/`
 - Donor-scoped: `GET /api/v1/donor/me|donations|memberships/`
 - Donations: public create (stays `pending`), lookup by transaction
-  ref, dev-only mock completion; `verify_donation` issues the receipt
-  and posts the ledger entry exactly once. Real shurjoPay plugs into
-  the same service (merchant settings in env, off by default).
+  ref; `verify_donation` issues the receipt and posts the ledger entry
+  exactly once. **shurjoPay direct API implemented** (ADR 0003):
+  `POST /donations/{id}/initiate/` → server-side get_token +
+  secret-pay checkout URL; browser callback and IPN both re-verify
+  via `POST /verification` (amount-checked, idempotent) before
+  posting. Configure `SHURJOPAY_USERNAME/PASSWORD/PREFIX/BASE_URL`
+  (sandbox defaults in `.env.example`); with no merchant configured
+  the dev mock gateway serves instead (local.py only).
 - Accounts: `GET /accounts/funds/summary/` (computed totals),
   finance-only ledger CRUD via `post_entry` (+ audit)
 - Admin aggregates: `GET /api/v1/admin/dashboard|inbox|users|audit|settings/`

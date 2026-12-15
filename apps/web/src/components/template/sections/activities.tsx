@@ -96,10 +96,14 @@ export function SafarModalContent({
 export function ActivitiesSection({
   locale,
   standalone = false,
+  activities,
 }: {
   locale: Locale;
   standalone?: boolean;
+  /** API mode: repository activities + safars mapped to template shape. */
+  activities?: Activity[];
 }) {
+  const activityList = activities ?? ACTIVITIES;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
   const [openActivity, setOpenActivity] = useState<Activity | null>(null);
 
@@ -129,7 +133,7 @@ export function ActivitiesSection({
           })}
         />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {ACTIVITIES.map((a) => {
+          {activityList.map((a) => {
             const ty = ATYPE[a.type as keyof typeof ATYPE];
             return (
               <article

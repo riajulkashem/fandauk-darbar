@@ -66,6 +66,25 @@ class SafarRegistrationViewSet(viewsets.ModelViewSet):
             return [AllowAny()]
         return [ReadOnlyOrEditor()]
 
+    def create(self, request, *args, **kwargs):
+        """Accept trip_slug (public forms use slugs) as well as trip id."""
+        from rest_framework import status
+        from rest_framework.response import Response as DRFResponse
+
+        data = dict(request.data) if hasattr(request.data, "keys") else {}
+        slug = data.pop("trip_slug", None)
+        if slug and not data.get("trip"):
+            trip = SafarTrip.objects.filter(slug=slug).first()
+            if trip is None:
+                return DRFResponse(
+                    {"detail": "Unknown trip."}, status=status.HTTP_400_BAD_REQUEST
+                )
+            data["trip"] = trip.id
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        return DRFResponse(serializer.data, status=status.HTTP_201_CREATED)
+
     @action(detail=True, methods=["post"])
     def approve(self, request, pk=None):
         reg = self.get_object()

@@ -12,11 +12,15 @@ import { MembershipSection } from '@/components/template/sections/membership';
 import { ContactSection } from '@/components/template/sections/contact';
 import { API_ENABLED } from '@/lib/api';
 import {
+  activitiesToTpl,
+  albumsToGallery,
   institutionsToTpl,
   mahfilsToEvents,
   noticesToTpl,
 } from '@/lib/template-adapters';
+import { activitiesRepository } from '@/features/activities/repository';
 import { contentRepository } from '@/features/content/repository';
+import { galleryRepository } from '@/features/gallery/repository';
 import { institutionRepository } from '@/features/institutions/repository';
 import { mahfilRepository } from '@/features/mahfil/repository';
 import { prayerRepository } from '@/features/islamic-tools/repository';
@@ -35,13 +39,19 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
     prayerRepository.settings(),
   ]);
   // API mode: sections render repository data; mock mode keeps template data.
-  const [events, tplNotices, tplInstitutions] = API_ENABLED
-    ? await Promise.all([
-        mahfilRepository.list().then(mahfilsToEvents),
-        contentRepository.notices.list().then(noticesToTpl),
-        institutionRepository.list().then(institutionsToTpl),
-      ])
-    : [undefined, undefined, undefined];
+  const [events, tplNotices, tplInstitutions, tplActivities, tplGallery] =
+    API_ENABLED
+      ? await Promise.all([
+          mahfilRepository.list().then(mahfilsToEvents),
+          contentRepository.notices.list().then(noticesToTpl),
+          institutionRepository.list().then(institutionsToTpl),
+          Promise.all([
+            activitiesRepository.upcoming(),
+            activitiesRepository.safars(),
+          ]).then(([acts, safars]) => activitiesToTpl(acts, safars)),
+          galleryRepository.albums().then(albumsToGallery),
+        ])
+      : [undefined, undefined, undefined, undefined, undefined];
 
   return (
     <>
@@ -51,8 +61,8 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       <MahfilSection locale={locale} events={events} />
       <DonateSection locale={locale} />
       <InstitutionsSection locale={locale} institutions={tplInstitutions} />
-      <ActivitiesSection locale={locale} />
-      <GallerySection locale={locale} />
+      <ActivitiesSection locale={locale} activities={tplActivities} />
+      <GallerySection locale={locale} items={tplGallery} />
       <NoticesSection locale={locale} notices={tplNotices} />
       <ToolsSection
         locale={locale}

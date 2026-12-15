@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { DemoToastButton } from '@/features/admin/components/review-actions';
+import { CampaignComposer } from '@/features/admin/components/admin-forms';
 import { TableFilter } from '@/features/admin/components/table-filter';
 import {
   AdminPageHeader,
@@ -37,12 +37,7 @@ export default async function AdminMessagesPage({
     <section>
       <AdminPageHeader title={t('messages.title')} summary={t('messages.summary')} />
 
-      <SectionCard
-        title={t('messages.contactsTitle')}
-        actions={
-          <DemoToastButton label={t('actions.sendDemo')} message={t('messages.composeNote')} variant="gold" />
-        }
-      >
+      <SectionCard title={t('messages.contactsTitle')}>
         <TableFilter>
           <TableWrap>
             <table className="tbl">
@@ -128,26 +123,9 @@ export default async function AdminMessagesPage({
 
       <SectionCard title={t('messages.composeTitle')}>
         <p className="muted mb-4 text-sm leading-6">{t('messages.composeNote')}</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="lbl" htmlFor="demo-msg-title">
-              {t('messages.colCampaign')}
-            </label>
-            <input id="demo-msg-title" className="inp" placeholder="…" />
-          </div>
-          <div>
-            <label className="lbl" htmlFor="demo-msg-channel">
-              {t('messages.colChannel')}
-            </label>
-            <select id="demo-msg-channel" className="inp">
-              <option>{t('messages.channel.sms')}</option>
-              <option>{t('messages.channel.whatsapp')}</option>
-            </select>
-          </div>
-          <div className="sm:col-span-2">
-            <DemoToastButton label={t('actions.sendDemo')} message={t('done.sent')} variant="gold" />
-          </div>
-        </div>
+        <CampaignComposer
+          consentedCount={contacts.filter((c) => c.optedIn).length}
+        />
       </SectionCard>
     </section>
   );

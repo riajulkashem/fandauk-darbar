@@ -437,7 +437,9 @@
       "exportDemo": "Export (demo)",
       "addEntryDemo": "New entry (demo)",
       "sendDemo": "Send (demo)",
-      "view": "View"
+      "view": "View",
+      "demoSubmitNote": "Demo mode — enable the API (NEXT_PUBLIC_USE_API=1) to save",
+      "saved": "Saved"
     },
     "done": {
       "verified": "Verified — posted to accounts (demo)",
@@ -674,7 +676,8 @@
       "channel": {
         "sms": "SMS",
         "whatsapp": "WhatsApp"
-      }
+      },
+      "colBody": "Message"
     },
     "users": {
       "title": "Users & roles",

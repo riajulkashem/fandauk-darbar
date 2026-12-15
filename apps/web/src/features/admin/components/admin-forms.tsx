@@ -1,0 +1,636 @@
+'use client';
+
+/**
+ * Why client: admin create/edit forms. In API mode they POST/PATCH the
+ * Django endpoints and refresh server data; in mock demo mode they show
+ * the demo note. Zero backend changes ride on the CRUD viewsets that
+ * already enforce roles server-side.
+ */
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
+import { fdsToast } from '@/components/template/toast';
+import { API_ENABLED, apiFetch, apiJson } from '@/lib/api';
+import type { Locale } from '@/i18n/routing';
+
+function useAdminFormAction() {
+  const t = useTranslations('admin');
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  async function submit(path: string, body: unknown, method: 'POST' | 'PATCH' = 'POST') {
+    if (!API_ENABLED) {
+      fdsToast(t('actions.demoSubmitNote'), 'info');
+      return false;
+    }
+    setBusy(true);
+    try {
+      await apiJson(path, { method, body: JSON.stringify(body) });
+      fdsToast(t('actions.saved'), 'ok');
+      router.refresh();
+      return true;
+    } catch {
+      fdsToast('API error — please try again', 'err');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { submit, busy };
+}
+
+function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={className}>
+      <label className="lbl">{label}</label>
+      {children}
+    </div>
+  );
+}
+
+function BnEnFields({
+  bnLabel,
+  enLabel,
+  prefix,
+}: {
+  bnLabel: string;
+  enLabel: string;
+  prefix: string;
+}) {
+  return (
+    <>
+      <Field label={bnLabel}>
+        <input name={`${prefix}_bn`} className="inp" required />
+      </Field>
+      <Field label={enLabel}>
+        <input name={`${prefix}_en`} className="inp" dir="ltr" />
+      </Field>
+    </>
+  );
+}
+
+function values(fd: FormData) {
+  const get = (k: string) => String(fd.get(k) ?? '').trim();
+  return get;
+}
+
+/* ---------------- Ledger entry (accountant/super) ---------------- */
+
+export function LedgerEntryForm({
+  funds,
+}: {
+  funds: Array<{ code: string; label: string }>;
+}) {
+  const t = useTranslations('admin');
+  const { submit, busy } = useAdminFormAction();
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <button type="button" className="btn-gold !px-4 !py-2 !text-[13px]" onClick={() => setOpen(true)}>
+        {t('actions.addEntryDemo')}
+      </button>
+    );
+  }
+
+  return (
+    <form
+      className="grid gap-3 rounded-xl border border-[var(--adm-line)] bg-white p-4 sm:grid-cols-3"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const get = values(new FormData(e.currentTarget));
+        const ok = await submit('/api/v1/accounts/ledger/', {
+          fund_code: get('fund'),
+          kind: get('kind'),
+          amount: get('amount'),
+          category_bn: get('category_bn'),
+          category_en: get('category_en') || get('category_bn'),
+          description_bn: get('desc_bn'),
+          description_en: get('desc_en') || get('desc_bn'),
+          source_type: 'manual',
+          source_ref: '',
+          date: get('date') || undefined,
+        });
+        if (ok) setOpen(false);
+      }}
+    >
+      <Field label={t('accounts.colFund')}>
+        <select name="fund" className="inp" required>
+          {funds.map((f) => (
+            <option key={f.code} value={f.code}>
+              {f.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={t('accounts.colType')}>
+        <select name="kind" className="inp">
+          <option value="income">{t('status.income')}</option>
+          <option value="expense">{t('status.expense')}</option>
+        </select>
+      </Field>
+      <Field label={t('accounts.colAmount')}>
+        <input name="amount" type="number" min="1" step="1" className="inp" required dir="ltr" />
+      </Field>
+      <BnEnFields bnLabel={`${t('accounts.colCategory')} (বাংলা)`} enLabel={`${t('accounts.colCategory')} (English)`} prefix="category" />
+      <BnEnFields bnLabel={`${t('accounts.colDescription')} (বাংলা)`} enLabel={`${t('accounts.colDescription')} (English)`} prefix="desc" />
+      <Field label={t('accounts.colDate')}>
+        <input name="date" type="date" className="inp" dir="ltr" />
+      </Field>
+      <div className="flex items-end gap-2">
+        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
+          {t('actions.addEntryDemo')}
+        </button>
+        <button type="button" className="btn-line !px-4 !py-2 !text-[13px]" onClick={() => setOpen(false)}>
+          {t('actions.reject')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* ---------------- Settings (super admin) ---------------- */
+
+export function PrayerSettingsForm({
+  methodBn,
+  methodEn,
+  offset,
+}: {
+  methodBn: string;
+  methodEn: string;
+  offset: number;
+}) {
+  const t = useTranslations('admin');
+  const { submit, busy } = useAdminFormAction();
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-3"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const get = values(new FormData(e.currentTarget));
+        await submit('/api/v1/islamic-tools/settings/', {
+          methodLabel: { bn: get('method_bn'), en: get('method_en') },
+          hijriOffsetDays: Number(get('offset') || 0),
+        }, 'PATCH');
+      }}
+    >
+      <Field label={`${t('settings.methodLabel')} (বাংলা)`}>
+        <input name="method_bn" className="inp" defaultValue={methodBn} required />
+      </Field>
+      <Field label={`${t('settings.methodLabel')} (English)`}>
+        <input name="method_en" className="inp" defaultValue={methodEn} dir="ltr" />
+      </Field>
+      <Field label={t('settings.hijriOffsetLabel')}>
+        <input name="offset" type="number" step="1" className="inp" defaultValue={offset} dir="ltr" />
+      </Field>
+      <div>
+        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
+          {t('actions.saved')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function NisabForm() {
+  const t = useTranslations('admin');
+  const { submit, busy } = useAdminFormAction();
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-3"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const get = values(new FormData(e.currentTarget));
+        await submit('/api/v1/islamic-tools/nisab-rates/', {
+          gold_per_gram: get('gold'),
+          silver_per_gram: get('silver'),
+          effective_date: new Date().toISOString().slice(0, 10),
+          verify: true,
+        });
+      }}
+    >
+      <Field label={t('settings.goldPerGram')}>
+        <input name="gold" type="number" min="1" step="1" className="inp" required dir="ltr" />
+      </Field>
+      <Field label={t('settings.silverPerGram')}>
+        <input name="silver" type="number" min="1" step="1" className="inp" required dir="ltr" />
+      </Field>
+      <div className="flex items-end">
+        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
+          {t('actions.saved')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function PublishTotalsForm({ initial }: { initial: boolean }) {
+  const t = useTranslations('admin');
+  const { submit, busy } = useAdminFormAction();
+  const [on, setOn] = useState(initial);
+  return (
+    <form
+      className="flex flex-wrap items-center gap-3"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const ok = await submit('/api/v1/admin/settings/', { publishTotals: on }, 'PATCH');
+        if (!ok) setOn(initial);
+      }}
+    >
+      <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] font-semibold">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => setOn(e.target.checked)}
+          className="h-4 w-4"
+        />
+        {t('settings.publishTotals')}
+      </label>
+      <button type="submit" className="btn-soft !px-3 !py-1.5 !text-[12px]" disabled={busy}>
+        {t('actions.saved')}
+      </button>
+    </form>
+  );
+}
+
+/* ---------------- Content create (editor/super) ---------------- */
+
+export function NoticeCreateForm() {
+  const t = useTranslations('admin');
+  const noticeT = useTranslations('noticesPage.categories');
+  const { submit, busy } = useAdminFormAction();
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-2"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const get = values(new FormData(e.currentTarget));
+        await submit('/api/v1/content/notices/', {
+          slug: get('slug'),
+          category: get('category'),
+          pinned: Boolean(get('pinned')),
+          title_bn: get('title_bn'),
+          title_en: get('title_en') || get('title_bn'),
+          body_bn: get('body_bn'),
+          body_en: get('body_en') || get('body_bn'),
+          date_label_bn: get('date_bn'),
+          date_label_en: get('date_en') || get('date_bn'),
+          date: get('date') || null,
+        });
+        e.currentTarget.reset();
+      }}
+    >
+      <Field label={t('content.colSlug')}>
+        <input name="slug" className="inp" required dir="ltr" placeholder="my-notice-slug" />
+      </Field>
+      <Field label={t('content.colCategory')}>
+        <select name="category" className="inp">
+          <option value="general">{noticeT('general')}</option>
+          <option value="mahfil">{noticeT('mahfil')}</option>
+          <option value="madrasa">{noticeT('madrasa')}</option>
+          <option value="meeting">{noticeT('meeting')}</option>
+        </select>
+      </Field>
+      <BnEnFields bnLabel={`${t('content.colTitle')} (বাংলা)`} enLabel={`${t('content.colTitle')} (English)`} prefix="title" />
+      <BnEnFields bnLabel="বিবরণ (বাংলা)" enLabel="Body (English)" prefix="body" />
+      <BnEnFields bnLabel={`${t('content.colDate')} (বাংলা)`} enLabel={`${t('content.colDate')} (English)`} prefix="date" />
+      <Field label={t('content.colDate')}>
+        <input name="date" type="date" className="inp" dir="ltr" />
+      </Field>
+      <label className="inline-flex items-center gap-2 text-[13px] font-semibold">
+        <input type="checkbox" name="pinned" value="1" className="h-4 w-4" />
+        {t('content.pinned')}
+      </label>
+      <div>
+        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
+          {t('actions.saved')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function PageCreateForm() {
+  const t = useTranslations('admin');
+  const { submit, busy } = useAdminFormAction();
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-2"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const get = values(new FormData(e.currentTarget));
+        await submit('/api/v1/content/pages/', {
+          slug: get('slug'),
+          status: get('status') || 'draft',
+          title_bn: get('title_bn'),
+          title_en: get('title_en') || get('title_bn'),
+          body_bn: get('body_bn'),
+          body_en: get('body_en') || get('body_bn'),
+        });
+        e.currentTarget.reset();
+      }}
+    >
+      <Field label={t('content.colSlug')}>
+        <input name="slug" className="inp" required dir="ltr" placeholder="custom-page" />
+      </Field>
+      <Field label={t('content.colStatus')}>
+        <select name="status" className="inp">
+          <option value="draft">{t('status.draft')}</option>
+          <option value="published">{t('status.published')}</option>
+        </select>
+      </Field>
+      <BnEnFields bnLabel={`${t('content.colTitle')} (বাংলা)`} enLabel={`${t('content.colTitle')} (English)`} prefix="title" />
+      <BnEnFields bnLabel="বিবরণ (বাংলা)" enLabel="Body (English)" prefix="body" />
+      <div>
+        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
+          {t('actions.saved')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* ---------------- Mahfil create (editor/super) ---------------- */
+
+export function MahfilCreateForm() {
+  const t = useTranslations('admin');
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <button type="button" className="btn-gold !px-4 !py-2 !text-[13px]" onClick={() => setOpen(true)}>
+        + {t('mahfilAdmin.scheduleTitle')}
+      </button>
+    );
+  }
+
+  return (
+    <form
+      className="mb-4 grid gap-3 rounded-xl border border-[var(--adm-line)] bg-white p-4 sm:grid-cols-3"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const get = values(new FormData(e.currentTarget));
+        if (!API_ENABLED) {
+          fdsToast(t('actions.demoSubmitNote'), 'info');
+          return;
+        }
+        setBusy(true);
+        try {
+          const mahfil = await apiJson<{ id: number }>(
+            '/api/v1/mahfil/mahfils/',
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                code: get('code'),
+                title_bn: get('title_bn'),
+                title_en: get('title_en') || get('title_bn'),
+                type: get('type'),
+                district_code: get('district_code'),
+                district_bn: get('district_bn'),
+                district_en: get('district_en') || get('district_bn'),
+                date: get('date'),
+                venue_bn: get('venue_bn'),
+                venue_en: get('venue_en') || get('venue_bn'),
+                time_label: get('time_label'),
+                status: get('status') || 'open',
+                verify: false,
+              }),
+            },
+          );
+          const slotCode = get('slot_code');
+          if (slotCode) {
+            await apiJson('/api/v1/mahfil/slots/', {
+              method: 'POST',
+              body: JSON.stringify({ code: slotCode, mahfil: mahfil.id }),
+            });
+          }
+          fdsToast(t('actions.saved'), 'ok');
+          setOpen(false);
+          router.refresh();
+        } catch {
+          fdsToast('API error — please try again', 'err');
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <Field label="Code (slug)">
+        <input name="code" className="inp" required dir="ltr" placeholder="m-custom-2027" />
+      </Field>
+      <Field label="Slot code (optional)">
+        <input name="slot_code" className="inp" dir="ltr" placeholder="slot-custom" />
+      </Field>
+      <Field label={t('mahfilAdmin.colDate')}>
+        <input name="date" type="date" className="inp" required dir="ltr" />
+      </Field>
+      <BnEnFields bnLabel={`${t('mahfilAdmin.colTitle')} (বাংলা)`} enLabel={`${t('mahfilAdmin.colTitle')} (English)`} prefix="title" />
+      <BnEnFields bnLabel={`${t('mahfilAdmin.colVenue')} (বাংলা)`} enLabel={`${t('mahfilAdmin.colVenue')} (English)`} prefix="venue" />
+      <BnEnFields bnLabel="জেলা (বাংলা)" enLabel="District (English)" prefix="district" />
+      <Field label="District code">
+        <input name="district_code" className="inp" required dir="ltr" placeholder="brahmanbaria" />
+      </Field>
+      <Field label={t('mahfilAdmin.colSlot')}>
+        <select name="status" className="inp">
+          <option value="open">open</option>
+          <option value="requested">requested</option>
+          <option value="booked">booked</option>
+          <option value="completed">completed</option>
+        </select>
+      </Field>
+      <Field label="Type">
+        <select name="type" className="inp">
+          <option value="monthly">monthly</option>
+          <option value="annual">annual</option>
+          <option value="weekly">weekly</option>
+          <option value="other">other</option>
+        </select>
+      </Field>
+      <Field label="Time">
+        <input name="time_label" className="inp" dir="ltr" placeholder="3:00 PM" />
+      </Field>
+      <div className="flex items-end gap-2">
+        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
+          {t('actions.saved')}
+        </button>
+        <button type="button" className="btn-line !px-4 !py-2 !text-[13px]" onClick={() => setOpen(false)}>
+          {t('actions.reject')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* ---------------- Campaign composer + gallery upload + export ---------------- */
+
+export function CampaignComposer({
+  consentedCount,
+}: {
+  consentedCount: number;
+}) {
+  const t = useTranslations('admin');
+  const router = useRouter();
+  const locale = useLocale() as Locale;
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-2"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const get = values(new FormData(e.currentTarget));
+        if (!API_ENABLED) {
+          fdsToast(t('actions.demoSubmitNote'), 'info');
+          return;
+        }
+        setBusy(true);
+        try {
+          const campaign = await apiJson<{ id: number }>(
+            '/api/v1/messaging/campaigns/',
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                title_bn: get('title'),
+                title_en: get('title'),
+                channel: get('channel') || 'sms',
+                body: get('body'),
+              }),
+            },
+          );
+          await apiJson(`/api/v1/messaging/campaigns/${campaign.id}/send/`, {
+            method: 'POST',
+            body: '{}',
+          });
+          fdsToast(t('done.sent'), 'ok');
+          router.refresh();
+        } catch {
+          fdsToast('API error — please try again', 'err');
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <Field label={t('messages.colCampaign')}>
+        <input name="title" className="inp" required />
+      </Field>
+      <Field label={t('messages.colChannel')}>
+        <select name="channel" className="inp">
+          <option value="sms">{t('messages.channel.sms')}</option>
+          <option value="whatsapp">{t('messages.channel.whatsapp')}</option>
+        </select>
+      </Field>
+      <Field label={t('messages.colBody')} className="sm:col-span-2">
+        <textarea name="body" className="inp" rows={3} required />
+      </Field>
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
+          {t('actions.sendDemo')}
+        </button>
+        <span className="text-[12px]" style={{ color: 'var(--adm-mute)' }}>
+          {locale === 'bn' ? 'সম্মতিপ্রাপ্ত প্রাপক' : 'Consented recipients'}: {consentedCount}
+        </span>
+      </div>
+    </form>
+  );
+}
+
+export function GalleryUploadForm({
+  albums,
+}: {
+  albums: Array<{ albumId: string; label: string }>;
+}) {
+  const t = useTranslations('admin');
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-3"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!API_ENABLED) {
+          fdsToast(t('actions.demoSubmitNote'), 'info');
+          return;
+        }
+        const form = e.currentTarget;
+        const fd = new FormData(form);
+        const albumId = String(fd.get('album') ?? '');
+        setBusy(true);
+        try {
+          const token = localStorage.getItem('darbar-api-token');
+          const res = await fetch(
+            `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'}/api/v1/content/gallery-albums/${encodeURIComponent(albumId)}/media/`,
+            {
+              method: 'POST',
+              headers: token ? { Authorization: `Token ${token}` } : {},
+              body: fd,
+            },
+          );
+          if (!res.ok) throw new Error('upload failed');
+          fdsToast(t('actions.saved'), 'ok');
+          form.reset();
+          router.refresh();
+        } catch {
+          fdsToast('API error — please try again', 'err');
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <Field label={t('content.galleryTitle')}>
+        <select name="album" className="inp" required>
+          {albums.map((a) => (
+            <option key={a.albumId} value={a.albumId}>
+              {a.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="File">
+        <input name="file" type="file" accept="image/*,video/*" className="inp" required />
+      </Field>
+      <div className="flex items-end gap-3">
+        <label className="inline-flex items-center gap-2 pb-2 text-[13px] font-semibold">
+          <input type="checkbox" name="guardian_consent" value="true" className="h-4 w-4" />
+          {t('status.consentYes')}
+        </label>
+        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
+          {t('actions.saved')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function ExportLedgerButton({ label }: { label: string }) {
+  const t = useTranslations('admin');
+  return (
+    <button
+      type="button"
+      className="btn-soft !px-4 !py-2 !text-[13px]"
+      onClick={async () => {
+        if (!API_ENABLED) {
+          fdsToast(t('actions.demoSubmitNote'), 'info');
+          return;
+        }
+        try {
+          const res = await apiFetch('/api/v1/accounts/ledger/export/');
+          if (!res.ok) throw new Error('export failed');
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'ledger.csv';
+          a.click();
+          URL.revokeObjectURL(url);
+        } catch {
+          fdsToast('API error — please try again', 'err');
+        }
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+

@@ -7,6 +7,9 @@ import { SafarModalContent } from '@/components/template/sections/activities';
 import { RouteHeader } from '@/components/template/primitives';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { withLocale } from '@/lib/utils';
+import { API_ENABLED } from '@/lib/api';
+import { activitiesToTpl } from '@/lib/template-adapters';
+import { activitiesRepository } from '@/features/activities/repository';
 
 export function generateStaticParams() {
   return routing.locales.flatMap((locale) =>
@@ -20,7 +23,13 @@ export default async function SafarDetailPage({
 }: PageProps<'/[locale]/activities/safar/[slug]'>) {
   const { slug } = await params;
   const locale = (await params).locale as Locale;
-  const activity = ACTIVITIES.find((a) => a.slug === slug);
+  // API mode: repository safar first (mapped), template fallback otherwise.
+  const repoSafar = API_ENABLED
+    ? await activitiesRepository.safarBySlug(slug)
+    : null;
+  const activity = repoSafar
+    ? activitiesToTpl([], [repoSafar])[0]
+    : ACTIVITIES.find((a) => a.slug === slug);
   if (!activity) notFound();
   const L = (v: { bn: string; en: string }) => loc(v, locale);
 

@@ -15,6 +15,7 @@ import {
   fieldInputClass,
 } from '@/components/ui/form-field';
 import { cn } from '@/lib/utils';
+import { API_ENABLED, apiJson } from '@/lib/api';
 import {
   safarRegistrationSchema,
   type SafarRegistrationFormValues,
@@ -83,7 +84,21 @@ export function SafarRegistrationForm({
           setSubmitted(true); // bot trap
           return;
         }
-        void handleSubmit(() => setSubmitted(true))(e);
+        void handleSubmit((values) => {
+          if (API_ENABLED) {
+            void apiJson('/api/v1/safar/registrations/', {
+              method: 'POST',
+              body: JSON.stringify({
+                trip_slug: values.trip,
+                name: values.name,
+                mobile: values.phone,
+                party_size: values.partySize ? Number(values.partySize) : 0,
+                note: '',
+              }),
+            }).catch(() => undefined);
+          }
+          setSubmitted(true);
+        })(e);
       }}
       className="space-y-5"
     >

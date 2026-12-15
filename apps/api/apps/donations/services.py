@@ -33,11 +33,14 @@ def next_receipt_number() -> str:
 
 
 @transaction.atomic
-def verify_donation(donation: Donation, *, actor=None, success=True, txn=None) -> Donation:
+def verify_donation(
+    donation: Donation, *, actor=None, success=True, txn=None, cancelled=False
+) -> Donation:
     """Mark a donation paid/rejected server-side. Idempotent on success.
 
     On success: receipt issued + ledger entry posted (fund = purpose)
-    + audit log. On failure: status failed, nothing posted.
+    + audit log. On failure: status failed, nothing posted. On
+    cancelled (customer aborted at the gateway): status cancelled.
     """
     if donation.status == Donation.Status.VERIFIED and success:
         return donation
@@ -46,20 +49,29 @@ def verify_donation(donation: Donation, *, actor=None, success=True, txn=None) -
     txn = txn or donation.transactions.order_by("-initiated_at").first()
     if txn:
         txn.status = (
-            PaymentTransaction.Status.SUCCESS if success else PaymentTransaction.Status.FAILED
+            PaymentTransaction.Status.SUCCESS
+            if success
+            else PaymentTransaction.Status.CANCELLED
+            if cancelled
+            else PaymentTransaction.Status.FAILED
         )
         txn.verified_at = now
         txn.save(update_fields=["status", "verified_at"])
 
     if not success:
-        donation.status = Donation.Status.FAILED
+        donation.status = (
+            Donation.Status.CANCELLED if cancelled else Donation.Status.FAILED
+        )
         donation.save(update_fields=["status"])
         log_audit(
             actor,
             "finance",
-            {"bn": "দান ব্যর্থ হিসেবে চিহ্নিত করা হয়েছে", "en": "Donation marked failed"},
+            {
+                "bn": "দান বাতিল হিসেবে চিহ্নিত করা হয়েছে" if cancelled else "দান ব্যর্থ হিসেবে চিহ্নিত করা হয়েছে",
+                "en": "Donation marked cancelled" if cancelled else "Donation marked failed",
+            },
             target={"bn": donation.transaction_ref, "en": donation.transaction_ref},
-            after={"donation_id": donation.id, "status": "failed"},
+            after={"donation_id": donation.id, "status": donation.status},
         )
         return donation
 
@@ -105,6 +117,6 @@ def verify_donation(donation: Donation, *, actor=None, success=True, txn=None) -
 
 def mock_provider_enabled() -> bool:
     """Mock gateway is dev-only and only when shurjoPay is unconfigured."""
-    return bool(getattr(settings, "SHURJOPAY_MOCK_ENABLED", False)) and not getattr(
-        settings, "SHURJOPAY_MERCHANT_ID", ""
-    )
+    from .shurjopay import is_configured
+
+    return bool(getattr(settings, "SHURJOPAY_MOCK_ENABLED", False)) and not is_configured()

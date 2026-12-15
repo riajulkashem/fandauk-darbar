@@ -17,6 +17,7 @@ import { ShamsaSvg } from '@/components/template/art';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsCopyText, fdsToast } from '@/components/template/toast';
 import { cn } from '@/lib/utils';
+import { API_ENABLED, apiJson } from '@/lib/api';
 
 interface Member {
   id: string;
@@ -185,6 +186,20 @@ export function MembershipForm({
       education: get('meducation'),
     };
     setMember(m);
+    if (API_ENABLED) {
+      // Backend review queue: highest patron tier maps to lifetime membership.
+      void apiJson('/api/v1/members/applications/', {
+        method: 'POST',
+        body: JSON.stringify({
+          type: tierObj.id === 'waqif' ? 'lifetime' : 'complex',
+          name,
+          mobile: phone,
+          village: district,
+          note: [m.tierName, m.address, m.email].filter(Boolean).join(' · '),
+          consent: true,
+        }),
+      }).catch(() => undefined);
+    }
     try {
       localStorage.setItem(MEMBER_KEY, JSON.stringify(m));
     } catch {

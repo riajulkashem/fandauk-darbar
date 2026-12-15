@@ -437,7 +437,9 @@
       "exportDemo": "এক্সপোর্ট (ডেমো)",
       "addEntryDemo": "নতুন এন্ট্রি (ডেমো)",
       "sendDemo": "পাঠান (ডেমো)",
-      "view": "দেখুন"
+      "view": "দেখুন",
+      "demoSubmitNote": "ডেমো মোড — সেভ করতে NEXT_PUBLIC_USE_API=1 দিয়ে API চালু করুন",
+      "saved": "সংরক্ষিত হয়েছে"
     },
     "done": {
       "verified": "যাচাই হয়েছে — হিসাবপত্রে পোস্ট করা হয়েছে (ডেমো)",
@@ -674,7 +676,8 @@
       "channel": {
         "sms": "SMS",
         "whatsapp": "WhatsApp"
-      }
+      },
+      "colBody": "বার্তা"
     },
     "users": {
       "title": "ব্যবহারকারী ও ভূমিকা",

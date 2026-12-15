@@ -12,6 +12,7 @@ import { Corners, dispCls } from '@/components/template/primitives';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsCopyText, fdsToast } from '@/components/template/toast';
 import { cn } from '@/lib/utils';
+import { API_ENABLED, apiJson } from '@/lib/api';
 
 const TOPICS: Array<{ bn: string; en: string }> = [
   { bn: 'দুআর দরখাস্ত', en: 'Dua request' },
@@ -46,6 +47,16 @@ export function ContactForm({ locale }: { locale: Locale }) {
       return;
     }
     setErrorFields([]);
+    if (API_ENABLED) {
+      void apiJson('/api/v1/content/contact-messages/', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: String(fd.get('cname') ?? ''),
+          mobile: String(fd.get('cphone') ?? ''),
+          message: `[${String(fd.get('ctopic') ?? '')}] ${String(fd.get('cmsg') ?? '')}`,
+        }),
+      }).catch(() => undefined);
+    }
     setTicket(
       `FDS-T-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
     );

@@ -8,6 +8,7 @@ import {
   TableWrap,
 } from '@/features/admin/components/admin-ui';
 import { VerifyTag } from '@/components/ui/verify-tag';
+import { MahfilCreateForm } from '@/features/admin/components/admin-forms';
 import { adminRepository, moduleBlocked } from '@/features/admin/repository';
 import { getCurrentAdminRole } from '@/features/admin/session';
 import type { Locale } from '@/i18n/routing';
@@ -44,7 +45,11 @@ export default async function AdminMahfilPage({
 
   return (
     <section>
-      <AdminPageHeader title={t('mahfilAdmin.title')} summary={t('mahfilAdmin.summary')} />
+      <AdminPageHeader
+        title={t('mahfilAdmin.title')}
+        summary={t('mahfilAdmin.summary')}
+        actions={<MahfilCreateForm />}
+      />
 
       <SectionCard title={t('mahfilAdmin.scheduleTitle')}>
         <TableWrap>
