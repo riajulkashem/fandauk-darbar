@@ -37,8 +37,8 @@ export default async function AdminMembersPage({
     );
   }
 
-  const persons = adminRepository.persons(role);
-  const committees = adminRepository.committees(role);
+  const persons = await adminRepository.persons(role);
+  const committees = await adminRepository.committees(role);
   const projects = await adminRepository.complexProjects();
   const projectName = (id: string) =>
     projects.find((p) => p.id === id)?.name ?? null;
@@ -94,7 +94,7 @@ export default async function AdminMembersPage({
                     </td>
                     {showTotals ? (
                       <td className="font-bold whitespace-nowrap tabular-nums">
-                        ৳ {formatMoney(locale, totalGivenBy(p.id))}
+                        ৳ {formatMoney(locale, p.totalGiven ?? totalGivenBy(p.id))}
                       </td>
                     ) : null}
                   </tr>

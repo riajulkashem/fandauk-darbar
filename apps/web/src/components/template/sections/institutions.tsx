@@ -110,10 +110,14 @@ export function InstitutionModalContent({
 export function InstitutionsSection({
   locale,
   standalone = false,
+  institutions,
 }: {
   locale: Locale;
   standalone?: boolean;
+  /** API mode: repository institutions mapped to the template shape. */
+  institutions?: Inst[];
 }) {
+  const instList = institutions ?? INSTITUTIONS;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
   const [openInst, setOpenInst] = useState<Inst | null>(null);
 
@@ -168,7 +172,7 @@ export function InstitutionsSection({
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          {INSTITUTIONS.map((it) => (
+          {instList.map((it) => (
             <article
               key={it.slug}
               className="glass card-hover relative flex flex-col rounded-3xl p-6"

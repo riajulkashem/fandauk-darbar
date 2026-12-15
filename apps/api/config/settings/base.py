@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # Third-party
     "rest_framework",
+    "rest_framework.authtoken",
     "drf_spectacular",
     "corsheaders",
     "django_filters",
@@ -105,13 +106,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",
+        "rest_framework.authentication.TokenAuthentication",
     ],
     # Public reads open; all writes require a role (enforced per-view too).
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticatedOrReadOnly",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.MaxPageSizePagination",
     "PAGE_SIZE": 20,
 }
 
@@ -132,3 +134,15 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = "Asia/Dhaka"
+
+# --- Payments (server-side only; never NEXT_PUBLIC_) ----------------------
+SHURJOPAY_MERCHANT_ID = config("SHURJOPAY_MERCHANT_ID", default="")
+SHURJOPAY_MERCHANT_PASSWORD = config("SHURJOPAY_MERCHANT_PASSWORD", default="")
+SHURJOPAY_BASE_URL = config("SHURJOPAY_BASE_URL", default="")
+# Dev-only mock gateway; local.py enables it. Real provider plugs into the
+# same verify path (apps.donations.services.verify_donation).
+SHURJOPAY_MOCK_ENABLED = config("SHURJOPAY_MOCK_ENABLED", default=False, cast=bool)
+
+# --- Messaging providers (mock locally; keys are phase-3 env) -------------
+SMS_PROVIDER_API_KEY = config("SMS_PROVIDER_API_KEY", default="")
+WHATSAPP_PROVIDER_TOKEN = config("WHATSAPP_PROVIDER_TOKEN", default="")

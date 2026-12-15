@@ -1,11 +1,27 @@
+import { apiJson, asList, withApiFallback } from '@/lib/api';
 import { getComplexProjects } from './mock';
 import type { ComplexProject } from './types';
 
-/** Data seam (final plan §7): pages import this repository, never mock.ts. */
+/** Data seam: API when NEXT_PUBLIC_USE_API=1, mock demo data otherwise. */
 export interface MembersRepository {
   complexProjects(): Promise<ComplexProject[]>;
 }
 
+interface ApiProject {
+  code: string;
+  name_bn: string;
+  name_en: string;
+  verify: boolean;
+}
+
 export const membersRepository: MembersRepository = {
-  complexProjects: getComplexProjects,
+  complexProjects: () =>
+    withApiFallback(async () => {
+      const data = await apiJson<unknown>('/api/v1/members/projects/?page_size=200');
+      return asList<ApiProject>(data).map((p) => ({
+        id: p.code,
+        name: { bn: p.name_bn, en: p.name_en },
+        verify: p.verify,
+      }));
+    }, getComplexProjects),
 };

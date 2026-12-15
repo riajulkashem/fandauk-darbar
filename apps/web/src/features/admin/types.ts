@@ -41,6 +41,8 @@ export interface Person {
   kinds: Array<'lifetime' | 'donor' | 'complex'>;
   /** Complex project ids (one person may belong to several projects). */
   projectIds: string[];
+  /** API mode: verified total from the backend (mock mode computes it). */
+  totalGiven?: number;
 }
 
 export interface StaffUser {
@@ -69,6 +71,8 @@ export interface LedgerEntry {
   /** Receipt / voucher / trip reference, demo text only. */
   sourceRef: string;
   recordedById: string;
+  /** API mode: recorder display name from the backend. */
+  recordedByName?: L;
 }
 
 export interface FundSummary {
@@ -159,6 +163,9 @@ export interface InboxItem {
   summary: L;
   dateISO: string;
   status: InboxStatus;
+  /** API mode: underlying record id + raw kind for review actions. */
+  refId?: string;
+  rawKind?: 'application' | 'registration' | 'contact';
 }
 
 export type BookingAdminStatus = 'pending' | 'confirmed' | 'rejected';
@@ -200,6 +207,8 @@ export interface AuditEntry {
   id: string;
   atISO: string;
   actorId: string;
+  /** API mode: actor display name from the backend. */
+  actorName?: L;
   action: L;
   target: L;
   kind: AuditKind;

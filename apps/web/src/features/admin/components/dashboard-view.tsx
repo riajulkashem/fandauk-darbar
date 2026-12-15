@@ -153,7 +153,7 @@ export async function DashboardView({
       <SectionCard title={title}>
         <ul className="divide-y divide-[var(--adm-line)]">
           {entries.map((a) => {
-            const actor = adminRepository.staffName(a.actorId);
+            const actor = a.actorName ?? adminRepository.staffName(a.actorId);
             return (
               <li key={a.id} className="py-2.5">
                 <p className="text-[13px] font-semibold">{pickLocalized(a.action, locale)}</p>
@@ -212,11 +212,11 @@ export async function DashboardView({
 
   /* ---------------- Super admin: oversight command center ---------------- */
   if (role === 'super_admin') {
-    const donations = adminRepository.donations(role).filter((x) => x.status === 'pending');
-    const inbox = adminRepository.inbox(role).filter((i) => i.status === 'pending' || i.status === 'new');
-    const bookings = adminRepository.bookings(role).filter((b) => b.status === 'pending');
-    const users = adminRepository.users(role);
-    const settings = adminRepository.settings(role);
+    const donations = (await adminRepository.donations(role)).filter((x) => x.status === 'pending');
+    const inbox = (await adminRepository.inbox(role)).filter((i) => i.status === 'pending' || i.status === 'new');
+    const bookings = (await adminRepository.bookings(role)).filter((b) => b.status === 'pending');
+    const users = await adminRepository.users(role);
+    const settings = await adminRepository.settings(role);
     const prayer = await adminRepository.prayerSettings(role);
 
     const attention: QueueRow[] = [
@@ -325,7 +325,7 @@ export async function DashboardView({
 
   /* ---------------- Accountant: finance workbench ---------------- */
   if (role === 'accountant') {
-    const pending = adminRepository.donations(role).filter((x) => x.status === 'pending');
+    const pending = (await adminRepository.donations(role)).filter((x) => x.status === 'pending');
     const institutions = (await adminRepository.institutions(role)).filter((r) => r.finance);
     const monthLabel = d.latestMonth
       ? formatDate(locale, new Date(`${d.latestMonth}-15T00:00:00+06:00`))
@@ -420,7 +420,12 @@ export async function DashboardView({
                           <td className="font-bold tabular-nums">{taka(x.amount)}</td>
                           <td className="whitespace-nowrap">{dISO(x.dateISO)}</td>
                           <td>
-                            <ReviewActions kind="verified" primaryLabelKey="verifyPost" />
+                            <ReviewActions
+                              kind="verified"
+                              primaryLabelKey="verifyPost"
+                              endpoint={`/donations/donations/${x.id}/verify/`}
+                              rejectEndpoint={`/donations/donations/${x.id}/reject/`}
+                            />
                           </td>
                         </tr>
                       ))}
@@ -459,10 +464,10 @@ export async function DashboardView({
 
   /* ---------------- Content editor: publishing workbench ---------------- */
   if (role === 'content_editor') {
-    const inboxPending = adminRepository
-      .inbox(role)
-      .filter((i) => i.status === 'pending' || i.status === 'new');
-    const bookingsPending = adminRepository.bookings(role).filter((b) => b.status === 'pending');
+    const inboxPending = (await adminRepository.inbox(role)).filter(
+      (i) => i.status === 'pending' || i.status === 'new',
+    );
+    const bookingsPending = (await adminRepository.bookings(role)).filter((b) => b.status === 'pending');
     const allMahfils = await adminRepository.mahfils();
     const mahfils = allMahfils
       .filter((m) => m.status !== 'completed')
@@ -475,16 +480,16 @@ export async function DashboardView({
     const oldestBooking = [...bookingsPending].sort((a, b) =>
       a.dateISO.localeCompare(b.dateISO),
     )[0];
-    const pages = adminRepository.contentPages(role);
+    const pages = await adminRepository.contentPages(role);
     const notices = await adminRepository.notices(role);
     const albums = await adminRepository.albums(role);
     const consentMedia = albums.reduce(
       (s, a) => s + a.media.filter((m) => m.guardianConsent).length,
       0,
     );
-    const newMessages = adminRepository
-      .inbox(role)
-      .filter((i) => i.kind === 'contact' && i.status === 'new').length;
+    const newMessages = (await adminRepository.inbox(role)).filter(
+      (i) => i.kind === 'contact' && i.status === 'new',
+    ).length;
 
     const reviewRows: QueueRow[] = inboxPending.map((i) => ({
       key: i.id,
@@ -550,7 +555,12 @@ export async function DashboardView({
                           {b.expectedAttendees}
                         </p>
                       </div>
-                      <ReviewActions kind="confirmed" primaryLabelKey="confirm" />
+                      <ReviewActions
+                        kind="confirmed"
+                        primaryLabelKey="confirm"
+                        endpoint={`/mahfil/bookings/${b.id}/confirm/`}
+                        rejectEndpoint={`/mahfil/bookings/${b.id}/reject/`}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -604,8 +614,8 @@ export async function DashboardView({
   }
 
   /* ---------------- Donor/member: own records preview ---------------- */
-  const ownDonations = adminRepository.donations(role);
-  const ownPerson = adminRepository.persons(role)[0];
+  const ownDonations = await adminRepository.donations(role);
+  const ownPerson = (await adminRepository.persons(role))[0];
   const projects = await adminRepository.complexProjects();
   const kindTone: Record<string, ChipTone> = { lifetime: 'gold', donor: 'ok', complex: 'neutral' };
 

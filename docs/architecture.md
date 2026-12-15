@@ -67,6 +67,10 @@ reconciliation retries. Workers run from `apps/api` (`celery -A config`).
 
 ## Open decisions (record as ADRs when made)
 
-- Auth mechanism for donor/staff sessions (cookie/JWT) and custom user model.
-- Receipt numbering and PDF generation approach.
+- ~~Auth mechanism for donor/staff sessions and custom user model.~~
+  Decided in ADR 0002: DRF token auth + Django `User` + `Profile`
+  (role + person link), no custom user model yet.
+- Receipt numbering and PDF generation approach. (Numbering is
+  implemented server-side in `donations.services.next_receipt_number`;
+  PDF generation is still open.)
 - Hosting/deployment targets and backup tooling.

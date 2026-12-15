@@ -41,5 +41,42 @@ apps/
 
 Conventions: money is `Decimal` (BDT); account totals derive from ledger
 entries; every financial change is audit-logged; role checks are enforced
-here, never only in the frontend. Models arrive in backend phase 3 — the
-app stubs currently carry each module's planned models in their docstrings.
+here, never only in the frontend.
+
+## Implemented (phase 3, ADR 0002)
+
+Models + migrations for every app, DRF viewsets with the PRD role matrix
+(`apps/users/permissions.py`), token auth, and services:
+
+- `POST /api/v1/auth/token/` — email/password → token + profile;
+  `GET /api/v1/auth/me/`
+- Donor-scoped: `GET /api/v1/donor/me|donations|memberships/`
+- Donations: public create (stays `pending`), lookup by transaction
+  ref, dev-only mock completion; `verify_donation` issues the receipt
+  and posts the ledger entry exactly once. Real shurjoPay plugs into
+  the same service (merchant settings in env, off by default).
+- Accounts: `GET /accounts/funds/summary/` (computed totals),
+  finance-only ledger CRUD via `post_entry` (+ audit)
+- Admin aggregates: `GET /api/v1/admin/dashboard|inbox|users|audit|settings/`
+  (role-scoped), resource CRUD for content/mahfil/members/safar/
+  activities/institutions/messaging/islamic-tools with review actions
+  (confirm/reject/approve/mark-read)
+- Messaging dispatch is a mock provider locally (Celery task in
+  `apps/messaging/tasks.py`, inline fallback without a broker)
+
+## Demo seed (local only)
+
+```bash
+uv run python manage.py migrate
+uv run python manage.py seed_demo   # fictional data, idempotent
+uv run python manage.py runserver   # http://localhost:8000
+```
+
+Demo logins (dev only): `super@demo.fandauk.local/super12345`,
+`accountant@demo.fandauk.local/accountant12345`,
+`editor@demo.fandauk.local/editor12345`,
+`donor@demo.fandauk.local/donor12345`.
+
+Frontend: set `NEXT_PUBLIC_USE_API=1` in `apps/web/.env.local` (and
+rebuild/restart Next) to run the UI against this API; unset keeps the
+mock demo data. See `docs/adr/0002-backend-auth-and-api-wiring.md`.

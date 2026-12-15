@@ -1,3 +1,4 @@
+import { apiJson, asList, withApiFallback } from '@/lib/api';
 import { activitiesRepository } from '@/features/activities/repository';
 import type { Activity, SafarTrip } from '@/features/activities/types';
 import { contentRepository } from '@/features/content/repository';
@@ -128,7 +129,7 @@ export interface AdminDashboard {
   recentFinanceAudit: AuditEntry[];
 }
 
-export const adminRepository = {
+const mockAdminRepository = {
   personName(id: string | null | undefined) {
     if (!id) return null;
     return personById(id)?.name ?? null;
@@ -397,6 +398,530 @@ export const adminRepository = {
     if (!canViewModule(role, 'settings')) return null;
     return demoSettings;
   },
+};
+
+/* ------------------------------------------------------------------ */
+/* API mode (NEXT_PUBLIC_USE_API=1): remote adapters over the mock     */
+/* fallback above. Server endpoints are role-scoped; adapters map the  */
+/* DRF payloads onto the same frontend types.                          */
+/* ------------------------------------------------------------------ */
+
+interface ApiLedgerRow {
+  id: number;
+  fund_code: string;
+  kind: LedgerEntry['kind'];
+  category_bn: string;
+  category_en: string;
+  description_bn: string;
+  description_en: string;
+  amount: string;
+  source_type: LedgerEntry['sourceType'];
+  source_ref: string;
+  date: string;
+  recorded_by: number | null;
+  recorded_by_name?: { bn: string; en: string };
+}
+
+const mapLedger = (e: ApiLedgerRow): LedgerEntry => ({
+  id: String(e.id),
+  dateISO: e.date,
+  fund: e.fund_code as FundId,
+  kind: e.kind,
+  category: { bn: e.category_bn, en: e.category_en },
+  description: { bn: e.description_bn, en: e.description_en },
+  amount: Number(e.amount),
+  sourceType: e.source_type,
+  sourceRef: e.source_ref,
+  recordedById: e.recorded_by != null ? String(e.recorded_by) : '',
+  recordedByName: e.recorded_by_name,
+});
+
+interface ApiDonationRow {
+  id: number;
+  person_code: string | null;
+  donor_name_bn: string;
+  donor_name_en: string;
+  anonymous: boolean;
+  purpose: AdminDonation['purpose'];
+  amount: string;
+  channel_bn: string;
+  channel_en: string;
+  status: AdminDonation['status'];
+  transaction_ref: string;
+  receipt_no: string | null;
+  date: string;
+}
+
+const mapAdminDonation = (d: ApiDonationRow): AdminDonation => ({
+  id: String(d.id),
+  receiptNo: d.receipt_no ?? undefined,
+  personId: d.anonymous ? null : d.person_code,
+  donorName: d.anonymous
+    ? undefined
+    : { bn: d.donor_name_bn, en: d.donor_name_en },
+  anonymous: d.anonymous,
+  purpose: d.purpose,
+  amount: Number(d.amount),
+  channel: { bn: d.channel_bn, en: d.channel_en },
+  transactionRef: d.transaction_ref,
+  status: d.status,
+  postedToLedger: d.status === 'verified',
+  dateISO: d.date,
+});
+
+interface ApiDashboard {
+  pendingDonations: number;
+  pendingDonationAmount: number;
+  pendingInbox: number;
+  pendingBookings: number;
+  openSlots: number;
+  upcomingMahfils: number;
+  funds: Array<{ fund: FundId; income: number; expense: number; balance: number }>;
+  totalIncome: number;
+  totalExpense: number;
+  balance: number;
+  latestMonth: string | null;
+  monthIncome: number;
+  monthExpense: number;
+  monthlySeries: MonthlyFlow[];
+  prevMonth: MonthlyFlow | null;
+  incomeDeltaPct: number | null;
+  expenseDeltaPct: number | null;
+  balanceSeries: number[];
+  negativeFunds: AdminDashboard['funds'];
+  myTotalGiven: number;
+  myDonationCount: number;
+  recentLedger: Array<Parameters<typeof mapLedger>[0] & { dateISO?: string }>;
+  recentAudit: AuditEntry[];
+  recentFinanceAudit: AuditEntry[];
+}
+
+async function dashboardFromApi(): Promise<AdminDashboard> {
+  const d = await apiJson<ApiDashboard>('/api/v1/admin/dashboard/');
+  return {
+    ...d,
+    funds: d.funds.map((f) => ({ ...f, income: Number(f.income), expense: Number(f.expense), balance: Number(f.balance) })),
+    negativeFunds: d.funds.filter((f) => Number(f.balance) < 0).map((f) => ({
+      fund: f.fund, income: Number(f.income), expense: Number(f.expense), balance: Number(f.balance),
+    })),
+    monthlySeries: d.monthlySeries.map((m) => ({ ...m, income: Number(m.income), expense: Number(m.expense) })),
+    prevMonth: d.prevMonth ? { ...d.prevMonth, income: Number(d.prevMonth.income), expense: Number(d.prevMonth.expense) } : null,
+    recentLedger: (d.recentLedger as unknown as Array<Record<string, unknown>>).map((e) =>
+      mapLedger({
+        id: Number(e.id),
+        fund_code: String(e.fund_code ?? e.fund),
+        kind: e.kind as LedgerEntry['kind'],
+        category_bn: (e.category as { bn: string }).bn,
+        category_en: (e.category as { en: string }).en,
+        description_bn: ((e.description as { bn: string })?.bn ?? ''),
+        description_en: ((e.description as { en: string })?.en ?? ''),
+        amount: String(e.amount),
+        source_type: e.sourceType as LedgerEntry['sourceType'],
+        source_ref: String(e.sourceRef ?? ''),
+        date: String(e.dateISO ?? e.date ?? ''),
+        recorded_by: e.recordedById ? Number(e.recordedById) : null,
+      }),
+    ),
+  };
+}
+
+interface ApiPersonRow {
+  code: string;
+  name_bn: string;
+  name_en: string;
+  mobile: string;
+  village_bn: string;
+  village_en: string;
+  memberships: Array<{ kind: Person['kinds'][number]; project_code: string | null }>;
+  total_given: string;
+}
+
+const mapPerson = (p: ApiPersonRow): Person => ({
+  id: p.code,
+  name: { bn: p.name_bn, en: p.name_en },
+  mobile: p.mobile,
+  village: { bn: p.village_bn, en: p.village_en },
+  kinds: [...new Set((p.memberships ?? []).map((m) => m.kind))],
+  projectIds: (p.memberships ?? [])
+    .filter((m) => m.kind === 'complex' && m.project_code)
+    .map((m) => m.project_code as string),
+  totalGiven: Number(p.total_given),
+});
+
+interface ApiSettingsComposite {
+  prayer: PrayerSettings;
+  bankDetails: BankDetails;
+  publishTotals: boolean;
+  officeNote: { bn: string; en: string };
+}
+
+const settingsComposite = () =>
+  apiJson<ApiSettingsComposite>('/api/v1/admin/settings/');
+
+/**
+ * Exported repository: API-backed when NEXT_PUBLIC_USE_API=1 (with mock
+ * fallback per call), mock-backed otherwise. All data getters are
+ * async; pages await them. Role scoping is enforced server-side in
+ * API mode and by the mock getters' role checks in mock mode.
+ */
+export const adminRepository = {
+  personName: mockAdminRepository.personName,
+  staffName: mockAdminRepository.staffName,
+
+  dashboard: (role: AdminRole) =>
+    withApiFallback(dashboardFromApi, () => mockAdminRepository.dashboard(role)),
+
+  ledger: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewFinance(role)) return [];
+      const data = await apiJson<unknown>('/api/v1/accounts/ledger/?page_size=200');
+      return asList<ApiLedgerRow>(data).map(mapLedger);
+    }, async () => mockAdminRepository.ledger(role)),
+
+  funds: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewFinance(role)) return [];
+      const data = await apiJson<
+        Array<{ fund: FundId; income: string; expense: string; balance: string }>
+      >('/api/v1/accounts/funds/summary/');
+      return data.map((f) => ({
+        fund: f.fund,
+        income: Number(f.income),
+        expense: Number(f.expense),
+        balance: Number(f.balance),
+      }));
+    }, async () => mockAdminRepository.funds(role)),
+
+  donations: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (role === 'donor_member') {
+        const data = await apiJson<unknown>('/api/v1/donor/donations/?page_size=200');
+        return asList<ApiDonationRow>(data).map(mapAdminDonation);
+      }
+      if (!canViewFinance(role)) return [];
+      const data = await apiJson<unknown>('/api/v1/donations/donations/?page_size=200');
+      return asList<ApiDonationRow>(data).map(mapAdminDonation);
+    }, async () => mockAdminRepository.donations(role)),
+
+  persons: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'members')) return [];
+      const data = await apiJson<unknown>('/api/v1/persons/?page_size=200');
+      const people = asList<ApiPersonRow>(data).map(mapPerson);
+      return role === 'donor_member'
+        ? people.filter((p) => p.id === DEMO_CURRENT_PERSON_ID)
+        : people;
+    }, async () => mockAdminRepository.persons(role)),
+
+  committees: (role: AdminRole) =>
+    withApiFallback(async () => {
+      const data = await apiJson<unknown>('/api/v1/members/committees/?page_size=200');
+      return asList<{
+        code: string;
+        name_bn: string;
+        name_en: string;
+        term_bn: string;
+        term_en: string;
+        members: Array<{
+          person_code: string;
+          role_bn: string;
+          role_en: string;
+        }>;
+      }>(data).map((c) => ({
+        id: c.code,
+        name: { bn: c.name_bn, en: c.name_en },
+        termLabel: { bn: c.term_bn, en: c.term_en },
+        members: (c.members ?? []).map((m) => ({
+          personId: m.person_code,
+          role: { bn: m.role_bn, en: m.role_en },
+        })),
+      }));
+    }, async () => mockAdminRepository.committees(role)),
+
+  complexProjects: () => membersRepository.complexProjects(),
+
+  async safars(role: AdminRole) {
+    return withApiFallback(async () => {
+      if (!canViewModule(role, 'safar')) return [];
+      const trips = await activitiesRepository.safars();
+      const data = await apiJson<unknown>('/api/v1/safar/trips/?page_size=200');
+      const bySlug = new Map(
+        asList<{
+          slug: string;
+          participants: Array<{
+            person_code: string;
+            due?: string;
+            paid?: string;
+            payment_status: string | null;
+          }>;
+          expenses: Array<{ label_bn: string; label_en: string; amount: string; posted: boolean }>;
+          expected_count: number;
+          registered_count: number;
+          collected: string;
+        }>(data).map((t) => [t.slug, t]),
+      );
+      return trips.map((trip) => {
+        const row = bySlug.get(trip.slug);
+        if (!row) return { trip, admin: null, participants: [] };
+        const participants = (row.participants ?? []).map((p) => ({
+          personId: p.person_code,
+          due: Number(p.due ?? 0),
+          paid: Number(p.paid ?? 0),
+          status: (p.payment_status ?? 'unpaid') as SafarAdminTrip['participants'][number]['status'],
+        }));
+        const admin: SafarAdminTrip = {
+          slug: trip.slug,
+          expectedCount: row.expected_count,
+          registeredCount: row.registered_count,
+          collected: Number(row.collected),
+          participants,
+          expenses: (row.expenses ?? []).map((x) => ({
+            label: { bn: x.label_bn, en: x.label_en },
+            amount: Number(x.amount),
+            posted: x.posted,
+          })),
+        };
+        return { trip, admin, participants };
+      });
+    }, () => mockAdminRepository.safars(role));
+  },
+
+  activities: () => activitiesRepository.upcoming(),
+  mahfils: () => mahfilRepository.list(),
+
+  bookings: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'mahfil')) return [];
+      const [data, mahfils] = await Promise.all([
+        apiJson<unknown>('/api/v1/mahfil/bookings/?page_size=200'),
+        mahfilRepository.list(),
+      ]);
+      const byCode = new Map(mahfils.map((m) => [m.id, m]));
+      return asList<{
+        id: number;
+        mahfil_code: string | null;
+        name: string;
+        mobile: string;
+        village_bn: string;
+        village_en: string;
+        event_type_bn: string;
+        event_type_en: string;
+        expected_attendance: string;
+        preferred_date: string;
+        status: BookingAdminRow['status'];
+      }>(data).map((b) => {
+        const mahfil = b.mahfil_code ? byCode.get(b.mahfil_code) : undefined;
+        return {
+          id: String(b.id),
+          mahfilId: b.mahfil_code ?? '',
+          title: mahfil?.title ?? { bn: b.event_type_bn, en: b.event_type_en },
+          dateISO: mahfil?.dateISO ?? b.preferred_date,
+          requester: { bn: b.name, en: b.name },
+          mobile: b.mobile,
+          village: { bn: b.village_bn, en: b.village_en },
+          eventType: { bn: b.event_type_bn, en: b.event_type_en },
+          expectedAttendees: b.expected_attendance,
+          status: b.status,
+        };
+      });
+    }, async () => mockAdminRepository.bookings(role)),
+
+  institutions: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'institutions')) return [];
+      const list = await institutionRepository.list();
+      if (!canViewFinance(role)) {
+        return list.map((institution) => ({ institution, finance: undefined }));
+      }
+      return Promise.all(
+        list.map(async (institution) => {
+          try {
+            const f = await apiJson<{
+              income_month: string;
+              expense_month: string;
+              income_year: string;
+              expense_year: string;
+            }>(`/api/v1/institutions/institutions/${institution.slug}/finance/`);
+            const finance: InstitutionFinance = {
+              slug: institution.slug,
+              incomeMonth: Number(f.income_month),
+              expenseMonth: Number(f.expense_month),
+              incomeYear: Number(f.income_year),
+              expenseYear: Number(f.expense_year),
+            };
+            return { institution, finance };
+          } catch {
+            return { institution, finance: undefined };
+          }
+        }),
+      );
+    }, () => mockAdminRepository.institutions(role)),
+
+  notices: (role: AdminRole) => mockAdminRepository.notices(role),
+  albums: (role: AdminRole) => mockAdminRepository.albums(role),
+  contactInfo: (role: AdminRole) => mockAdminRepository.contactInfo(role),
+
+  contentPages: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'content')) return [];
+      const data = await apiJson<unknown>('/api/v1/content/pages/?page_size=200');
+      return asList<{
+        slug: string;
+        title_bn: string;
+        title_en: string;
+        status: string;
+        verify: boolean;
+      }>(data).map((p) => ({
+        id: p.slug,
+        title: { bn: p.title_bn, en: p.title_en },
+        slug: `/${p.slug}`,
+        status: (p.status === 'published' ? 'published' : 'draft') as ContentPageRow['status'],
+        verify: p.verify || undefined,
+      }));
+    }, async () => mockAdminRepository.contentPages(role)),
+
+  inbox: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'inbox')) return [];
+      const data = await apiJson<unknown>('/api/v1/admin/inbox/');
+      return asList<{
+        id: string;
+        kind: InboxItem['kind'];
+        title: { bn: string; en: string };
+        requester: string;
+        mobile?: string;
+        summary: { bn: string; en: string };
+        dateISO: string;
+        status: InboxItem['status'];
+        _kind: InboxItem['rawKind'];
+        ref_id: number;
+      }>(data).map((i) => ({
+        id: String(i.ref_id),
+        kind: i.kind,
+        title: i.title,
+        requester: { bn: i.requester, en: i.requester },
+        mobile: i.mobile,
+        summary: i.summary,
+        dateISO: i.dateISO,
+        status: i.status,
+        refId: String(i.ref_id),
+        rawKind: i._kind,
+      }));
+    }, async () => mockAdminRepository.inbox(role)),
+
+  contacts: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'messages')) return [];
+      const data = await apiJson<unknown>('/api/v1/messaging/contacts/?page_size=200');
+      return asList<{ person_code: string; channels: string[]; opted_in: boolean }>(data).map(
+        (c) => ({
+          personId: c.person_code,
+          channels: c.channels as ContactRow['channels'],
+          optedIn: c.opted_in,
+        }),
+      );
+    }, async () => mockAdminRepository.contacts(role)),
+
+  contactRows: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'messages')) return [];
+      const data = await apiJson<unknown>('/api/v1/messaging/contacts/?page_size=200');
+      return asList<{
+        person_code: string;
+        name_bn: string;
+        name_en: string;
+        mobile: string;
+        village_bn: string;
+        village_en: string;
+        channels: string[];
+        opted_in: boolean;
+      }>(data).map((c) => ({
+        personId: c.person_code,
+        channels: c.channels as ContactRow['channels'],
+        optedIn: c.opted_in,
+        person: {
+          id: c.person_code,
+          name: { bn: c.name_bn, en: c.name_en },
+          mobile: c.mobile,
+          village: { bn: c.village_bn, en: c.village_en },
+          kinds: [],
+          projectIds: [],
+        } as Person,
+      }));
+    }, async () => mockAdminRepository.contactRows(role)),
+
+  campaigns: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'messages')) return [];
+      const data = await apiJson<unknown>('/api/v1/messaging/campaigns/?page_size=200');
+      return asList<{
+        id: number;
+        title_bn: string;
+        title_en: string;
+        channel: Campaign['channel'];
+        status: Campaign['status'];
+        recipients: number;
+        delivered: number | null;
+        sent_at: string | null;
+      }>(data).map((c) => ({
+        id: String(c.id),
+        title: { bn: c.title_bn, en: c.title_en },
+        channel: c.channel,
+        status: c.status,
+        recipients: c.recipients,
+        delivered: c.delivered ?? undefined,
+        sentAtISO: c.sent_at ?? undefined,
+      }));
+    }, async () => mockAdminRepository.campaigns(role)),
+
+  users: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'users')) return [];
+      const data = await apiJson<unknown>('/api/v1/admin/users/');
+      return asList<{
+        id: string;
+        name: { bn: string; en: string };
+        email: string;
+        role: StaffUser['role'];
+        status: StaffUser['status'];
+        lastLoginISO: string;
+        person_code: string | null;
+      }>(data).map((u) => ({
+        id: u.id,
+        personId: u.person_code ?? undefined,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        status: u.status,
+        lastLoginISO: u.lastLoginISO,
+      }));
+    }, async () => mockAdminRepository.users(role)),
+
+  audit: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'audit')) return [];
+      const data = await apiJson<unknown>('/api/v1/admin/audit/');
+      return asList<AuditEntry>(data);
+    }, async () => mockAdminRepository.audit(role)),
+
+  prayerSettings: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'settings')) return null;
+      return (await settingsComposite()).prayer;
+    }, () => mockAdminRepository.prayerSettings(role)),
+
+  bankDetails: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'settings')) return null;
+      return (await settingsComposite()).bankDetails;
+    }, () => mockAdminRepository.bankDetails(role)),
+
+  settings: (role: AdminRole) =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'settings')) return null;
+      const c = await settingsComposite();
+      return { publishTotals: c.publishTotals, officeNote: c.officeNote };
+    }, async () => mockAdminRepository.settings(role)),
 };
 
 /** Convenience for pages: did this role get blocked from a module? */

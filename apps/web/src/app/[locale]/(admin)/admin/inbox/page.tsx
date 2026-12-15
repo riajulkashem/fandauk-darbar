@@ -30,7 +30,7 @@ export default async function AdminInboxPage({
     );
   }
 
-  const items = adminRepository.inbox(role);
+  const items = await adminRepository.inbox(role);
   const statusLabel = (s: string) =>
     s === 'pending'
       ? t('status.pendingVerification')
@@ -89,7 +89,28 @@ export default async function AdminInboxPage({
                     </td>
                     <td>
                       {i.status === 'pending' || i.status === 'new' ? (
-                        <ReviewActions kind="approved" primaryLabelKey="approve" />
+                        <ReviewActions
+                          kind="approved"
+                          primaryLabelKey="approve"
+                          endpoint={
+                            i.refId && i.rawKind === 'application'
+                              ? `/members/applications/${i.refId}/approve/`
+                              : i.refId && i.rawKind === 'registration'
+                                ? `/safar/registrations/${i.refId}/approve/`
+                                : i.refId
+                                  ? `/content/contact-messages/${i.refId}/mark-read/`
+                                  : undefined
+                          }
+                          rejectEndpoint={
+                            i.refId && i.rawKind === 'application'
+                              ? `/members/applications/${i.refId}/reject/`
+                              : i.refId && i.rawKind === 'registration'
+                                ? `/safar/registrations/${i.refId}/reject/`
+                                : i.refId
+                                  ? `/content/contact-messages/${i.refId}/mark-read/`
+                                  : undefined
+                          }
+                        />
                       ) : (
                         <span className="muted text-[12px]">—</span>
                       )}

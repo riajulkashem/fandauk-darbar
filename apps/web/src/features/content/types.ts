@@ -5,6 +5,8 @@ export type NoticeCategory = 'mahfil' | 'madrasa' | 'meeting' | 'general';
 export interface Notice {
   id: string;
   slug: string;
+  /** ISO date (API mode) — template adapters need it; mock notices omit it. */
+  dateISO?: string;
   category: NoticeCategory;
   title: Record<Locale, string>;
   body: Record<Locale, string>;

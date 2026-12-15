@@ -8,6 +8,9 @@ import { InstitutionModalContent } from '@/components/template/sections/institut
 import { RouteHeader } from '@/components/template/primitives';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { withLocale } from '@/lib/utils';
+import { API_ENABLED } from '@/lib/api';
+import { institutionToTpl } from '@/lib/template-adapters';
+import { institutionRepository } from '@/features/institutions/repository';
 
 export function generateStaticParams() {
   return routing.locales.flatMap((locale) =>
@@ -21,7 +24,14 @@ export default async function InstitutionDetailPage({
 }: PageProps<'/[locale]/institutions/[slug]'>) {
   const { slug } = await params;
   const locale = (await params).locale as Locale;
-  const inst = INSTITUTIONS.find((i) => i.slug === slug);
+  // API mode: repository record first (mapped to the template shape);
+  // mock mode keeps the exact template institutions.
+  const repoInst = API_ENABLED
+    ? await institutionRepository.bySlug(slug)
+    : null;
+  const inst = repoInst
+    ? institutionToTpl(repoInst)
+    : INSTITUTIONS.find((i) => i.slug === slug);
   if (!inst) notFound();
   const L = (v: { bn: string; en: string }) => loc(v, locale);
 

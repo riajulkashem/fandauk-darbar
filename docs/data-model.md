@@ -1,9 +1,12 @@
-# Data model (draft)
+# Data model
 
-Draft derived from [PRD.md](PRD.md) — **not yet implemented**. Money is
-`DecimalField` in BDT; every financial model carries created-by/updated-by
-audit fields. All income/expense ultimately becomes a ledger entry in
-`apps.accounts` (the single source of account totals).
+Derived from [PRD.md](PRD.md). **Implemented in backend phase 3**
+(2026-12-14, ADR 0002): models + initial migrations exist for every
+app below, seeded by `manage.py seed_demo`. Money is `DecimalField`
+in BDT; every financial change writes an `AuditLog`. All
+income/expense ultimately becomes a ledger entry in `apps.accounts`
+(the single source of account totals); expenses are ledger rows (no
+separate Expense model). Phase 2 Hifz models remain unimplemented.
 
 ## Core & identity
 

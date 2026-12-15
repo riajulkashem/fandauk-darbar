@@ -30,8 +30,8 @@ export default async function AdminMessagesPage({
     );
   }
 
-  const contacts = adminRepository.contactRows(role);
-  const campaigns = adminRepository.campaigns(role);
+  const contacts = await adminRepository.contactRows(role);
+  const campaigns = await adminRepository.campaigns(role);
 
   return (
     <section>

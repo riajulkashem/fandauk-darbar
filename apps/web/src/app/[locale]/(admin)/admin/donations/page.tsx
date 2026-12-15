@@ -37,7 +37,7 @@ export default async function AdminDonationsPage({
   }
 
   const purposes = await getTranslations({ locale, namespace: 'donations.purposes' });
-  const donations = adminRepository.donations(role);
+  const donations = await adminRepository.donations(role);
   const isDonorView = role === 'donor_member';
   const statusLabel = (s: string) =>
     s === 'verified'
@@ -113,7 +113,12 @@ export default async function AdminDonationsPage({
                     {!isDonorView ? (
                       <td>
                         {d.status === 'pending' ? (
-                          <ReviewActions kind="verified" primaryLabelKey="verifyPost" />
+                          <ReviewActions
+                            kind="verified"
+                            primaryLabelKey="verifyPost"
+                            endpoint={`/donations/donations/${d.id}/verify/`}
+                            rejectEndpoint={`/donations/donations/${d.id}/reject/`}
+                          />
                         ) : (
                           <span className="muted text-[12px]">—</span>
                         )}

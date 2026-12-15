@@ -32,7 +32,7 @@ export default async function AdminSettingsPage({
     adminRepository.prayerSettings(role),
     adminRepository.bankDetails(role),
   ]);
-  const settings = adminRepository.settings(role);
+  const settings = await adminRepository.settings(role);
   const taka = (n: number) => `৳ ${formatMoney(locale, n)}`;
 
   return (

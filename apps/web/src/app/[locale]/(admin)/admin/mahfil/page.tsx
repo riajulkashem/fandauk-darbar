@@ -39,7 +39,7 @@ export default async function AdminMahfilPage({
 
   const mahfilT = await getTranslations({ locale, namespace: 'mahfilPage' });
   const mahfils = await adminRepository.mahfils();
-  const bookings = adminRepository.bookings(role);
+  const bookings = await adminRepository.bookings(role);
   const dISO = (iso: string) => formatDate(locale, new Date(`${iso}T00:00:00+06:00`));
 
   return (
@@ -124,7 +124,12 @@ export default async function AdminMahfilPage({
                   </td>
                   <td>
                     {b.status === 'pending' ? (
-                      <ReviewActions kind="confirmed" primaryLabelKey="confirm" />
+                      <ReviewActions
+                        kind="confirmed"
+                        primaryLabelKey="confirm"
+                        endpoint={`/mahfil/bookings/${b.id}/confirm/`}
+                        rejectEndpoint={`/mahfil/bookings/${b.id}/reject/`}
+                      />
                     ) : (
                       <span className="muted text-[12px]">—</span>
                     )}

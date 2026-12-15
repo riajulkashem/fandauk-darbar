@@ -31,7 +31,7 @@ export default async function AdminContentPage({
 
   const noticeT = await getTranslations({ locale, namespace: 'noticesPage' });
   const galleryT = await getTranslations({ locale, namespace: 'galleryPage' });
-  const pages = adminRepository.contentPages(role);
+  const pages = await adminRepository.contentPages(role);
   const notices = await adminRepository.notices(role);
   const albums = await adminRepository.albums(role);
   const contact = await adminRepository.contactInfo(role);

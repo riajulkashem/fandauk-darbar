@@ -18,6 +18,7 @@ import {
   todayISO,
 } from '@/lib/template';
 import { withLocale } from '@/lib/utils';
+import { API_ENABLED, apiJson } from '@/lib/api';
 import { ShamsaSvg, QrSvg, hashStr, mulberry } from '../art';
 import { Corners, SecHead, TemplateModal, dispCls } from '../primitives';
 import { TplIcon } from '../tpl-icon';
@@ -67,8 +68,8 @@ function useCountdown(locale: Locale) {
   return parts;
 }
 
-function downloadPass(p: GuestPass, locale: Locale) {
-  const ev = EVENTS.find((e) => e.id === p.event) ?? EVENTS[0];
+function downloadPass(p: GuestPass, locale: Locale, eventList: TplEvent[] = EVENTS) {
+  const ev = eventList.find((e) => e.id === p.event) ?? eventList[0];
   const L = (v: { bn: string; en: string }) => loc(v, locale);
   const ready =
     document.fonts && document.fonts.ready
@@ -198,10 +199,14 @@ function downloadPass(p: GuestPass, locale: Locale) {
 export function MahfilSection({
   locale,
   standalone = false,
+  events,
 }: {
   locale: Locale;
   standalone?: boolean;
+  /** API mode: repository mahfils mapped to the template event shape. */
+  events?: TplEvent[];
 }) {
+  const eventList = events ?? EVENTS;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
   const [filter, setFilter] = useState<string>('all');
   const cd = useCountdown(locale);
@@ -219,7 +224,7 @@ export function MahfilSection({
       ] as Array<[string, { bn: string; en: string }]>,
     [],
   );
-  const list = EVENTS.filter(
+  const list = eventList.filter(
     (e) => filter === 'all' || e.cat === filter,
   );
 
@@ -246,6 +251,22 @@ export function MahfilSection({
       return;
     }
     setFormError(false);
+    if (API_ENABLED) {
+      // Dynamic mode: register the booking request with the backend
+      // (pass still renders locally; failures stay silent/offline-safe).
+      void apiJson('/api/v1/mahfil/bookings/', {
+        method: 'POST',
+        body: JSON.stringify({
+          name,
+          mobile: '',
+          district,
+          preferred_date: passEvent.date,
+          event_type_bn: String(fd.get('pgroup') ?? ''),
+          event_type_en: String(fd.get('pgroup') ?? ''),
+          slot_code: passEvent.id,
+        }),
+      }).catch(() => undefined);
+    }
     setPassData({
       id: uid('FDS'),
       event: passEvent.id,
@@ -258,7 +279,7 @@ export function MahfilSection({
   };
 
   const passEv = passData
-    ? (EVENTS.find((e) => e.id === passData.event) ?? EVENTS[0])
+    ? (eventList.find((e) => e.id === passData.event) ?? eventList[0])
     : null;
 
   return (
@@ -339,7 +360,7 @@ export function MahfilSection({
           <div className="relative mt-6 flex flex-wrap gap-2.5">
             <button
               className="btn-gold"
-              onClick={() => setPassEvent(EVENTS[0])}
+              onClick={() => setPassEvent(eventList[0])}
             >
               <TplIcon name="ticket" size={16} />{' '}
               {L({
@@ -367,8 +388,8 @@ export function MahfilSection({
           {cats.map(([k, label]) => {
             const count =
               k === 'all'
-                ? EVENTS.length
-                : EVENTS.filter((e) => e.cat === k).length;
+                ? eventList.length
+                : eventList.filter((e) => e.cat === k).length;
             return (
               <button
                 key={k}
@@ -655,7 +676,7 @@ export function MahfilSection({
             <div className="mt-5 flex flex-wrap gap-2.5">
               <button
                 className="btn-gold flex-1 !py-3"
-                onClick={() => downloadPass(passData, locale)}
+                onClick={() => downloadPass(passData, locale, eventList)}
               >
                 <TplIcon name="dl" size={16} />{' '}
                 {L({

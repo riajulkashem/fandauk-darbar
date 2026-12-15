@@ -13,6 +13,8 @@ import { loc } from '@/lib/template';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsToast } from '@/components/template/toast';
 import { cn, withLocale } from '@/lib/utils';
+import { API_BASE_URL, API_ENABLED, API_TOKEN_COOKIE, API_TOKEN_KEY } from '@/lib/api';
+import { ADMIN_ROLE_COOKIE } from '@/features/admin/access';
 import { SESSION_COOKIE, SESSION_KEY } from '../session';
 
 export function LoginForm() {
@@ -32,6 +34,51 @@ export function LoginForm() {
       // storage unavailable — stay on the form
     }
   }, [locale]);
+
+  /** API mode: real token login; staff roles land in /admin, donors in /account. */
+  async function apiLogin(loginEmail: string, password: string): Promise<boolean> {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/auth/token/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ email: loginEmail, password }),
+      });
+      if (!res.ok) throw new Error('login failed');
+      const data = (await res.json()) as {
+        token: string;
+        user: { role: string; person_id: number | null };
+      };
+      const role = data.user.role;
+      try {
+        localStorage.setItem(API_TOKEN_KEY, data.token);
+        localStorage.setItem(
+          SESSION_KEY,
+          JSON.stringify({
+            donorId: String(data.user.person_id ?? 'staff'),
+            email: loginEmail,
+            at: new Date().toISOString(),
+          }),
+        );
+        localStorage.setItem('fds-email', JSON.stringify(loginEmail));
+      } catch {
+        // cookies below still gate the areas
+      }
+      document.cookie = `${API_TOKEN_COOKIE}=${data.token}; path=/; max-age=2592000; samesite=lax`;
+      document.cookie = `${ADMIN_ROLE_COOKIE}=${role}; path=/; max-age=2592000; samesite=lax`;
+      document.cookie = `${SESSION_COOKIE}=1; path=/; max-age=2592000; samesite=lax`;
+      const dest = role === 'donor_member' ? '/account' : '/admin';
+      window.location.href = withLocale(locale, dest);
+      return true;
+    } catch {
+      fdsToast(
+        locale === 'bn'
+          ? 'লগইন ব্যর্থ — ইমেইল ও পাসওয়ার্ড যাচাই করুন'
+          : 'Login failed — check your email and password',
+        'err',
+      );
+      return false;
+    }
+  }
 
   function doLogin(loginEmail: string) {
     try {
@@ -85,6 +132,10 @@ export function LoginForm() {
       return;
     }
     setErrorFields([]);
+    if (API_ENABLED) {
+      void apiLogin(email.trim(), password);
+      return;
+    }
     doLogin(email.trim());
   };
 
@@ -140,7 +191,11 @@ export function LoginForm() {
       <button
         className="btn-line mt-2.5 w-full !py-3"
         type="button"
-        onClick={() => doLogin('abdullah.murid@example.com')}
+        onClick={() =>
+          API_ENABLED
+            ? void apiLogin('donor@demo.fandauk.local', 'donor12345')
+            : doLogin('abdullah.murid@example.com')
+        }
       >
         <TplIcon name="star" size={16} />{' '}
         {L({

@@ -93,10 +93,14 @@ export function NoticeModalContent({
 export function NoticesSection({
   locale,
   standalone = false,
+  notices,
 }: {
   locale: Locale;
   standalone?: boolean;
+  /** API mode: repository notices mapped to the template shape. */
+  notices?: Notice[];
 }) {
+  const noticeList = notices ?? NOTICES;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
   const [filter, setFilter] = useState<string>('all');
   const [openNotice, setOpenNotice] = useState<Notice | null>(null);
@@ -111,7 +115,7 @@ export function NoticesSection({
       ] as Array<[string, { bn: string; en: string }]>,
     [],
   );
-  const list = NOTICES.filter(
+  const list = noticeList.filter(
     (n) => filter === 'all' || n.cat === filter,
   );
 

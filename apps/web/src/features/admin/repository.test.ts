@@ -34,7 +34,7 @@ describe('admin demo repository', () => {
     expect(totalGivenBy('p-selim')).toBe(0); // his demo gift is still pending
   });
 
-  it('accountant sees finance but not users/settings; editor the reverse', () => {
+  it('accountant sees finance but not users/settings; editor the reverse', async () => {
     expect(canViewFinance('accountant')).toBe(true);
     expect(canViewModule('accountant', 'accounts')).toBe(true);
     expect(canViewModule('accountant', 'users')).toBe(false);
@@ -46,20 +46,20 @@ describe('admin demo repository', () => {
     expect(canViewModule('content_editor', 'mahfil')).toBe(true);
     expect(canViewModule('content_editor', 'accounts')).toBe(false);
 
-    expect(adminRepository.ledger('content_editor')).toEqual([]);
-    expect(adminRepository.ledger('accountant').length).toBe(demoLedger.length);
-    expect(adminRepository.users('accountant')).toEqual([]);
-    expect(adminRepository.users('super_admin').length).toBeGreaterThan(0);
+    expect(await adminRepository.ledger('content_editor')).toEqual([]);
+    expect((await adminRepository.ledger('accountant')).length).toBe(demoLedger.length);
+    expect(await adminRepository.users('accountant')).toEqual([]);
+    expect((await adminRepository.users('super_admin')).length).toBeGreaterThan(0);
   });
 
-  it('donor_member preview is scoped to their own records only', () => {
-    const donations = adminRepository.donations('donor_member');
+  it('donor_member preview is scoped to their own records only', async () => {
+    const donations = await adminRepository.donations('donor_member');
     expect(donations.length).toBeGreaterThan(0);
     expect(
       donations.every((d) => d.personId === 'demo-donor'),
     ).toBe(true);
-    expect(adminRepository.persons('donor_member')).toHaveLength(1);
-    expect(adminRepository.ledger('donor_member')).toEqual([]);
+    expect(await adminRepository.persons('donor_member')).toHaveLength(1);
+    expect(await adminRepository.ledger('donor_member')).toEqual([]);
   });
 
   it('monthly series and pending amounts are computed from source rows', async () => {

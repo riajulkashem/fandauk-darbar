@@ -34,8 +34,8 @@ export default async function AdminAccountsPage({
   }
 
   const purposes = await getTranslations({ locale, namespace: 'donations.purposes' });
-  const entries = adminRepository.ledger(role);
-  const funds = adminRepository.funds(role);
+  const entries = await adminRepository.ledger(role);
+  const funds = await adminRepository.funds(role);
   const fundLabel = (f: FundId) =>
     f === 'safar' ? t('sourceTypes.safar') : purposes(f);
   const taka = (n: number) => `৳ ${formatMoney(locale, n)}`;
@@ -99,7 +99,7 @@ export default async function AdminAccountsPage({
               </thead>
               <tbody>
                 {entries.map((e) => {
-                  const by = adminRepository.staffName(e.recordedById);
+                  const by = e.recordedByName ?? adminRepository.staffName(e.recordedById);
                   return (
                     <tr key={e.id} data-status={e.kind}>
                       <td className="whitespace-nowrap">

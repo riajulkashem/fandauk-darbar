@@ -29,7 +29,7 @@ export default async function AdminAuditPage({
     );
   }
 
-  const entries = adminRepository.audit(role);
+  const entries = await adminRepository.audit(role);
   const tone = {
     finance: 'ok',
     content: 'gold',
@@ -64,7 +64,7 @@ export default async function AdminAuditPage({
               </thead>
               <tbody>
                 {entries.map((a) => {
-                  const actor = adminRepository.staffName(a.actorId);
+                  const actor = a.actorName ?? adminRepository.staffName(a.actorId);
                   const at = new Date(a.atISO);
                   return (
                     <tr key={a.id} data-status={a.kind}>

@@ -1,3 +1,4 @@
+import { API_ENABLED, apiJson, withApiFallback } from '@/lib/api';
 import {
   createMockPayment,
   getBankDetails,
@@ -14,10 +15,12 @@ import type {
 } from './types';
 
 /**
- * Data seam (final plan §7): pages/components import this repository,
- * never mock.ts. Phase 3 swaps mock bodies for backend calls —
- * createPayment returns a redirect URL, verifyPayment is the only
- * source of truth for paid status (the URL is never trusted).
+ * Data seam. API mode (NEXT_PUBLIC_USE_API=1): createPayment POSTs to
+ * Django (donation stays pending server-side), verifyPayment reads the
+ * server record by transaction ref — status never comes from the URL.
+ * The dev mock gateway completes via the server's mock provider, which
+ * re-verifies, issues the receipt and posts the ledger entry.
+ * Mock mode (default) keeps the localStorage flow exactly as before.
  */
 export interface DonationRepository {
   purposes(): Promise<DonationPurposeId[]>;
@@ -30,10 +33,103 @@ export interface DonationRepository {
   ): Promise<void>;
 }
 
+interface ApiDonation {
+  id: number;
+  donor_name_en: string;
+  anonymous: boolean;
+  mobile: string;
+  email: string;
+  purpose: DonationPurposeId;
+  amount: string;
+  channel_code: string;
+  status: string;
+  transaction_ref: string;
+  receipt_no: string | null;
+  created_at: string;
+}
+
+function mapOrder(d: ApiDonation): PaymentOrder {
+  return {
+    id: d.transaction_ref,
+    purpose: d.purpose,
+    amount: Number(d.amount),
+    method: d.channel_code || undefined,
+    anonymous: d.anonymous,
+    donorName: d.anonymous ? undefined : d.donor_name_en || undefined,
+    mobile: d.anonymous ? undefined : d.mobile || undefined,
+    email: d.email || undefined,
+    status:
+      d.status === 'verified'
+        ? 'success'
+        : d.status === 'failed' || d.status === 'cancelled'
+          ? d.status
+          : 'pending',
+    receiptNo: d.receipt_no ?? undefined,
+    createdAtISO: d.created_at,
+  };
+}
+
+async function createViaApi(input: CreatePaymentInput): Promise<{ orderId: string }> {
+  const data = await apiJson<ApiDonation>('/api/v1/donations/donations/', {
+    method: 'POST',
+    body: JSON.stringify({
+      purpose: input.purpose,
+      amount: input.amount,
+      method: input.method ?? '',
+      anonymous: input.anonymous,
+      name: input.anonymous ? '' : input.name ?? '',
+      mobile: input.anonymous ? '' : input.mobile ?? '',
+      email: input.email ?? '',
+    }),
+  });
+  return { orderId: data.transaction_ref };
+}
+
+async function verifyViaApi(orderId: string): Promise<PaymentOrder | null> {
+  const data = await apiJson<ApiDonation>(
+    `/api/v1/donations/donations/by-ref/?ref=${encodeURIComponent(orderId)}`,
+  );
+  return mapOrder(data);
+}
+
 export const donationRepository: DonationRepository = {
-  purposes: getDonationPurposes,
-  bankDetails: getBankDetails,
-  createPayment: createMockPayment,
-  verifyPayment: verifyMockPayment,
-  setOutcome: setMockPaymentOutcome,
+  purposes: () =>
+    withApiFallback(async () => {
+      const data = await apiJson<{ purposes: DonationPurposeId[] }>(
+        '/api/v1/donations/purposes/',
+      );
+      return data.purposes?.length ? data.purposes : getDonationPurposes();
+    }, getDonationPurposes),
+  bankDetails: () =>
+    withApiFallback(
+      () => apiJson<BankDetails>('/api/v1/donations/bank-details/'),
+      getBankDetails,
+    ),
+  createPayment: (input) =>
+    withApiFallback(() => createViaApi(input), () => createMockPayment(input)),
+  verifyPayment: (orderId) =>
+    withApiFallback(
+      async () => {
+        try {
+          return await verifyViaApi(orderId);
+        } catch {
+          return verifyMockPayment(orderId);
+        }
+      },
+      () => verifyMockPayment(orderId),
+    ),
+  async setOutcome(orderId, outcome) {
+    if (API_ENABLED) {
+      try {
+        await apiJson('/api/v1/donations/donations/mock-complete/', {
+          method: 'POST',
+          body: JSON.stringify({ ref: orderId, outcome }),
+        });
+        return;
+      } catch {
+        // fall through to the local mock outcome (mock-created orders)
+      }
+    }
+    await setMockPaymentOutcome(orderId, outcome);
+  },
 };

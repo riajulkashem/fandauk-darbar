@@ -3,8 +3,11 @@
 Bangla-first public website, private admin/accounts system, and Islamic tools
 for Fandauk Darbar Sharif. Product requirements: **[docs/PRD.md](docs/PRD.md)**.
 
-> **Status:** Project structure scaffold. No feature code yet — see the
-> delivery plan in the PRD (public website → admin panel → backend → phase 2).
+> **Status:** Public website + admin panel delivered (frontend, mock
+> data). Backend phase 3 implemented: Django models/migrations for all
+> PRD modules, token auth with server-side roles, donation
+> verify→receipt→ledger flow, demo seed. The web UI is dual-mode —
+> set `NEXT_PUBLIC_USE_API=1` to run it against the API (ADR 0002).
 
 ## Stack
 

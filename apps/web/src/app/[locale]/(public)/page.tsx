@@ -10,6 +10,15 @@ import { NoticesSection } from '@/components/template/sections/notices';
 import { ToolsSection } from '@/components/template/sections/tools';
 import { MembershipSection } from '@/components/template/sections/membership';
 import { ContactSection } from '@/components/template/sections/contact';
+import { API_ENABLED } from '@/lib/api';
+import {
+  institutionsToTpl,
+  mahfilsToEvents,
+  noticesToTpl,
+} from '@/lib/template-adapters';
+import { contentRepository } from '@/features/content/repository';
+import { institutionRepository } from '@/features/institutions/repository';
+import { mahfilRepository } from '@/features/mahfil/repository';
 import { prayerRepository } from '@/features/islamic-tools/repository';
 import { todayDhakaISO } from '@/features/islamic-tools/prayer';
 import type { Locale } from '@/i18n/routing';
@@ -25,18 +34,26 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
     prayerRepository.districts(),
     prayerRepository.settings(),
   ]);
+  // API mode: sections render repository data; mock mode keeps template data.
+  const [events, tplNotices, tplInstitutions] = API_ENABLED
+    ? await Promise.all([
+        mahfilRepository.list().then(mahfilsToEvents),
+        contentRepository.notices.list().then(noticesToTpl),
+        institutionRepository.list().then(institutionsToTpl),
+      ])
+    : [undefined, undefined, undefined];
 
   return (
     <>
       <HeroSection locale={locale} todayISO={todayDhakaISO()} />
       <AboutSection locale={locale} />
       <HistorySection locale={locale} />
-      <MahfilSection locale={locale} />
+      <MahfilSection locale={locale} events={events} />
       <DonateSection locale={locale} />
-      <InstitutionsSection locale={locale} />
+      <InstitutionsSection locale={locale} institutions={tplInstitutions} />
       <ActivitiesSection locale={locale} />
       <GallerySection locale={locale} />
-      <NoticesSection locale={locale} />
+      <NoticesSection locale={locale} notices={tplNotices} />
       <ToolsSection
         locale={locale}
         districts={districts}

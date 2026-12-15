@@ -47,7 +47,7 @@ export default async function AdminUsersPage({
     );
   }
 
-  const users = adminRepository.users(role);
+  const users = await adminRepository.users(role);
 
   return (
     <section>

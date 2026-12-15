@@ -8,6 +8,8 @@ import { NoticeModalContent } from '@/components/template/sections/notices';
 import { RouteHeader } from '@/components/template/primitives';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { pickLocalized, withLocale } from '@/lib/utils';
+import { API_ENABLED } from '@/lib/api';
+import { noticeToTpl } from '@/lib/template-adapters';
 
 export async function generateStaticParams() {
   const notices = await contentRepository.notices.list();
@@ -27,7 +29,13 @@ export default async function NoticeDetailPage({
   const { slug } = await params;
   const locale = (await params).locale as Locale;
   const L = (v: { bn: string; en: string }) => loc(v, locale);
-  const tplNotice = NOTICES.find((n) => n.slug === slug);
+  // API mode: repository notice (mapped to template shape) wins.
+  const repoNotice = API_ENABLED
+    ? await contentRepository.notices.bySlug(slug)
+    : null;
+  const tplNotice = repoNotice
+    ? noticeToTpl(repoNotice)
+    : NOTICES.find((n) => n.slug === slug);
 
   return (
     <>

@@ -1,3 +1,4 @@
+import { apiJson, asList, withApiFallback } from '@/lib/api';
 import { formatDate, formatHijriDate } from '@/lib/format';
 import {
   getDistricts,
@@ -37,19 +38,44 @@ export interface PrayerRepository {
 
 const DEFAULT_DISTRICT = 'brahmanbaria';
 
+const districts = (): Promise<DistrictOption[]> =>
+  withApiFallback(async () => {
+    const data = await apiJson<unknown>('/api/v1/islamic-tools/districts/');
+    return asList<DistrictOption>(data);
+  }, getDistricts);
+
+const settings = (): Promise<PrayerSettings> =>
+  withApiFallback(
+    () => apiJson<PrayerSettings>('/api/v1/islamic-tools/settings/'),
+    getPrayerSettings,
+  );
+
+const dhikrs = (): Promise<TasbihDhikr[]> =>
+  withApiFallback(async () => {
+    const data = await apiJson<unknown>('/api/v1/islamic-tools/dhikrs/');
+    return asList<TasbihDhikr>(data);
+  }, getTasbihDhikrs);
+
+const duas = (): Promise<DuaCategory[]> =>
+  withApiFallback(async () => {
+    const data = await apiJson<unknown>('/api/v1/islamic-tools/duas/');
+    return asList<DuaCategory>(data);
+  }, getDuaCategories);
+
 export const prayerRepository: PrayerRepository = {
   async today(districtId = DEFAULT_DISTRICT): Promise<PrayerDay> {
-    const [districts, settings] = await Promise.all([
-      getDistricts(),
-      getPrayerSettings(),
+    const [districtList, settingsData] = await Promise.all([
+      districts(),
+      settings(),
     ]);
+    const prayerSettings = settingsData;
     const district =
-      districts.find((d) => d.id === districtId) ?? districts[0];
+      districtList.find((d) => d.id === districtId) ?? districtList[0];
     const todayISO = todayDhakaISO();
     const date = parseISODate(todayISO);
     const timed = calculateTimes(district, date);
     const hijriDate = new Date(
-      date.getTime() + settings.hijriOffsetDays * 86_400_000,
+      date.getTime() + prayerSettings.hijriOffsetDays * 86_400_000,
     );
     return {
       district: district.name,
@@ -63,11 +89,11 @@ export const prayerRepository: PrayerRepository = {
       },
       times: toPrayerTimes(timed),
       nextPrayer: pickNextPrayer(timed, new Date()),
-      isRamadan: isRamadan(date, settings.hijriOffsetDays),
+      isRamadan: isRamadan(date, prayerSettings.hijriOffsetDays),
     };
   },
-  districts: getDistricts,
-  settings: getPrayerSettings,
-  dhikrs: getTasbihDhikrs,
-  duas: getDuaCategories,
+  districts,
+  settings,
+  dhikrs,
+  duas,
 };
