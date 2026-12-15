@@ -4,6 +4,8 @@ export type MembershipType = 'lifetime' | 'complex';
 
 export interface ComplexProject {
   id: string;
+  /** API mode: backend primary key. */
+  pk?: number;
   name: Record<Locale, string>;
   /** Project list is a placeholder until the Darbar confirms projects. */
   verify: boolean;

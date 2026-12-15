@@ -7,6 +7,7 @@ import {
   TableWrap,
 } from '@/features/admin/components/admin-ui';
 import { VerifyTag } from '@/components/ui/verify-tag';
+import { ParticipantCreateForm } from '@/features/admin/components/admin-forms';
 import { adminRepository, moduleBlocked } from '@/features/admin/repository';
 import { getCurrentAdminRole } from '@/features/admin/session';
 import type { Locale } from '@/i18n/routing';
@@ -42,6 +43,20 @@ export default async function AdminSafarPage({
   return (
     <section>
       <AdminPageHeader title={t('safar.title')} summary={t('safar.summary')} />
+      {!hidePayments && role === 'super_admin' || role === 'accountant' ? (
+        <SectionCard title={t('safar.participantsTitle')}>
+          <ParticipantCreateForm
+            trips={trips.map(({ trip }) => ({
+              slug: trip.slug,
+              label: pickLocalized(trip.destination, locale),
+            }))}
+            persons={(await adminRepository.persons(role)).map((p) => ({
+              code: p.id,
+              label: pickLocalized(p.name, locale),
+            }))}
+          />
+        </SectionCard>
+      ) : null}
       {hidePayments ? (
         <p className="muted mb-6 text-sm">{t('safar.paymentsHiddenNote')}</p>
       ) : null}

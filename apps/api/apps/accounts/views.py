@@ -1,6 +1,7 @@
 """Accounts API: funds with computed summaries + the ledger (finance only)."""
 
 import csv
+from decimal import Decimal
 
 from django.db.models import Q, Sum
 from django.http import HttpResponse
@@ -48,6 +49,57 @@ class FundViewSet(viewsets.ReadOnlyModelViewSet):
                 }
             )
         return Response(out)
+
+    @action(detail=False, methods=["get"], url_path="monthly-report")
+    def monthly_report(self, request):
+        """Monthly summary PDF (finance only). ?month=YYYY-MM (default latest)."""
+        from django.http import HttpResponse
+
+        from apps.donations.pdf import build_pdf
+
+        month = request.query_params.get("month", "")
+        qs = LedgerEntry.objects.select_related("fund").all()
+        if month:
+            try:
+                year, mon = (int(x) for x in month.split("-"))
+            except (ValueError, TypeError):
+                return Response(
+                    {"detail": "month must be YYYY-MM."}, status=400
+                )
+            qs = qs.filter(date__year=year, date__month=mon)
+            label = month
+        else:
+            latest = qs.order_by("-date").values_list("date", flat=True).first()
+            label = latest.strftime("%Y-%m") if latest else "all"
+            if latest:
+                qs = qs.filter(date__year=latest.year, date__month=latest.month)
+
+        lines: list[tuple[str, int, bool]] = [
+            ("FANDAUK DARBAR SHARIF", 18, True),
+            (f"Monthly Accounts Report - {label}", 14, False),
+            ("", 12, False),
+        ]
+        income_total = Decimal(0)
+        expense_total = Decimal(0)
+        for fund in Fund.objects.order_by("sort_order", "code"):
+            inc = qs.filter(fund=fund, kind="income").aggregate(s=Sum("amount"))["s"] or 0
+            exp = qs.filter(fund=fund, kind="expense").aggregate(s=Sum("amount"))["s"] or 0
+            income_total += inc
+            expense_total += exp
+            lines.append(
+                (f"{fund.code}: income {inc}  expense {exp}  balance {inc - exp}", 12, False)
+            )
+        lines += [
+            ("", 12, False),
+            (f"Total income: {income_total}", 13, True),
+            (f"Total expense: {expense_total}", 13, True),
+            (f"Net balance: {income_total - expense_total}", 13, True),
+            ("Totals computed from ledger entries (system-generated).", 11, False),
+        ]
+        pdf = build_pdf(lines, title=f"Monthly Report {label}")
+        response = HttpResponse(pdf, content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="monthly-report-{label}.pdf"'
+        return response
 
 
 class LedgerEntryViewSet(viewsets.ModelViewSet):

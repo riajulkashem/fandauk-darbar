@@ -47,10 +47,14 @@ const CHAIN: Array<{ bn: string; en: string }> = [
 export function AboutSection({
   locale,
   standalone = false,
+  pirs,
 }: {
   locale: Locale;
   standalone?: boolean;
+  /** API mode: leadership from the content repository. */
+  pirs?: typeof PIRS;
 }) {
+  const pirList = pirs ?? PIRS;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
   const [shajrahOpen, setShajrahOpen] = useState(false);
 
@@ -129,7 +133,7 @@ export function AboutSection({
           </div>
 
           <div className="space-y-4">
-            {PIRS.map((p, i) => (
+            {pirList.map((p, i) => (
               <article
                 key={i}
                 className="glass card-hover relative rounded-2xl p-5 sm:p-6"

@@ -14,7 +14,9 @@ import { API_ENABLED } from '@/lib/api';
 import {
   activitiesToTpl,
   albumsToGallery,
+  historyToTimeline,
   institutionsToTpl,
+  leadershipToPirs,
   mahfilsToEvents,
   noticesToTpl,
 } from '@/lib/template-adapters';
@@ -39,25 +41,34 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
     prayerRepository.settings(),
   ]);
   // API mode: sections render repository data; mock mode keeps template data.
-  const [events, tplNotices, tplInstitutions, tplActivities, tplGallery] =
-    API_ENABLED
-      ? await Promise.all([
-          mahfilRepository.list().then(mahfilsToEvents),
-          contentRepository.notices.list().then(noticesToTpl),
-          institutionRepository.list().then(institutionsToTpl),
-          Promise.all([
-            activitiesRepository.upcoming(),
-            activitiesRepository.safars(),
-          ]).then(([acts, safars]) => activitiesToTpl(acts, safars)),
-          galleryRepository.albums().then(albumsToGallery),
-        ])
-      : [undefined, undefined, undefined, undefined, undefined];
+  const [
+    events,
+    tplNotices,
+    tplInstitutions,
+    tplActivities,
+    tplGallery,
+    tplPirs,
+    tplTimeline,
+  ] = API_ENABLED
+    ? await Promise.all([
+        mahfilRepository.list().then(mahfilsToEvents),
+        contentRepository.notices.list().then(noticesToTpl),
+        institutionRepository.list().then(institutionsToTpl),
+        Promise.all([
+          activitiesRepository.upcoming(),
+          activitiesRepository.safars(),
+        ]).then(([acts, safars]) => activitiesToTpl(acts, safars)),
+        galleryRepository.albums().then(albumsToGallery),
+        contentRepository.about().then(leadershipToPirs),
+        contentRepository.history().then(historyToTimeline),
+      ])
+    : [undefined, undefined, undefined, undefined, undefined, undefined, undefined];
 
   return (
     <>
       <HeroSection locale={locale} todayISO={todayDhakaISO()} />
-      <AboutSection locale={locale} />
-      <HistorySection locale={locale} />
+      <AboutSection locale={locale} pirs={tplPirs} />
+      <HistorySection locale={locale} entries={tplTimeline} />
       <MahfilSection locale={locale} events={events} />
       <DonateSection locale={locale} />
       <InstitutionsSection locale={locale} institutions={tplInstitutions} />

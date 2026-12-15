@@ -1,5 +1,6 @@
 """Auth (token login), donor-scoped endpoints, and the persons directory."""
 
+from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from rest_framework import status, viewsets
@@ -38,7 +39,32 @@ class TokenLoginView(APIView):
             )
         token, _ = Token.objects.get_or_create(user=user)
         profile = ProfileSerializer(user.profile).data if hasattr(user, "profile") else {}
-        return Response({"token": token.key, "user": profile})
+        response = Response({"token": token.key, "user": profile})
+        # httpOnly mirror cookie for SSR (server components read it via
+        # cookies(); JS cannot read it). Domain is the host, so it is
+        # shared across localhost ports and parent domains in prod.
+        response.set_cookie(
+            "darbar-api-token",
+            token.key,
+            httponly=True,
+            samesite="Lax",
+            secure=not settings.DEBUG,
+            max_age=60 * 60 * 24 * 30,
+            path="/",
+        )
+        return response
+
+
+class LogoutView(APIView):
+    """POST: delete the caller's token and clear the httpOnly cookie."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        Token.objects.filter(user=request.user).delete()
+        response = Response({"detail": "Logged out."})
+        response.delete_cookie("darbar-api-token", path="/")
+        return response
 
 
 class MeView(APIView):

@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import {
   ExportLedgerButton,
   LedgerEntryForm,
+  MonthlyReportButton,
 } from '@/features/admin/components/admin-forms';
 import { TableFilter } from '@/features/admin/components/table-filter';
 import {
@@ -54,6 +55,7 @@ export default async function AdminAccountsPage({
         actions={
           <>
             <ExportLedgerButton label={t('actions.exportDemo')} />
+            <MonthlyReportButton label={t('dashboard.monthlyFlow')} />
             <LedgerEntryForm
               funds={funds.map((f) => ({ code: f.fund, label: fundLabel(f.fund) }))}
             />

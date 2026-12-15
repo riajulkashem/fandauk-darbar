@@ -5,6 +5,7 @@
  * render the exact template constants, unchanged.
  */
 import type { Activity, SafarTrip } from '@/features/activities/types';
+import type { AboutContent, HistoryEntry } from '@/features/content/types';
 import type { Album } from '@/features/gallery/types';
 import type { Institution } from '@/features/institutions/types';
 import type { Mahfil } from '@/features/mahfil/types';
@@ -15,8 +16,12 @@ import type {
   GALLERY,
   INSTITUTIONS,
   NOTICES,
+  PIRS,
+  TIMELINE,
 } from './template-data';
 
+export type TplPir = (typeof PIRS)[number];
+export type TplTimeline = (typeof TIMELINE)[number];
 export type TplEvent = (typeof EVENTS)[number];
 export type TplNotice = (typeof NOTICES)[number];
 export type TplInstitution = (typeof INSTITUTIONS)[number];
@@ -126,6 +131,26 @@ export function albumsToGallery(albums: Album[]): TplGalleryItem[] {
       cap: { bn: '', en: '' },
     })),
   );
+}
+
+/** Leadership entries -> lineage cards (bio/quote have no DB fields yet). */
+export function leadershipToPirs(about: AboutContent): TplPir[] {
+  return about.leadership.map((l) => ({
+    gen: l.role,
+    name: l.name,
+    era: { bn: '', en: '' },
+    bio: { bn: '', en: '' },
+    quote: { bn: '', en: '' },
+  }));
+}
+
+export function historyToTimeline(entries: HistoryEntry[]): TplTimeline[] {
+  return entries.map((e) => ({
+    y: e.dateLabel.bn,
+    ye: e.dateLabel.en,
+    t: e.title,
+    d: e.body,
+  }));
 }
 
 export function activitiesToTpl(

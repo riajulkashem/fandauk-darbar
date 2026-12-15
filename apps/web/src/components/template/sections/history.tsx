@@ -7,10 +7,14 @@ import { Corners, SecHead } from '../primitives';
 export function HistorySection({
   locale,
   standalone = false,
+  entries,
 }: {
   locale: Locale;
   standalone?: boolean;
+  /** API mode: history entries from the content repository. */
+  entries?: typeof TIMELINE;
 }) {
+  const timeline = entries ?? TIMELINE;
   const L = (v: { bn: string; en: string }) => loc(v, locale);
   return (
     <section
@@ -45,7 +49,7 @@ export function HistorySection({
                 'linear-gradient(180deg,transparent,var(--accent-gold) 8%,var(--accent-gold) 92%,transparent)',
             }}
           />
-          {TIMELINE.map((t, i) => (
+          {timeline.map((t, i) => (
             <div
               key={t.ye}
               className={`relative mb-8 flex items-start gap-6${i % 2 ? ' sm:flex-row-reverse' : ''}`}

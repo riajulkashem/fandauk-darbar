@@ -63,7 +63,9 @@ export function LoginForm() {
       } catch {
         // cookies below still gate the areas
       }
-      document.cookie = `${API_TOKEN_COOKIE}=${data.token}; path=/; max-age=2592000; samesite=lax`;
+      // The API also sets an httpOnly darbar-api-token cookie (SSR);
+      // JS only mirrors the non-sensitive role/session cookies.
+      void API_TOKEN_COOKIE;
       document.cookie = `${ADMIN_ROLE_COOKIE}=${role}; path=/; max-age=2592000; samesite=lax`;
       document.cookie = `${SESSION_COOKIE}=1; path=/; max-age=2592000; samesite=lax`;
       const dest = role === 'donor_member' ? '/account' : '/admin';

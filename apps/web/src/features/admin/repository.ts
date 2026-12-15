@@ -526,6 +526,7 @@ async function dashboardFromApi(): Promise<AdminDashboard> {
 }
 
 interface ApiPersonRow {
+  id: number;
   code: string;
   name_bn: string;
   name_en: string;
@@ -546,6 +547,7 @@ const mapPerson = (p: ApiPersonRow): Person => ({
     .filter((m) => m.kind === 'complex' && m.project_code)
     .map((m) => m.project_code as string),
   totalGiven: Number(p.total_given),
+  pk: p.id,
 });
 
 interface ApiSettingsComposite {

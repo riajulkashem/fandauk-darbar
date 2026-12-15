@@ -14,6 +14,10 @@ import type { Locale } from '@/i18n/routing';
 import { formatMoney } from '@/lib/format';
 import { pickLocalized } from '@/lib/utils';
 import type { Person } from '@/features/admin/types';
+import {
+  MembershipCreateForm,
+  PersonCreateForm,
+} from '@/features/admin/components/admin-forms';
 
 const KIND_TONE: Record<Person['kinds'][number], ChipTone> = {
   lifetime: 'gold',
@@ -50,6 +54,26 @@ export default async function AdminMembersPage({
         title={t('members.title')}
         summary={role === 'donor_member' ? t('dashboard.donorNote') : t('members.summary')}
       />
+
+      {showTotals ? (
+        <SectionCard title={t('members.title')}>
+          <div className="space-y-5">
+            <PersonCreateForm />
+            <MembershipCreateForm
+              persons={persons.map((p) => ({
+                pk: p.pk,
+                code: p.id,
+                label: pickLocalized(p.name, locale),
+              }))}
+              projects={projects.map((p) => ({
+                pk: p.pk,
+                code: p.id,
+                label: pickLocalized(p.name, locale),
+              }))}
+            />
+          </div>
+        </SectionCard>
+      ) : null}
 
       <SectionCard title={t('members.title')}>
         <TableFilter>

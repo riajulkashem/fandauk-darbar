@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { LogOut } from 'lucide-react';
 import { ADMIN_ROLES, ADMIN_ROLE_COOKIE } from '../access';
+import { API_ENABLED, API_TOKEN_KEY, apiFetch } from '@/lib/api';
 import type { AdminRole } from '../types';
 
 export function RoleSwitcher({ current }: { current: AdminRole }) {
@@ -54,7 +55,23 @@ export function DemoLogoutButton({ label }: { label: string }) {
       className="grid h-9 w-9 flex-none place-items-center rounded-lg border border-white/20 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
       aria-label={label}
       title={label}
-      onClick={() => {
+      onClick={async () => {
+        if (API_ENABLED) {
+          try {
+            await apiFetch('/api/v1/auth/logout/', {
+              method: 'POST',
+              body: '{}',
+              headers: { 'Content-Type': 'application/json' },
+            });
+          } catch {
+            // server cookie/token cleanup is best-effort here
+          }
+          try {
+            localStorage.removeItem(API_TOKEN_KEY);
+          } catch {
+            // storage unavailable — navigation still proceeds
+          }
+        }
         document.cookie = `${ADMIN_ROLE_COOKIE}=; path=/; max-age=0`;
         router.refresh();
       }}

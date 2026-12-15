@@ -634,3 +634,217 @@ export function ExportLedgerButton({ label }: { label: string }) {
   );
 }
 
+/* ---------------- Person / membership / participant (finance) ---------------- */
+
+export function PersonCreateForm() {
+  const t = useTranslations('admin');
+  const { submit, busy } = useAdminFormAction();
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-3"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const get = values(new FormData(e.currentTarget));
+        const code =
+          get('code') ||
+          `p-${Date.now().toString(36)}`;
+        await submit('/api/v1/persons/', {
+          code,
+          name_bn: get('name_bn'),
+          name_en: get('name_en') || get('name_bn'),
+          mobile: get('mobile'),
+          village_bn: get('village_bn'),
+          village_en: get('village_en') || get('village_bn'),
+        });
+        e.currentTarget.reset();
+      }}
+    >
+      <BnEnFields bnLabel={`${t('members.colPerson')} (বাংলা)`} enLabel={`${t('members.colPerson')} (English)`} prefix="name" />
+      <Field label={t('members.colMobile')}>
+        <input name="mobile" className="inp" required dir="ltr" />
+      </Field>
+      <BnEnFields bnLabel={`${t('members.colVillage')} (বাংলা)`} enLabel={`${t('members.colVillage')} (English)`} prefix="village" />
+      <Field label="Code">
+        <input name="code" className="inp" dir="ltr" placeholder="p-newmember" />
+      </Field>
+      <div className="flex items-end">
+        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
+          {t('actions.saved')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function MembershipCreateForm({
+  persons,
+  projects,
+}: {
+  persons: Array<{ pk?: number; code: string; label: string }>;
+  projects: Array<{ pk?: number; code: string; label: string }>;
+}) {
+  const t = useTranslations('admin');
+  const { submit, busy } = useAdminFormAction();
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-3"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const get = values(new FormData(e.currentTarget));
+        await submit('/api/v1/members/memberships/', {
+          person: get('person') ? Number(get('person')) : undefined,
+          kind: get('kind'),
+          project: get('project') ? Number(get('project')) : null,
+          since_year: get('since_year') ? Number(get('since_year')) : null,
+          since_bn: get('since_year') ? `${get('since_year')} থেকে` : '',
+          since_en: get('since_year') ? `Since ${get('since_year')}` : '',
+        });
+        e.currentTarget.reset();
+      }}
+    >
+      <Field label={t('members.colPerson')}>
+        <select name="person" className="inp" required>
+          {persons.map((p) => (
+            <option key={p.code} value={p.pk ?? ''}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={t('members.colMembership')}>
+        <select name="kind" className="inp">
+          <option value="donor">{t('members.kinds.donor')}</option>
+          <option value="lifetime">{t('members.kinds.lifetime')}</option>
+          <option value="complex">{t('members.kinds.complex')}</option>
+        </select>
+      </Field>
+      <Field label={t('members.colProjects')}>
+        <select name="project" className="inp">
+          <option value="">—</option>
+          {projects.map((p) => (
+            <option key={p.code} value={p.pk ?? ''}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Since (year)">
+        <input name="since_year" type="number" min="1900" max="2100" className="inp" dir="ltr" />
+      </Field>
+      <div className="flex items-end">
+        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
+          {t('actions.saved')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function ParticipantCreateForm({
+  trips,
+  persons,
+}: {
+  trips: Array<{ slug: string; label: string }>;
+  persons: Array<{ code: string; label: string }>;
+}) {
+  const t = useTranslations('admin');
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-4"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const get = values(new FormData(e.currentTarget));
+        if (!API_ENABLED) {
+          fdsToast(t('actions.demoSubmitNote'), 'info');
+          return;
+        }
+        setBusy(true);
+        try {
+          await apiJson(
+            `/api/v1/safar/trips/${encodeURIComponent(get('trip'))}/participants/`,
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                person_code: get('person_code'),
+                due: get('due') || '0',
+                paid: get('paid') || '0',
+              }),
+            },
+          );
+          fdsToast(t('actions.saved'), 'ok');
+          router.refresh();
+        } catch {
+          fdsToast('API error — please try again', 'err');
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <Field label={t('safar.colTrip')}>
+        <select name="trip" className="inp" required>
+          {trips.map((tr) => (
+            <option key={tr.slug} value={tr.slug}>
+              {tr.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={t('safar.colParticipant')}>
+        <select name="person_code" className="inp" required>
+          {persons.map((p) => (
+            <option key={p.code} value={p.code}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={t('safar.colDue')}>
+        <input name="due" type="number" min="0" step="1" className="inp" dir="ltr" />
+      </Field>
+      <Field label={t('safar.colPaid')}>
+        <input name="paid" type="number" min="0" step="1" className="inp" dir="ltr" />
+      </Field>
+      <div>
+        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
+          {t('actions.saved')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* ---------------- Monthly report PDF (finance) ---------------- */
+
+export function MonthlyReportButton({ label }: { label: string }) {
+  const t = useTranslations('admin');
+  return (
+    <button
+      type="button"
+      className="btn-soft !px-4 !py-2 !text-[13px]"
+      onClick={async () => {
+        if (!API_ENABLED) {
+          fdsToast(t('actions.demoSubmitNote'), 'info');
+          return;
+        }
+        try {
+          const res = await apiFetch('/api/v1/accounts/funds/monthly-report/');
+          if (!res.ok) throw new Error('report failed');
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'monthly-report.pdf';
+          a.click();
+          URL.revokeObjectURL(url);
+        } catch {
+          fdsToast('API error — please try again', 'err');
+        }
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+

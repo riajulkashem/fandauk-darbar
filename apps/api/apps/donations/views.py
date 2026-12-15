@@ -41,6 +41,10 @@ class DonationViewSet(viewsets.ModelViewSet):
     search_fields = ["transaction_ref", "donor_name_bn", "donor_name_en", "mobile"]
 
     def get_permissions(self):
+        if self.action == "receipt_pdf":
+            from rest_framework.permissions import IsAuthenticated
+
+            return [IsAuthenticated()]
         if self.action in ("list", "verify", "reject"):
             return [IsFinanceReader()]
         if self.action in ("create", "by_ref", "mock_complete", "initiate"):
@@ -172,6 +176,36 @@ class DonationViewSet(viewsets.ModelViewSet):
             )
         verify_donation(donation, actor=request.user, success=(outcome == "success"), txn=txn)
         return Response(DonationSerializer(donation).data)
+
+    @action(detail=True, methods=["get"], url_path="receipt-pdf")
+    def receipt_pdf(self, request, pk=None):
+        """Receipt PDF: finance roles, or the owning donor (token-scoped)."""
+        from django.http import HttpResponse
+
+        from apps.users.permissions import get_role
+
+        from .pdf import build_pdf, receipt_lines
+
+        donation = self.get_object()
+        role = get_role(request.user)
+        profile = getattr(request.user, "profile", None)
+        is_owner = (
+            profile is not None
+            and donation.person_id is not None
+            and profile.person_id == donation.person_id
+        )
+        if role not in ("super_admin", "accountant") and not is_owner:
+            return Response({"detail": "Forbidden."}, status=status.HTTP_403_FORBIDDEN)
+        receipt = getattr(donation, "receipt", None)
+        if receipt is None:
+            return Response(
+                {"detail": "No receipt issued yet (donation not verified)."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        pdf = build_pdf(receipt_lines(donation, receipt.number), title="Donation Receipt")
+        response = HttpResponse(pdf, content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="receipt-{receipt.number}.pdf"'
+        return response
 
     @action(detail=True, methods=["post"])
     def verify(self, request, pk=None):

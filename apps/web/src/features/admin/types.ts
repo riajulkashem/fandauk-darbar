@@ -43,6 +43,8 @@ export interface Person {
   projectIds: string[];
   /** API mode: verified total from the backend (mock mode computes it). */
   totalGiven?: number;
+  /** API mode: backend primary key (for create-form selects). */
+  pk?: number;
 }
 
 export interface StaffUser {

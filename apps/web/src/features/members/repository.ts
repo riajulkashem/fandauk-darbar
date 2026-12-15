@@ -8,6 +8,7 @@ export interface MembersRepository {
 }
 
 interface ApiProject {
+  id: number;
   code: string;
   name_bn: string;
   name_en: string;
@@ -20,6 +21,7 @@ export const membersRepository: MembersRepository = {
       const data = await apiJson<unknown>('/api/v1/members/projects/?page_size=200');
       return asList<ApiProject>(data).map((p) => ({
         id: p.code,
+        pk: p.id,
         name: { bn: p.name_bn, en: p.name_en },
         verify: p.verify,
       }));
