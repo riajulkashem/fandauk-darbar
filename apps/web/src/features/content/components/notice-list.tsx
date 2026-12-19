@@ -75,7 +75,6 @@ export function NoticeList({
           <h2 className="mt-6 font-display text-2xl font-semibold text-primary">
             {t('emptyTitle')}
           </h2>
-          <p className="mt-2 text-text/65">{t('emptyText')}</p>
         </div>
       )}
 

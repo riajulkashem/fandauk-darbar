@@ -84,7 +84,7 @@ export function AdminNav({
         <div key={group.label}>
           <p
             className={cn(
-              'px-3 pb-1.5 text-[10.5px] font-bold tracking-[0.14em] text-white/40 uppercase',
+              'px-3 pb-1.5 text-[11px] font-bold text-white/40',
               gi === 0 ? 'pt-1' : 'pt-5',
             )}
           >

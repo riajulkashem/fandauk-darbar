@@ -16,8 +16,9 @@ import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsToast } from '@/components/template/toast';
 import { DonationTicket, type TicketData } from '@/features/donations/components/donation-ticket';
 import { withLocale } from '@/lib/utils';
-import { SESSION_COOKIE, SESSION_KEY } from '../session';
-import type { FundKey } from '@/features/donations/fund-map';
+import { SESSION_KEY, logoutSession } from '../session';
+import { methodLabel, statusLabel, type FundKey } from '@/features/donations/fund-map';
+import { API_ENABLED } from '@/lib/api';
 
 export interface AccountRecord extends TicketData {
   receiptNo: string;
@@ -26,15 +27,19 @@ export interface AccountRecord extends TicketData {
 const FUND_KEYS = Object.keys(FUNDS) as FundKey[];
 
 function downloadCsv(records: AccountRecord[], locale: Locale) {
+  const headers =
+    locale === 'bn'
+      ? ['রসিদ', 'তারিখ', 'তহবিল', 'পরিমাণ (৳)', 'মাধ্যম', 'অবস্থা']
+      : ['Receipt', 'Date', 'Fund', 'Amount(BDT)', 'Method', 'Status'];
   const rows = [
-    ['Receipt', 'Date', 'Fund', 'Amount(BDT)', 'Method', 'Status'],
+    headers,
     ...records.map((d) => [
       d.id,
       d.dateISO,
-      FUNDS[d.fund].name.en,
+      loc(FUNDS[d.fund].name, locale),
       String(d.amount),
-      d.method,
-      d.status,
+      methodLabel(d.method),
+      statusLabel(d.status, locale),
     ]),
   ];
   const csv = rows
@@ -129,14 +134,8 @@ export function AccountDashboard({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- L is a stable locale pick via loc()
   }, [records, search, fundFilter, sort, locale]);
 
-  const logout = () => {
-    try {
-      localStorage.removeItem(SESSION_KEY);
-      localStorage.setItem('fds-login', 'false');
-    } catch {
-      // cookie expiry below still signs out server-side
-    }
-    document.cookie = `${SESSION_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  const logout = async () => {
+    await logoutSession();
     fdsToast(
       locale === 'bn' ? 'লগআউট হয়েছে' : 'Signed out',
       'info',
@@ -155,6 +154,11 @@ export function AccountDashboard({
             <TplIcon name="star" size={13} />{' '}
             {L({ bn: 'খাদেম সদস্য', en: 'Khadim Member' })}
           </div>
+          {!API_ENABLED ? (
+            <span className="chip cat-gold mb-2 ml-2">
+              {L({ bn: 'নমুনা তথ্য', en: 'Sample data' })}
+            </span>
+          ) : null}
           <h1 className={`${dispCls(locale)} text-3xl font-bold`}>
             {L({ bn: 'আসসালামু আলাইকুম,', en: 'Assalamu Alaikum,' })}{' '}
             {donorName}
@@ -282,8 +286,7 @@ export function AccountDashboard({
                 href={withLocale(locale, '/account/donations')}
                 className="btn-soft !px-3 !py-1.5 text-[12px]"
               >
-                {L({ bn: 'সব দেখুন', en: 'View all' })}{' '}
-                <TplIcon name="arrR" size={13} />
+                {L({ bn: 'সব দেখুন', en: 'View all' })}
               </Link>
             </div>
             <div className="overflow-x-auto">
@@ -417,12 +420,12 @@ export function AccountDashboard({
                         {tFmtDate(locale, d.dateISO)}
                       </td>
                       <td>{L(FUNDS[d.fund].name)}</td>
-                      <td className="whitespace-nowrap">{d.method}</td>
+                      <td className="whitespace-nowrap">{methodLabel(d.method)}</td>
                       <td className="text-right font-bold whitespace-nowrap">
                         {tMoney(locale, d.amount)}
                       </td>
                       <td>
-                        <span className="chip cat-emer">{d.status}</span>
+                        <span className="chip cat-emer">{statusLabel(d.status, locale)}</span>
                       </td>
                     </tr>
                   ))

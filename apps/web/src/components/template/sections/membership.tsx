@@ -65,10 +65,6 @@ export function MembershipSection({
             bn: 'সদস্যপদ — খেদমতের অংশীদার',
             en: 'Membership — Partners in Seva',
           })}
-          sub={L({
-            bn: 'খাদেম হিসেবে নাম নিবন্ধন করুন — কোনো অর্থের প্রয়োজন নেই। আপনার সময়, শ্রম ও নিয়মিত হাজিরাই খেদমতের মূল ভিত্তি।',
-            en: 'Register your name as a khadim — no payment is required. Your time, labour and regular presence are the foundation of service.',
-          })}
         />
 
         <div className="grid items-start gap-6 lg:grid-cols-2">

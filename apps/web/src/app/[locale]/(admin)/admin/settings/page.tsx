@@ -27,7 +27,7 @@ export default async function AdminSettingsPage({
   if (moduleBlocked(role, 'settings')) {
     return (
       <section>
-        <AdminPageHeader title={t('settings.title')} summary={t('settings.summary')} />
+        <AdminPageHeader title={t('settings.title')} />
         <RestrictedPanel locale={locale} />
       </section>
     );
@@ -42,7 +42,7 @@ export default async function AdminSettingsPage({
 
   return (
     <section>
-      <AdminPageHeader title={t('settings.title')} summary={t('settings.summary')} />
+      <AdminPageHeader title={t('settings.title')} />
 
       {prayer ? (
         <SectionCard title={t('settings.prayerTitle')}>

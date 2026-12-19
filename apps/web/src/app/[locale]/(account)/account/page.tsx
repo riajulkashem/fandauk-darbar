@@ -28,7 +28,7 @@ export default async function AccountPage({ params }: PageProps<'/[locale]'>) {
       locale={locale}
       tab="overview"
       donorName={pickLocalized(me.name, locale)}
-      email="abdullah.murid@example.com"
+      email=""
       membershipActive={memberships.length > 0}
       records={records}
     />

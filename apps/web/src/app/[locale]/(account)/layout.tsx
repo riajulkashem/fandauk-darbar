@@ -8,8 +8,11 @@ import {
   dashboardPathForStoredRole,
 } from '@/features/admin/access';
 import { withLocale } from '@/lib/utils';
+import { API_ENABLED, API_TOKEN_COOKIE } from '@/lib/api';
+import { getCurrentAdminUser } from '@/features/admin/session';
 import { SiteShell } from '@/components/layout/site-shell';
 import { AccountGuard } from '@/features/donor-area/components/account-guard';
+import { AccountNav } from '@/features/donor-area/components/account-nav';
 
 /** Donor area is private: never indexed (final plan §5.14/§9). */
 export const metadata: Metadata = {
@@ -24,19 +27,36 @@ export default async function AccountLayout({
   // Server-side guard: no mock-session cookie → no account HTML at all.
   // (Phase 3 replaces this with real auth; the cookie is set by login.)
   const cookieStore = await cookies();
-  if (!cookieStore.has(SESSION_COOKIE)) {
+  // API mode: gate on the real API token cookie, not a stale mock one.
+  if (API_ENABLED) {
+    if (!cookieStore.has(API_TOKEN_COOKIE)) {
+      redirect(withLocale(locale, '/login'));
+    }
+  } else if (!cookieStore.has(SESSION_COOKIE)) {
     redirect(withLocale(locale, '/login'));
   }
   // Staff roles belong on the admin dashboard, not the donor area.
-  if (
-    dashboardPathForStoredRole(cookieStore.get(ADMIN_ROLE_COOKIE)?.value) ===
-    '/admin'
-  ) {
+  // API mode: the verified /auth/me/ role wins over the client cookie.
+  const storedDest = dashboardPathForStoredRole(
+    cookieStore.get(ADMIN_ROLE_COOKIE)?.value,
+  );
+  if (API_ENABLED) {
+    const verifiedUser = await getCurrentAdminUser();
+    if (!verifiedUser.email) {
+      redirect(withLocale(locale, '/login'));
+    }
+    if (verifiedUser.role !== 'donor_member') {
+      redirect(withLocale(locale, '/admin'));
+    }
+  } else if (storedDest === '/admin') {
     redirect(withLocale(locale, '/admin'));
   }
   return (
     <SiteShell locale={locale}>
-      <AccountGuard>{children}</AccountGuard>
+      <AccountGuard>
+        <AccountNav />
+        {children}
+      </AccountGuard>
     </SiteShell>
   );
 }

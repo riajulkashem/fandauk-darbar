@@ -175,8 +175,8 @@ make backup
 | সার্ভার বন্ধ (500 এরর) | Django চলছে কিনা দেখুন (`http://localhost:8000/api/v1/health/`) — `{ status: ok }` আসতে হবে |
 
 ## ৮. প্রোডাকশনে যাওয়ার আগে
-1. আসল shurjoPay মার্চেন্ট তথ্য বসান (`SHURJOPAY_USERNAME/PASSWORD/PREFIX/BASE_URL`),
-   `SHURJOPAY_MOCK_ENABLED=False` করুন, callback/IPN URL মার্চেন্ট প্যানেলে দিন।
+1. আসল shurjoPay মার্চেন্ট তথ্য বসান (`SHURJOPAY_USERNAME` ও `SHURJOPAY_PASSWORD` দিলেই আসল গেটওয়ে চালু হয়; কোনো আলাদা ফ্ল্যাগ নেই),
+   callback/IPN URL মার্চেন্ট প্যানেলে দিন। তথ্য না দিলে প্রোডাকশনে পেমেন্ট শুরু হবে না (503) — মক গেটওয়ে শুধু ডেভেলপমেন্টে।
 2. আসল ব্যাংক বিবরণ, ফোন নম্বর, যাচাইকৃত তারিখ/নাম বসান (`[যাচাই প্রয়োজন]` চিহ্নগুলো সরান)।
 3. SMS/WhatsApp প্রোভাইডার বেছে কী বসান (এখন ফাঁকা)।
 4. প্রতিদিনের ব্যাকআপ চালু করুন (`make backup` + cron, `infra/README.md` দেখুন)।

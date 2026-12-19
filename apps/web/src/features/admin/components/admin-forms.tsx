@@ -30,7 +30,7 @@ function useAdminFormAction() {
       router.refresh();
       return true;
     } catch {
-      fdsToast('API error — please try again', 'err');
+      fdsToast(t('actions.requestFailed'), 'err');
       return false;
     } finally {
       setBusy(false);
@@ -354,6 +354,7 @@ export function PageCreateForm() {
 
 export function MahfilCreateForm() {
   const t = useTranslations('admin');
+  const tMahfil = useTranslations('mahfilPage');
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -410,16 +411,16 @@ export function MahfilCreateForm() {
           setOpen(false);
           router.refresh();
         } catch {
-          fdsToast('API error — please try again', 'err');
+          fdsToast(t('actions.requestFailed'), 'err');
         } finally {
           setBusy(false);
         }
       }}
     >
-      <Field label="Code (slug)">
+      <Field label={t('fields.code')}>
         <input name="code" className="inp" required dir="ltr" placeholder="m-custom-2027" />
       </Field>
-      <Field label="Slot code (optional)">
+      <Field label={t('fields.slotCode')}>
         <input name="slot_code" className="inp" dir="ltr" placeholder="slot-custom" />
       </Field>
       <Field label={t('mahfilAdmin.colDate')}>
@@ -428,26 +429,26 @@ export function MahfilCreateForm() {
       <BnEnFields bnLabel={`${t('mahfilAdmin.colTitle')} (বাংলা)`} enLabel={`${t('mahfilAdmin.colTitle')} (English)`} prefix="title" />
       <BnEnFields bnLabel={`${t('mahfilAdmin.colVenue')} (বাংলা)`} enLabel={`${t('mahfilAdmin.colVenue')} (English)`} prefix="venue" />
       <BnEnFields bnLabel="জেলা (বাংলা)" enLabel="District (English)" prefix="district" />
-      <Field label="District code">
+      <Field label={t('fields.districtCode')}>
         <input name="district_code" className="inp" required dir="ltr" placeholder="brahmanbaria" />
       </Field>
       <Field label={t('mahfilAdmin.colSlot')}>
         <select name="status" className="inp">
-          <option value="open">open</option>
-          <option value="requested">requested</option>
-          <option value="booked">booked</option>
-          <option value="completed">completed</option>
+          <option value="open">{tMahfil('status.open')}</option>
+          <option value="requested">{tMahfil('status.requested')}</option>
+          <option value="booked">{tMahfil('status.booked')}</option>
+          <option value="completed">{tMahfil('status.completed')}</option>
         </select>
       </Field>
-      <Field label="Type">
+      <Field label={t('fields.type')}>
         <select name="type" className="inp">
-          <option value="monthly">monthly</option>
-          <option value="annual">annual</option>
-          <option value="weekly">weekly</option>
-          <option value="other">other</option>
+          <option value="monthly">{tMahfil('types.monthly')}</option>
+          <option value="annual">{tMahfil('types.annual')}</option>
+          <option value="weekly">{tMahfil('types.weekly')}</option>
+          <option value="other">{tMahfil('types.other')}</option>
         </select>
       </Field>
-      <Field label="Time">
+      <Field label={t('fields.time')}>
         <input name="time_label" className="inp" dir="ltr" placeholder="3:00 PM" />
       </Field>
       <div className="flex items-end gap-2">
@@ -505,7 +506,7 @@ export function CampaignComposer({
           fdsToast(t('done.sent'), 'ok');
           router.refresh();
         } catch {
-          fdsToast('API error — please try again', 'err');
+          fdsToast(t('actions.requestFailed'), 'err');
         } finally {
           setBusy(false);
         }
@@ -572,7 +573,7 @@ export function GalleryUploadForm({
           form.reset();
           router.refresh();
         } catch {
-          fdsToast('API error — please try again', 'err');
+          fdsToast(t('actions.requestFailed'), 'err');
         } finally {
           setBusy(false);
         }
@@ -587,7 +588,7 @@ export function GalleryUploadForm({
           ))}
         </select>
       </Field>
-      <Field label="File">
+      <Field label={t('fields.file')}>
         <input name="file" type="file" accept="image/*,video/*" className="inp" required />
       </Field>
       <div className="flex items-end gap-3">
@@ -625,7 +626,7 @@ export function ExportLedgerButton({ label }: { label: string }) {
           a.click();
           URL.revokeObjectURL(url);
         } catch {
-          fdsToast('API error — please try again', 'err');
+          fdsToast(t('actions.requestFailed'), 'err');
         }
       }}
     >
@@ -664,7 +665,7 @@ export function PersonCreateForm() {
         <input name="mobile" className="inp" required dir="ltr" />
       </Field>
       <BnEnFields bnLabel={`${t('members.colVillage')} (বাংলা)`} enLabel={`${t('members.colVillage')} (English)`} prefix="village" />
-      <Field label="Code">
+      <Field label={t('fields.code')}>
         <input name="code" className="inp" dir="ltr" placeholder="p-newmember" />
       </Field>
       <div className="flex items-end">
@@ -728,7 +729,7 @@ export function MembershipCreateForm({
           ))}
         </select>
       </Field>
-      <Field label="Since (year)">
+      <Field label={t('fields.sinceYear')}>
         <input name="since_year" type="number" min="1900" max="2100" className="inp" dir="ltr" />
       </Field>
       <div className="flex items-end">
@@ -776,7 +777,7 @@ export function ParticipantCreateForm({
           fdsToast(t('actions.saved'), 'ok');
           router.refresh();
         } catch {
-          fdsToast('API error — please try again', 'err');
+          fdsToast(t('actions.requestFailed'), 'err');
         } finally {
           setBusy(false);
         }
@@ -839,7 +840,7 @@ export function MonthlyReportButton({ label }: { label: string }) {
           a.click();
           URL.revokeObjectURL(url);
         } catch {
-          fdsToast('API error — please try again', 'err');
+          fdsToast(t('actions.requestFailed'), 'err');
         }
       }}
     >

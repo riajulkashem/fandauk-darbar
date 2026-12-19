@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Safar-registration validation. Error values are locale-free codes (see mahfil/schema.ts). */
+/** Safar-registration validation. Error values are locale-free codes . */
 export const safarRegistrationSchema = z.object({
   name: z.string().min(1, 'required'),
   phone: z

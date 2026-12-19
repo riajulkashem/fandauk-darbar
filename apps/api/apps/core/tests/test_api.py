@@ -65,6 +65,18 @@ def test_token_login_and_me(make_user, person):
     assert me.status_code == 200
     assert me.data["role"] == Role.DONOR_MEMBER
 
+    # SSR path: no Authorization header, httpOnly cookie only.
+    cookie_client = APIClient()
+    cookie_client.cookies["darbar-api-token"] = ok.data["token"]
+    me_via_cookie = cookie_client.get("/api/v1/auth/me/")
+    assert me_via_cookie.status_code == 200
+    assert me_via_cookie.data["role"] == Role.DONOR_MEMBER
+
+    # A bogus cookie value must not authenticate.
+    bogus = APIClient()
+    bogus.cookies["darbar-api-token"] = "not-a-real-token"
+    assert bogus.get("/api/v1/auth/me/").status_code in (401, 403)
+
 
 @pytest.mark.django_db
 def test_admin_dashboard_requires_auth_and_is_role_scoped(make_user, person):
@@ -127,7 +139,11 @@ def test_fund_summary_matches_ledger_rows(make_user):
 
 
 @pytest.mark.django_db
-def test_donation_create_verify_posts_receipt_and_ledger_once(make_user, person):
+def test_donation_create_verify_posts_receipt_and_ledger_once(make_user, person, settings):
+    # Mock gateway: no merchant credentials + DEBUG on (tests force DEBUG off).
+    settings.SHURJOPAY_USERNAME = ""
+    settings.SHURJOPAY_PASSWORD = ""
+    settings.DEBUG = True
     from apps.accounts.models import Fund
 
     Fund.objects.get_or_create(code="orphanage", defaults={"name_bn": "এতিমখানা", "name_en": "Orphanage"})
@@ -235,6 +251,159 @@ def test_editor_writes_content_accountant_cannot(make_user):
     }
     assert client_for(editor).post("/api/v1/content/notices/", payload, format="json").status_code == 201
     assert client_for(accountant).post("/api/v1/content/notices/", {**payload, "slug": "test-2"}, format="json").status_code == 403
+
+
+@pytest.mark.django_db
+def test_me_patch_updates_email_and_person(make_user, person):
+    user = make_user("donor@demo.fandauk.local", Role.DONOR_MEMBER, person)
+    other = make_user("other@test.local", Role.DONOR_MEMBER)
+    client = client_for(user)
+
+    resp = client.patch(
+        "/api/v1/auth/me/",
+        {
+            "email": "new-donor@test.local",
+            "name_bn": "নতুন নাম",
+            "name_en": "New Name",
+            "mobile": "+880 1700-000099",
+            "village_bn": "নতুন গ্রাম",
+            "village_en": "New Village",
+        },
+        format="json",
+    )
+    assert resp.status_code == 200, resp.content
+    assert resp.data["email"] == "new-donor@test.local"
+    assert resp.data["person"]["name_en"] == "New Name"
+    assert resp.data["person"]["mobile"] == "+880 1700-000099"
+    person.refresh_from_db()
+    assert person.name_bn == "নতুন নাম"
+    assert person.village_en == "New Village"
+    user.refresh_from_db()
+    assert user.email == "new-donor@test.local"
+
+    # duplicate email (case-insensitive) rejected; anon rejected
+    clash = client.patch("/api/v1/auth/me/", {"email": "OTHER@test.local"}, format="json")
+    assert clash.status_code == 400
+    assert APIClient().patch("/api/v1/auth/me/", {"name_en": "X"}, format="json").status_code in (401, 403)
+    assert other is not None
+
+
+@pytest.mark.django_db
+def test_me_patch_creates_person_for_staff_without_person(make_user):
+    user = make_user("acc@test.local", Role.ACCOUNTANT)
+    client = client_for(user)
+    resp = client.patch(
+        "/api/v1/auth/me/",
+        {"name_bn": "হিসাবরক্ষক", "name_en": "Accountant", "mobile": "01700000001"},
+        format="json",
+    )
+    assert resp.status_code == 200, resp.content
+    # fresh query: the test's user instance caches the old profile relation
+    from apps.users.models import Profile as _Profile
+
+    person = _Profile.objects.select_related("person").get(user=user).person
+    assert person is not None
+    assert person.code == f"user-{user.pk}"
+    assert person.name_en == "Accountant"
+
+
+@pytest.mark.django_db
+def test_change_password(make_user):
+    user = make_user("donor@demo.fandauk.local", Role.DONOR_MEMBER)
+    client = client_for(user)
+    current_token = Token.objects.get(user=user)
+
+    assert client.post(
+        "/api/v1/auth/change-password/",
+        {"current_password": "wrong", "new_password": "N0vember-2026!"},
+        format="json",
+    ).status_code == 400
+    weak = client.post(
+        "/api/v1/auth/change-password/",
+        {"current_password": PASSWORD, "new_password": "12345678"},
+        format="json",
+    )
+    assert weak.status_code == 400
+    assert "new_password" in weak.data
+
+    ok = client.post(
+        "/api/v1/auth/change-password/",
+        {"current_password": PASSWORD, "new_password": "N0vember-2026!"},
+        format="json",
+    )
+    assert ok.status_code == 200, ok.content
+    # current session token kept (tokens are OneToOne per user, so
+    # there is no second token to revoke — the endpoint still clears
+    # any others defensively)
+    assert Token.objects.filter(pk=current_token.pk).exists()
+    assert client.get("/api/v1/auth/me/").status_code == 200
+    # old password no longer logs in; new one does (fresh client, no creds)
+    fresh = APIClient()
+    assert fresh.post(
+        "/api/v1/auth/token/",
+        {"email": "donor@demo.fandauk.local", "password": PASSWORD},
+        format="json",
+    ).status_code == 401
+    assert fresh.post(
+        "/api/v1/auth/token/",
+        {"email": "donor@demo.fandauk.local", "password": "N0vember-2026!"},
+        format="json",
+    ).status_code == 200
+
+
+@pytest.mark.django_db
+def test_password_reset_flow(make_user, settings, mailoutbox):
+    import re
+
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    user = make_user("donor@demo.fandauk.local", Role.DONOR_MEMBER)
+
+    # unknown email: same 200, no mail (no enumeration)
+    unknown = APIClient().post(
+        "/api/v1/auth/password-reset/request/",
+        {"email": "nobody@test.local"},
+        format="json",
+    )
+    assert unknown.status_code == 200
+    assert len(mailoutbox) == 0
+
+    known = APIClient().post(
+        "/api/v1/auth/password-reset/request/",
+        {"email": "donor@demo.fandauk.local", "locale": "en"},
+        format="json",
+    )
+    assert known.status_code == 200
+    assert len(mailoutbox) == 1
+    match = re.search(r"uid=([^&\s]+)&token=([^\s]+)", mailoutbox[0].body)
+    assert match, mailoutbox[0].body
+    uid, token = match.groups()
+
+    bad = APIClient().post(
+        "/api/v1/auth/password-reset/confirm/",
+        {"uid": uid, "token": "bogus", "new_password": "N0vember-2026!"},
+        format="json",
+    )
+    assert bad.status_code == 400
+
+    ok = APIClient().post(
+        "/api/v1/auth/password-reset/confirm/",
+        {"uid": uid, "token": token, "new_password": "N0vember-2026!"},
+        format="json",
+    )
+    assert ok.status_code == 200, ok.content
+    # token single-use (bound to password hash) + tokens revoked
+    again = APIClient().post(
+        "/api/v1/auth/password-reset/confirm/",
+        {"uid": uid, "token": token, "new_password": "An0ther-2026!"},
+        format="json",
+    )
+    assert again.status_code == 400
+    assert not Token.objects.filter(user=user).exists()
+    assert APIClient().post(
+        "/api/v1/auth/token/",
+        {"email": "donor@demo.fandauk.local", "password": "N0vember-2026!"},
+        format="json",
+    ).status_code == 200
 
 
 @pytest.mark.django_db

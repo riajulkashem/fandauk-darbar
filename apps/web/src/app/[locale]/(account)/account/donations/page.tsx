@@ -30,7 +30,7 @@ export default async function AccountDonationsPage({
       locale={locale}
       tab="donations"
       donorName={pickLocalized(me.name, locale)}
-      email="abdullah.murid@example.com"
+      email=""
       membershipActive={memberships.length > 0}
       records={records}
     />

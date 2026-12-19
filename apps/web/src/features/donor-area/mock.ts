@@ -6,12 +6,37 @@ import type { DonationRecord, DonorProfile, MembershipRecord } from './types';
  * authenticated API calls scoped to the signed-in donor only.
  */
 
+export const MOCK_PROFILE_KEY = 'darbar-mock-profile';
+
 export async function getMockDonor(): Promise<DonorProfile> {
-  return {
+  const base: DonorProfile = {
     id: 'demo-donor',
     name: { bn: 'মোঃ নমুনা উত্তম', en: 'Md. Nomuna Uttam' },
     mobile: '01700000000',
+    village: { bn: 'ফান্দাউক', en: 'Fandauk' },
   };
+  try {
+    const raw = localStorage.getItem(MOCK_PROFILE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<DonorProfile>;
+      return {
+        ...base,
+        ...saved,
+        id: base.id,
+        name: {
+          bn: saved.name?.bn ?? base.name.bn,
+          en: saved.name?.en ?? base.name.en,
+        },
+        village: {
+          bn: saved.village?.bn ?? base.village?.bn ?? '',
+          en: saved.village?.en ?? base.village?.en ?? '',
+        },
+      };
+    }
+  } catch {
+    // storage unavailable — sample profile stands
+  }
+  return base;
 }
 
 export async function getSampleDonations(): Promise<DonationRecord[]> {

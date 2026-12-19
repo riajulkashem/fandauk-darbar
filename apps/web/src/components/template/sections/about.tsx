@@ -69,10 +69,6 @@ export function AboutSection({
             bn: 'সিলসিলা ও মাশায়েখ',
             en: 'Lineage & Mashayekh',
           })}
-          sub={L({
-            bn: 'চিশতিয়া-সাবেরিয়া তরীকার চার প্রজন্মের আলোকপরম্পরা — খানকাহ থেকে কামিল মাদরাসা পর্যন্ত।',
-            en: 'Four generations of Chishtia-Sabiria light — from khanqah to Kamil madrasah.',
-          })}
         />
         <div className="grid gap-8 lg:grid-cols-[.9fr_1.1fr]">
           <div
@@ -153,29 +149,35 @@ export function AboutSection({
                     {locale === 'bn' ? bnD(i + 1) : i + 1}
                   </div>
                   <div className="min-w-0">
-                    <div className="gold-text text-[10.5px] font-bold tracking-[.16em] uppercase">
+                    <div className="gold-text text-[11px] font-bold">
                       {L(p.gen)}
                     </div>
                     <h3 className="mt-1 text-[16px] leading-snug font-bold">
                       {L(p.name)}
                     </h3>
-                    <div className="muted mt-0.5 text-[11.5px]">
-                      {L(p.era)}
-                    </div>
+                    {L(p.era).trim() ? (
+                      <div className="muted mt-0.5 text-[11.5px]">
+                        {L(p.era)}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
-                <p className="muted mt-3 text-[13.5px] leading-relaxed">
-                  {L(p.bio)}
-                </p>
-                <blockquote
-                  className={`mt-3 pl-4 text-[13.5px] italic ${locale === 'bn' ? 'font-bnD' : 'font-serifE'}`}
-                  style={{
-                    borderLeft: '2px solid var(--accent-gold)',
-                    color: 'var(--accent-champagne)',
-                  }}
-                >
-                  {L(p.quote)}
-                </blockquote>
+                {L(p.bio).trim() ? (
+                  <p className="muted mt-3 text-[13.5px] leading-relaxed">
+                    {L(p.bio)}
+                  </p>
+                ) : null}
+                {L(p.quote).trim() ? (
+                  <blockquote
+                    className={`mt-3 pl-4 text-[13.5px] italic ${locale === 'bn' ? 'font-bnD' : 'font-serifE'}`}
+                    style={{
+                      borderLeft: '2px solid var(--accent-gold)',
+                      color: 'var(--accent-champagne)',
+                    }}
+                  >
+                    {L(p.quote)}
+                  </blockquote>
+                ) : null}
               </article>
             ))}
           </div>

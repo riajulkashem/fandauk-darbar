@@ -103,13 +103,9 @@ export function BookingView({
       bn: 'রেফারেন্স কোড দেখিয়ে মুসাফিরখানায় চেক-ইন',
       en: 'Check in at musafirkhana with your reference code',
     },
-    {
-      bn: 'প্রয়োজনে হটলাইন: +880 1711-234567',
-      en: 'Hotline if needed: +880 1711-234567',
-    },
   ];
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const name = String(fd.get('bname') ?? '').trim();
@@ -146,27 +142,43 @@ export function BookingView({
       nights: String(fd.get('bnights') ?? ''),
       musa: fd.get('bmusa') ? 'yes' : 'no',
     };
+    if (API_ENABLED) {
+      try {
+        const created = await apiJson<{ code?: string }>(
+          '/api/v1/mahfil/bookings/',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              name,
+              mobile: phone,
+              district,
+              preferred_date: b.date,
+              event_type_bn: b.group,
+              event_type_en: b.group,
+              expected_attendance: b.group,
+              slot_code: b.eventId,
+            }),
+          },
+        );
+        if (created.code) b.id = created.code;
+      } catch {
+        fdsToast(
+          locale === 'bn'
+            ? 'বুকিং পাঠানো যায়নি — আবার চেষ্টা করুন'
+            : 'Could not send the booking — please try again',
+          'err',
+        );
+        return;
+      }
+    }
     const next = [b, ...bookings];
     setBookings(next);
-    if (API_ENABLED) {
-      void apiJson('/api/v1/mahfil/bookings/', {
-        method: 'POST',
-        body: JSON.stringify({
-          name,
-          mobile: phone,
-          district,
-          preferred_date: b.date,
-          event_type_bn: b.group,
-          event_type_en: b.group,
-          expected_attendance: b.group,
-          slot_code: b.eventId,
-        }),
-      }).catch(() => undefined);
-    }
-    try {
-      localStorage.setItem(BOOKINGS_KEY, JSON.stringify(next));
-    } catch {
-      // storage unavailable — success panel still shows
+    if (!API_ENABLED) {
+      try {
+        localStorage.setItem(BOOKINGS_KEY, JSON.stringify(next));
+      } catch {
+        // storage unavailable — success panel still shows
+      }
     }
     setSubmitted(b);
   };
@@ -425,7 +437,7 @@ export function BookingView({
 
               <div className="glass relative h-fit rounded-3xl p-6">
                 <Corners />
-                <div className="muted text-[11px] font-bold tracking-[.18em] uppercase">
+                <div className="muted text-[11px] font-bold">
                   {L({
                     bn: 'নির্বাচিত আয়োজন',
                     en: 'Selected Event',
@@ -465,7 +477,7 @@ export function BookingView({
                 {bookings.length ? (
                   <>
                     <div className="hairline my-4" />
-                    <div className="muted mb-2 text-[11px] font-bold tracking-wider uppercase">
+                    <div className="muted mb-2 text-[11px] font-bold">
                       {L({
                         bn: 'আপনার রিকোয়েস্ট',
                         en: 'Your requests',

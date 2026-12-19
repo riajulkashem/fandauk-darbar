@@ -41,7 +41,7 @@ export default async function AdminUsersPage({
   if (moduleBlocked(role, 'users')) {
     return (
       <section>
-        <AdminPageHeader title={t('users.title')} summary={t('users.summary')} />
+        <AdminPageHeader title={t('users.title')} />
         <RestrictedPanel locale={locale} />
       </section>
     );
@@ -51,7 +51,7 @@ export default async function AdminUsersPage({
 
   return (
     <section>
-      <AdminPageHeader title={t('users.title')} summary={t('users.summary')} />
+      <AdminPageHeader title={t('users.title')} />
 
       <SectionCard title={t('users.title')}>
         <TableWrap>
@@ -133,10 +133,7 @@ export default async function AdminUsersPage({
           </table>
         </TableWrap>
         <p className="muted mt-3 text-[12px] leading-5">
-          {visibleModules('super_admin').length} / {ALL_MODULES.length} —{' '}
-          {locale === 'bn'
-            ? 'সুপার অ্যাডমিন সব মডিউল দেখতে পান। ব্যাকএন্ড প্রতিটি অনুরোধে ভূমিকা যাচাই করবে।'
-            : 'Super admin can view every module. The backend re-checks the role on every request.'}
+          {visibleModules('super_admin').length} / {ALL_MODULES.length}
         </p>
       </SectionCard>
     </section>

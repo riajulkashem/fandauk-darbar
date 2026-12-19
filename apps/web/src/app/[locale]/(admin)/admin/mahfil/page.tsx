@@ -32,7 +32,7 @@ export default async function AdminMahfilPage({
   if (moduleBlocked(role, 'mahfil')) {
     return (
       <section>
-        <AdminPageHeader title={t('mahfilAdmin.title')} summary={t('mahfilAdmin.summary')} />
+        <AdminPageHeader title={t('mahfilAdmin.title')} />
         <RestrictedPanel locale={locale} />
       </section>
     );
@@ -47,7 +47,7 @@ export default async function AdminMahfilPage({
     <section>
       <AdminPageHeader
         title={t('mahfilAdmin.title')}
-        summary={t('mahfilAdmin.summary')}
+       
         actions={<MahfilCreateForm />}
       />
 

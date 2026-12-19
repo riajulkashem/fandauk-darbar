@@ -665,12 +665,20 @@ export const adminRepository = {
       return trips.map((trip) => {
         const row = bySlug.get(trip.slug);
         if (!row) return { trip, admin: null, participants: [] };
-        const participants = (row.participants ?? []).map((p) => ({
+        let participants = (row.participants ?? []).map((p) => ({
           personId: p.person_code,
           due: Number(p.due ?? 0),
           paid: Number(p.paid ?? 0),
           status: (p.payment_status ?? 'unpaid') as SafarAdminTrip['participants'][number]['status'],
         }));
+        // Same stripping as the mock adapter: no payment rows for the
+        // content role, only own rows for the donor preview.
+        if (role === 'content_editor') participants = [];
+        if (role === 'donor_member') {
+          participants = participants.filter(
+            (p) => p.personId === DEMO_CURRENT_PERSON_ID,
+          );
+        }
         const admin: SafarAdminTrip = {
           slug: trip.slug,
           expectedCount: row.expected_count,

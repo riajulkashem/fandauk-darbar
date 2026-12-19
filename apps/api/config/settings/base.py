@@ -105,8 +105,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # --- REST framework -------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.SessionAuthentication",
         "rest_framework.authentication.TokenAuthentication",
+        "apps.users.authentication.CookieTokenAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
     ],
     # Public reads open; all writes require a role (enforced per-view too).
     "DEFAULT_PERMISSION_CLASSES": [
@@ -126,6 +127,9 @@ SPECTACULAR_SETTINGS = {
 CORS_ALLOWED_ORIGINS = config(
     "CORS_ALLOWED_ORIGINS", default="http://localhost:3000"
 ).split(",")
+# Origins above are explicit (never "*"), so credentialed requests — the
+# httpOnly darbar-api-token cookie set at login — are safe to allow.
+CORS_ALLOW_CREDENTIALS = True
 
 # --- Celery ---------------------------------------------------------------
 CELERY_BROKER_URL = config("CELERY_BROKER_URL", default="redis://localhost:6379/0")
@@ -151,9 +155,15 @@ SHURJOPAY_PREFIX = config("SHURJOPAY_PREFIX", default="sp")
 SHURJOPAY_BASE_URL = config(
     "SHURJOPAY_BASE_URL", default="https://engine.shurjopayment.com/api"
 ).rstrip("/")
-# Dev-only mock gateway, used only while no merchant is configured;
-# local.py enables it. Production must leave it off.
-SHURJOPAY_MOCK_ENABLED = config("SHURJOPAY_MOCK_ENABLED", default=False, cast=bool)
+# No separate mock flag: the dev mock gateway applies only while
+# DEBUG is on AND no merchant credentials are set (see
+# apps.donations.services.mock_provider_enabled). Setting
+# SHURJOPAY_USERNAME + SHURJOPAY_PASSWORD switches straight to the
+# real gateway; with DEBUG=False and no credentials, initiation
+# returns 503 instead of ever faking a payment.
+DEFAULT_FROM_EMAIL = config(
+    "DEFAULT_FROM_EMAIL", default="Fandauk Darbar Sharif <no-reply@localhost>"
+)
 # Public frontend origin used to build return/cancel callback URLs.
 SITE_FRONTEND_URL = config("SITE_FRONTEND_URL", default="http://localhost:3000").rstrip("/")
 # Public API origin used for shurjoPay return/cancel URLs (server-side).

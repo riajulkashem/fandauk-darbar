@@ -28,6 +28,7 @@ const MODULES_BY_ROLE: Record<AdminRole, AdminModule[]> = {
     'users',
     'settings',
     'audit',
+    'profile',
   ],
   accountant: [
     'dashboard',
@@ -37,6 +38,7 @@ const MODULES_BY_ROLE: Record<AdminRole, AdminModule[]> = {
     'safar',
     'institutions',
     'audit',
+    'profile',
   ],
   content_editor: [
     'dashboard',
@@ -47,6 +49,7 @@ const MODULES_BY_ROLE: Record<AdminRole, AdminModule[]> = {
     'content',
     'inbox',
     'messages',
+    'profile',
   ],
   donor_member: ['dashboard', 'donations', 'members', 'safar'],
 };
@@ -65,9 +68,11 @@ export function canViewFinance(role: AdminRole): boolean {
 }
 
 export function parseAdminRole(value: string | undefined): AdminRole {
+  // Least privilege: a missing/unknown stored role is a donor, never
+  // super_admin (the admin layout bounces donors to /account).
   return (ADMIN_ROLES as string[]).includes(value ?? '')
     ? (value as AdminRole)
-    : 'super_admin';
+    : 'donor_member';
 }
 
 /** Staff roles land on the admin dashboard; donors on their account area. */

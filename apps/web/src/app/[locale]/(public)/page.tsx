@@ -36,9 +36,12 @@ import type { Locale } from '@/i18n/routing';
  */
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const locale = (await params).locale as Locale;
-  const [districts, settings] = await Promise.all([
+  const [districts, settings, contact, dhikrs, duas] = await Promise.all([
     prayerRepository.districts(),
     prayerRepository.settings(),
+    contentRepository.contact(),
+    API_ENABLED ? prayerRepository.dhikrs() : undefined,
+    API_ENABLED ? prayerRepository.duas() : undefined,
   ]);
   // API mode: sections render repository data; mock mode keeps template data.
   const [
@@ -79,9 +82,11 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         locale={locale}
         districts={districts}
         settings={settings}
+        dhikrs={dhikrs}
+        duas={duas}
       />
       <MembershipSection locale={locale} />
-      <ContactSection locale={locale} />
+      <ContactSection locale={locale} contact={contact} />
     </>
   );
 }

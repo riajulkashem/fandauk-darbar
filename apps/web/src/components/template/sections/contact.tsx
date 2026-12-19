@@ -8,6 +8,12 @@
 import type { Locale } from '@/i18n/routing';
 import { bnD, loc } from '@/lib/template';
 import { ContactForm } from '@/features/content/components/contact-form';
+import type { ContactInfo } from '@/features/content/types';
+
+/** Bracketed seed placeholders are status notes, not values — show the text without brackets. */
+function clean(v: string): string {
+  return v.replace(/^\[/, '').replace(/\]$/, '');
+}
 import { withLocale } from '@/lib/utils';
 import { SanctuaryMap } from '../art';
 import { Corners, SecHead } from '../primitives';
@@ -71,9 +77,12 @@ const ETIQUETTE: Array<{ bn: string; en: string }> = [
 export function ContactSection({
   locale,
   standalone = false,
+  contact,
 }: {
   locale: Locale;
   standalone?: boolean;
+  /** Repository contact data (both modes); falls back to template copy. */
+  contact?: ContactInfo;
 }) {
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
   const steps = (arr: Array<{ bn: string; en: string }>) =>
@@ -106,10 +115,6 @@ export function ContactSection({
             bn: 'জিয়ারত গাইড ও যোগাযোগ',
             en: 'Visitor Guide & Contact',
           })}
-          sub={L({
-            bn: 'সড়ক ও রেলপথে আসার নির্দেশনা, জিয়ারতের আদব, স্যাংচুয়ারি মানচিত্র ও দুআ/অনুসন্ধান ফর্ম।',
-            en: 'Road & rail directions, ziyarat etiquette, sanctuary map and a dua/inquiry form.',
-          })}
         />
 
         <div className="mb-6 grid gap-5 lg:grid-cols-3">
@@ -122,29 +127,37 @@ export function ContactSection({
               })}
             </div>
             <div className="muted mt-3 text-[13px] leading-relaxed">
-              {L({
-                bn: 'ফান্দাউক দরবার শরীফ, ফান্দাউক গ্রাম, নাসিরনগর উপজেলা, ব্রাহ্মণবাড়িয়া-৩৪৬০, বাংলাদেশ।',
-                en: 'Fandauk Darbar Sharif, Fandauk Village, Nasirnagar Upazila, Brahmanbaria-3460, Bangladesh.',
-              })}
+              {contact
+                ? L(contact.address)
+                : L({
+                    bn: 'ফান্দাউক দরবার শরীফ, ফান্দাউক গ্রাম, নাসিরনগর উপজেলা, ব্রাহ্মণবাড়িয়া-৩৪৬০, বাংলাদেশ।',
+                    en: 'Fandauk Darbar Sharif, Fandauk Village, Nasirnagar Upazila, Brahmanbaria-3460, Bangladesh.',
+                  })}
             </div>
             <div className="mt-3 space-y-2 text-[13px]">
-              <div className="flex items-center gap-2">
-                <TplIcon name="phone" size={14} className="gold-text" />{' '}
-                <span className="font-bold" dir="ltr">
-                  +880 1711-234567
-                </span>
-              </div>
+              {(contact?.phones ?? ['+880 1711-234567']).map((phone) => (
+                <div key={phone} className="flex items-center gap-2">
+                  <TplIcon name="phone" size={14} className="gold-text" />{' '}
+                  <span className="font-bold" dir="ltr">
+                    {clean(phone)}
+                  </span>
+                </div>
+              ))}
               <div className="flex items-center gap-2">
                 <TplIcon name="mail" size={14} className="gold-text" />{' '}
-                <span className="font-bold">info@fandaukdarbar.org</span>
+                <span className="font-bold">
+                  {contact ? clean(L(contact.email)) : 'info@fandaukdarbar.org'}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <TplIcon name="clock" size={14} className="gold-text" />{' '}
                 <span className="muted">
-                  {L({
-                    bn: 'অফিস: সকাল ৯টা – বাদ আছর • মুসাফিরখানা ২৪ ঘণ্টা',
-                    en: 'Office: 9 AM – after Asr • Musafirkhana 24h',
-                  })}
+                  {contact
+                    ? clean(L(contact.officeHours))
+                    : L({
+                        bn: 'অফিস: সকাল ৯টা – বাদ আছর • মুসাফিরখানা ২৪ ঘণ্টা',
+                        en: 'Office: 9 AM – after Asr • Musafirkhana 24h',
+                      })}
                 </span>
               </div>
             </div>

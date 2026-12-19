@@ -69,7 +69,7 @@ export function SafarModalContent({
               ) : null}
             </div>
             <div className="pb-5">
-              <div className="gold-text text-[11px] font-bold tracking-wider uppercase">
+              <div className="gold-text text-[11px] font-bold">
                 {L(s.d)}
               </div>
               <div className="mt-0.5 text-[13.5px] leading-relaxed font-semibold">
@@ -126,10 +126,6 @@ export function ActivitiesSection({
           title={L({
             bn: 'কার্যক্রম ও ইসলাহী সফর',
             en: 'Activities & Islahi Safar',
-          })}
-          sub={L({
-            bn: 'পীর সাহেব কেবলার সঙ্গে সংশোধনী সফর, সাপ্তাহিক দাওয়াহ ও হাওর মেডিকেল ক্যাম্প।',
-            en: 'Reforming journeys with the Pir Sahib, weekly dawah and haor medical camps.',
           })}
         />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

@@ -37,6 +37,9 @@ export async function apiFetch(path: string, init?: RequestInit) {
   const token = await resolveToken();
   return fetch(`${API_BASE_URL}${path}`, {
     ...init,
+    // Browser: let the API's httpOnly token cookie ride along so SSR-style
+    // cookie auth also works from client calls (needs credentials on CORS).
+    ...(typeof window !== 'undefined' ? { credentials: 'include' as const } : {}),
     headers: {
       Accept: 'application/json',
       ...(token ? { Authorization: `Token ${token}` } : {}),
@@ -81,7 +84,15 @@ export async function withApiFallback<T>(
   if (!API_ENABLED) return fallback();
   try {
     return await remote();
-  } catch {
+  } catch (error) {
+    // Never mask an API failure silently in development: mock data is a
+    // fallback, not a silent substitute for the real backend.
+    if (process.env.NODE_ENV !== 'production') {
+      console.error(
+        '[withApiFallback] API producer failed — falling back to mock data:',
+        error,
+      );
+    }
     return fallback();
   }
 }

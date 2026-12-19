@@ -279,11 +279,11 @@ export function Player({ locale }: { locale: Locale }) {
             </div>
             <div className="muted flex items-center gap-2 text-[10.5px]">
               <span className="gold-text font-bold">
-                {locale === 'bn' ? 'জিকির সিন্থ' : 'ZIKR SYNTH'}
+                {locale === 'bn' ? 'জিকির' : 'Zikr'}
               </span>
               <span>•</span>
               <span>
-                {locale === 'bn' ? 'Web Audio লাইভ' : 'Web Audio live'}
+                {locale === 'bn' ? 'সরাসরি' : 'Live'}
               </span>
               <span className="hidden sm:inline">•</span>
               <span

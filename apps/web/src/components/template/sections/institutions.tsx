@@ -134,10 +134,6 @@ export function InstitutionsSection({
             bn: 'প্রতিষ্ঠান ও সমাজকল্যাণ',
             en: 'Institutions & Welfare',
           })}
-          sub={L({
-            bn: 'আল-মুজাহিদ ফাউন্ডেশনের ছাতার নিচে চারটি সেবা-প্রতিষ্ঠান — শিক্ষা, এতিম, চিকিৎসা ও মেহমানদারি।',
-            en: 'Four serving institutions under the Al-Mujahid umbrella — education, orphans, medicine and hospitality.',
-          })}
         />
         <div
           className="mb-8 grid grid-cols-2 gap-3.5 lg:grid-cols-4"

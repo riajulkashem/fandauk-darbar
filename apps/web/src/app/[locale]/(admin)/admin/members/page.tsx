@@ -35,7 +35,7 @@ export default async function AdminMembersPage({
   if (moduleBlocked(role, 'members')) {
     return (
       <section>
-        <AdminPageHeader title={t('members.title')} summary={t('members.summary')} />
+        <AdminPageHeader title={t('members.title')} />
         <RestrictedPanel locale={locale} />
       </section>
     );
@@ -52,7 +52,7 @@ export default async function AdminMembersPage({
     <section>
       <AdminPageHeader
         title={t('members.title')}
-        summary={role === 'donor_member' ? t('dashboard.donorNote') : t('members.summary')}
+        summary={role === 'donor_member' ? t('dashboard.donorNote') : undefined}
       />
 
       {showTotals ? (

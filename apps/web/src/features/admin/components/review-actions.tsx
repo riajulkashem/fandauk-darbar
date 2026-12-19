@@ -33,13 +33,18 @@ export function ReviewActions({
 
   async function act(target: string | undefined, result: Exclude<Outcome, null>) {
     if (busy) return;
+    if (API_ENABLED && !target) {
+      // No server endpoint for this row — never fake a done state.
+      fdsToast(t('actions.requestFailed'), 'err');
+      return;
+    }
     if (API_ENABLED && target) {
       setBusy(true);
       try {
         await apiJson(target, { method: 'POST', body: '{}' });
       } catch {
         setBusy(false);
-        fdsToast('API error — please try again', 'err');
+        fdsToast(t('actions.requestFailed'), 'err');
         return;
       }
       setBusy(false);
@@ -82,28 +87,5 @@ export function ReviewActions({
         {t('actions.reject')}
       </button>
     </span>
-  );
-}
-
-/** Demo-only toast button (export / new entry placeholders). */
-export function DemoToastButton({
-  label,
-  message,
-  variant = 'soft',
-}: {
-  label: string;
-  message: string;
-  variant?: 'soft' | 'gold' | 'line';
-}) {
-  const cls =
-    variant === 'gold' ? 'btn-gold' : variant === 'line' ? 'btn-line' : 'btn-soft';
-  return (
-    <button
-      type="button"
-      className={cn(cls, '!px-4 !py-2 !text-[13px]')}
-      onClick={() => fdsToast(message, 'info')}
-    >
-      {label}
-    </button>
   );
 }

@@ -13,7 +13,8 @@ import { FUNDS, METHODS } from '@/lib/template-data';
 import { loc, tMoney } from '@/lib/template';
 import { Corners, RouteHeader } from '@/components/template/primitives';
 import { TplIcon } from '@/components/template/tpl-icon';
-import { fdsCopyText } from '@/components/template/toast';
+import { fdsCopyText, fdsToast } from '@/components/template/toast';
+import { API_ENABLED } from '@/lib/api';
 import { withLocale } from '@/lib/utils';
 import { donationRepository } from '../repository';
 import { PURPOSE_TO_FUND } from '../fund-map';
@@ -88,12 +89,28 @@ export function MockGateway() {
   const fundKey = PURPOSE_TO_FUND[order.purpose];
   const fund = FUNDS[fundKey];
   const method =
-    METHODS.find((m) => m.id === order.method) ?? METHODS[0];
+    METHODS.find(
+      (m) =>
+        m.id === order.method ||
+        (order.method &&
+          m.id.toLowerCase().includes(order.method.toLowerCase())),
+    ) ?? null;
 
   async function confirm() {
     if (processing) return;
     setProcessing(true);
-    await donationRepository.setOutcome(order!.id, 'success');
+    try {
+      await donationRepository.setOutcome(order!.id, 'success');
+    } catch {
+      setProcessing(false);
+      fdsToast(
+        locale === 'bn'
+          ? 'পেমেন্ট নিশ্চিত করা যায়নি — আবার চেষ্টা করুন'
+          : 'Could not confirm the payment — please try again',
+        'err',
+      );
+      return;
+    }
     router.push(
       withLocale(locale, `/donate/result?order=${order!.id}`),
     );
@@ -122,13 +139,13 @@ export function MockGateway() {
             <span className="chip">
               <span
                 className="h-2 w-2 rounded-full"
-                style={{ background: method.dot }}
+                style={{ background: method?.dot }}
               />
-              {method.id}
+              {method?.id ?? order.method ?? '—'}
             </span>
           </div>
           <div className="my-7 text-center">
-            <div className="muted text-[12px] font-bold tracking-widest uppercase">
+            <div className="muted text-[12px] font-bold">
               {L({ bn: 'প্রদেয় পরিমাণ', en: 'Amount Due' })}
             </div>
             <div className="gold-grad font-enD mt-2 text-5xl font-bold">
@@ -138,6 +155,7 @@ export function MockGateway() {
               {order.donorName ?? '—'} • {order.mobile ?? '—'}
             </div>
           </div>
+          {!API_ENABLED && method ? (
           <div
             className="rounded-2xl p-4"
             style={{
@@ -145,7 +163,7 @@ export function MockGateway() {
               border: '1px solid var(--glass-border)',
             }}
           >
-            <div className="muted text-[11px] font-bold tracking-wider uppercase">
+            <div className="muted text-[11px] font-bold">
               {L({ bn: 'অফিসিয়াল অ্যাকাউন্ট', en: 'Official Account' })} —{' '}
               {method.id}
             </div>
@@ -168,6 +186,7 @@ export function MockGateway() {
               {L(method.type)}
             </div>
           </div>
+          ) : null}
           <ol className="muted mt-4 space-y-2 text-[12.5px]">
             {STEPS.map((s, i) => (
               <li key={i} className="flex gap-2.5">
@@ -197,8 +216,8 @@ export function MockGateway() {
             <TplIcon name="warn" size={15} className="mt-0.5 flex-none" />
             <span>
               {L({
-                bn: 'ডেমো পরিবেশ: “নিশ্চিত করুন” চাপলে সিমুলেটেড ভেরিফিকেশন হয়ে রসিদ তৈরি হবে; প্রকৃত অর্থ কর্তন হয় না।',
-                en: 'Demo environment: “Confirm” runs a simulated verification and issues a receipt; no real money moves.',
+                bn: 'ডেমো দান — প্রকৃত অর্থ কর্তন হয় না।',
+                en: 'Demo donation — no real payment is taken.',
               })}
             </span>
           </div>

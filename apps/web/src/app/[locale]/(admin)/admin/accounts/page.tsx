@@ -31,7 +31,7 @@ export default async function AdminAccountsPage({
   if (moduleBlocked(role, 'accounts')) {
     return (
       <section>
-        <AdminPageHeader title={t('accounts.title')} summary={t('accounts.summary')} />
+        <AdminPageHeader title={t('accounts.title')} />
         <RestrictedPanel locale={locale} />
       </section>
     );
@@ -51,7 +51,7 @@ export default async function AdminAccountsPage({
     <section>
       <AdminPageHeader
         title={t('accounts.title')}
-        summary={t('accounts.summary')}
+       
         actions={
           <>
             <ExportLedgerButton label={t('actions.exportDemo')} />

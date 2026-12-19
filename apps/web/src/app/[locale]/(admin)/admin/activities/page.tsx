@@ -20,7 +20,7 @@ export default async function AdminActivitiesPage({
   if (moduleBlocked(role, 'activities')) {
     return (
       <section>
-        <AdminPageHeader title={t('activities.title')} summary={t('activities.summary')} />
+        <AdminPageHeader title={t('activities.title')} />
         <RestrictedPanel locale={locale} />
       </section>
     );
@@ -31,7 +31,7 @@ export default async function AdminActivitiesPage({
 
   return (
     <section>
-      <AdminPageHeader title={t('activities.title')} summary={t('activities.summary')} />
+      <AdminPageHeader title={t('activities.title')} />
       <SectionCard title={t('activities.title')}>
         <TableWrap>
           <table className="tbl">

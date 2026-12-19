@@ -6,6 +6,16 @@ export interface DonorProfile {
   id: string;
   name: Record<Locale, string>;
   mobile: string;
+  email?: string;
+  village?: Record<Locale, string>;
+}
+
+/** Editable self-service profile fields (PATCH /auth/me/). */
+export interface ProfileUpdate {
+  email?: string;
+  name: Record<Locale, string>;
+  mobile: string;
+  village: Record<Locale, string>;
 }
 
 /** One row of the donor's own history (sample records + own mock orders). */

@@ -24,7 +24,7 @@ import { Corners, SecHead, TemplateModal, dispCls } from '../primitives';
 import { TplIcon } from '../tpl-icon';
 import { fdsCopyText, fdsToast } from '../toast';
 
-const MAHFIL_TS = Date.parse('2027-02-11T09:00:00+06:00');
+
 
 type TplEvent = (typeof EVENTS)[number];
 type EcatKey = keyof typeof ECAT;
@@ -48,11 +48,11 @@ function uid(prefix: string): string {
   return `${prefix}-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 }
 
-function useCountdown(locale: Locale) {
+function useCountdown(targetTs: number) {
   const [parts, setParts] = useState({ d: 0, h: 0, m: 0, s: 0 });
   useEffect(() => {
     const update = () => {
-      let ms = MAHFIL_TS - Date.now();
+      let ms = targetTs - Date.now();
       if (ms < 0) ms = 0;
       setParts({
         d: Math.floor(ms / 864e5),
@@ -64,7 +64,7 @@ function useCountdown(locale: Locale) {
     update();
     const id = window.setInterval(update, 1000);
     return () => window.clearInterval(id);
-  }, [locale]);
+  }, [targetTs]);
   return parts;
 }
 
@@ -209,7 +209,17 @@ export function MahfilSection({
   const eventList = events ?? EVENTS;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
   const [filter, setFilter] = useState<string>('all');
-  const cd = useCountdown(locale);
+  // Hero tile + countdown follow the actual next major gathering: the
+  // next upcoming annual event when one exists, else the next upcoming
+  // event, else the earliest listed.
+  const sorted = [...eventList].sort((a, b) => a.date.localeCompare(b.date));
+  const today = todayISO();
+  const upcoming = sorted.filter((e) => e.date >= today);
+  const nextEvent =
+    upcoming.find((e) => e.cat === 'annual') ?? upcoming[0] ?? sorted[0];
+  const cd = useCountdown(
+    nextEvent ? Date.parse(`${nextEvent.date}T09:00:00+06:00`) : 0,
+  );
   const [passEvent, setPassEvent] = useState<TplEvent | null>(null);
   const [passData, setPassData] = useState<GuestPass | null>(null);
   const [formError, setFormError] = useState(false);
@@ -235,7 +245,7 @@ export function MahfilSection({
     ['cd-s', cd.s, { bn: 'সেকেন্ড', en: 'Sec' }],
   ];
 
-  const submitPass = (e: FormEvent<HTMLFormElement>) => {
+  const submitPass = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const name = String(fd.get('pname') ?? '').trim();
@@ -251,24 +261,40 @@ export function MahfilSection({
       return;
     }
     setFormError(false);
+    let passId = uid('FDS');
     if (API_ENABLED) {
-      // Dynamic mode: register the booking request with the backend
-      // (pass still renders locally; failures stay silent/offline-safe).
-      void apiJson('/api/v1/mahfil/bookings/', {
-        method: 'POST',
-        body: JSON.stringify({
-          name,
-          mobile: '',
-          district,
-          preferred_date: passEvent.date,
-          event_type_bn: String(fd.get('pgroup') ?? ''),
-          event_type_en: String(fd.get('pgroup') ?? ''),
-          slot_code: passEvent.id,
-        }),
-      }).catch(() => undefined);
+      // Dynamic mode: register the booking request with the backend and
+      // use its reference code on the pass; failures show an error and
+      // no pass is generated.
+      try {
+        const created = await apiJson<{ code?: string }>(
+          '/api/v1/mahfil/bookings/',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              name,
+              mobile: '',
+              district,
+              preferred_date: passEvent.date,
+              event_type_bn: String(fd.get('pgroup') ?? ''),
+              event_type_en: String(fd.get('pgroup') ?? ''),
+              slot_code: passEvent.id,
+            }),
+          },
+        );
+        if (created.code) passId = created.code;
+      } catch {
+        fdsToast(
+          locale === 'bn'
+            ? 'পাস তৈরি করা যায়নি — আবার চেষ্টা করুন'
+            : 'Could not generate the pass — please try again',
+          'err',
+        );
+        return;
+      }
     }
     setPassData({
-      id: uid('FDS'),
+      id: passId,
       event: passEvent.id,
       name,
       district,
@@ -293,10 +319,6 @@ export function MahfilSection({
             bn: 'মাহফিল ক্যালেন্ডার ও বুকিং',
             en: 'Mahfil Calendar & Booking',
           })}
-          sub={L({
-            bn: 'বার্ষিক মাহফিল, মাসিক জিকির, ওরস ও সেমিনার — মেহমান পাস ও মুসাফিরখানা বুকিংসহ।',
-            en: 'Annual mahfil, monthly zikr, urs and seminars — with guest passes and musafirkhana booking.',
-          })}
         />
 
         <div
@@ -319,17 +341,12 @@ export function MahfilSection({
               <h3
                 className={`${dispCls(locale)} text-2xl font-bold sm:text-3xl`}
               >
-                {L({
-                  bn: 'বার্ষিক ইছালে ছওয়াব মাহফিল',
-                  en: 'Annual Isal-e-Sawab Mahfil',
-                })}
+                {nextEvent ? L(nextEvent.t) : ''}
               </h3>
               <p className="muted mt-1.5 text-[13.5px]">
-                {tFmtDate(locale, '2027-02-11')} •{' '}
-                {L({
-                  bn: 'দরবার ময়দান • সকাল ৯টা',
-                  en: 'Darbar Maidan • 9 AM',
-                })}
+                {nextEvent ? tFmtDate(locale, nextEvent.date) : ''} •{' '}
+                {nextEvent ? L(nextEvent.venue) : ''} •{' '}
+                {nextEvent ? L(nextEvent.time) : ''}
               </p>
             </div>
             <div className="flex gap-2.5" id="countdown" aria-live="polite">
@@ -360,7 +377,7 @@ export function MahfilSection({
           <div className="relative mt-6 flex flex-wrap gap-2.5">
             <button
               className="btn-gold"
-              onClick={() => setPassEvent(eventList[0])}
+              onClick={() => setPassEvent(nextEvent ?? eventList[0])}
             >
               <TplIcon name="ticket" size={16} />{' '}
               {L({
@@ -471,8 +488,7 @@ export function MahfilSection({
                     href={withLocale(locale, `/mahfil/book?event=${e.id}`)}
                     className="btn-gold flex-1 !py-2 text-[12.5px]"
                   >
-                    {L({ bn: 'বুকিং', en: 'Book' })}{' '}
-                    <TplIcon name="arrR" size={13} />
+                    {L({ bn: 'বুকিং', en: 'Book' })}
                   </Link>
                 </div>
               </article>
@@ -621,7 +637,7 @@ export function MahfilSection({
                       borderColor: 'rgba(212,175,55,.4)',
                     }}
                   >
-                    {L({ bn: 'অনুমোদিত', en: 'Approved' })}
+                    {L({ bn: 'মেহমান পাস', en: 'Guest pass' })}
                   </span>
                 </div>
                 <div

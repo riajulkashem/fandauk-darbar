@@ -7,15 +7,10 @@
  * redirected to /login.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
-import { useLocale } from 'next-intl';
 import { PatternDivider } from '@/components/ui/pattern-divider';
-import { withLocale } from '@/lib/utils';
 import { SESSION_KEY } from '../session';
 
 export function AccountGuard({ children }: { children: ReactNode }) {
-  const router = useRouter();
-  const locale = useLocale() as 'bn' | 'en';
   const [authed, setAuthed] = useState(false);
 
   useEffect(() => {
@@ -25,13 +20,23 @@ export function AccountGuard({ children }: { children: ReactNode }) {
     } catch {
       raw = null;
     }
-    if (raw) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- external session sync on mount
-      setAuthed(true);
-    } else {
-      router.replace(withLocale(locale, '/login'));
+    if (!raw) {
+      // The server gates already passed (session cookie present), so the
+      // localStorage copy is the stale one. Rebuild it instead of bouncing
+      // to /login — whose server check would send us straight back here.
+      try {
+        localStorage.setItem(
+          SESSION_KEY,
+          JSON.stringify({ donorId: '', email: '', at: new Date().toISOString() }),
+        );
+      } catch {
+        // storage unavailable — server gate already authorized this render
+      }
     }
-  }, [locale, router]);
+    // One-time localStorage session check on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAuthed(true);
+  }, []);
 
   if (!authed) {
     return (

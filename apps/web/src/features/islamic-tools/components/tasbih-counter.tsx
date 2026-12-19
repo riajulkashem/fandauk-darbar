@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react';
 import type { Locale } from '@/i18n/routing';
 import { TAS_PHRASES } from '@/lib/template-data';
+import type { TasbihDhikr } from '../types';
 import { bnD, tNum } from '@/lib/template';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsToast } from '@/components/template/toast';
@@ -59,7 +60,18 @@ function loadState(): TasbihState {
   }
 }
 
-export function TasbihCounter({ locale }: { locale: Locale }) {
+export function TasbihCounter({
+  locale,
+  dhikrs,
+}: {
+  locale: Locale;
+  /** API mode: repository dhikrs; mock mode keeps template phrases. */
+  dhikrs?: TasbihDhikr[];
+}) {
+  const phrases =
+    dhikrs && dhikrs.length > 0
+      ? dhikrs.map((d) => ({ ar: d.arabic, bn: d.name.bn, en: d.name.en }))
+      : TAS_PHRASES;
   const [state, setState] = useState<TasbihState>(DEFAULT_STATE);
   const [loaded, setLoaded] = useState(false);
 
@@ -79,7 +91,7 @@ export function TasbihCounter({ locale }: { locale: Locale }) {
   }
 
   const phrase =
-    TAS_PHRASES[state.phraseIndex] ?? TAS_PHRASES[0];
+    phrases[state.phraseIndex] ?? phrases[0];
   const bn = locale === 'bn';
   const fmt = (n: number) => (bn ? bnD(n) : String(n));
 
@@ -120,7 +132,7 @@ export function TasbihCounter({ locale }: { locale: Locale }) {
   return (
     <div className="text-center">
       <div className="mb-4 flex flex-wrap justify-center gap-2">
-        {TAS_PHRASES.map((p, i) => (
+        {phrases.map((p, i) => (
           <button
             key={p.en}
             className={`jump-pill${i === state.phraseIndex ? ' on' : ''}`}

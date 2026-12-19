@@ -4,8 +4,11 @@ import { redirect } from 'next/navigation';
 import { LoginForm } from '@/features/donor-area/components/login-form';
 import {
   ADMIN_ROLE_COOKIE,
+  dashboardPathForRole,
   dashboardPathForStoredRole,
 } from '@/features/admin/access';
+import { getCurrentAdminUser } from '@/features/admin/session';
+import { API_ENABLED, API_TOKEN_COOKIE } from '@/lib/api';
 import { SESSION_COOKIE } from '@/features/donor-area/session';
 import { withLocale } from '@/lib/utils';
 import { ShamsaSvg } from '@/components/template/art';
@@ -25,8 +28,18 @@ export default async function LoginPage({
   const locale = (await params).locale as Locale;
   // Already signed in: go straight to THIS role's dashboard
   // (staff -> /admin, donor -> /account) instead of showing the form.
+  // API mode: only a REAL API token counts, verified via /auth/me/ —
+  // a leftover mock-session/role cookie from before the mode switch
+  // renders the form (which clears it and does a real API login).
   const cookieStore = await cookies();
-  if (cookieStore.has(SESSION_COOKIE)) {
+  if (API_ENABLED) {
+    if (cookieStore.has(API_TOKEN_COOKIE)) {
+      const me = await getCurrentAdminUser();
+      if (me.email) {
+        redirect(withLocale(locale, dashboardPathForRole(me.role)));
+      }
+    }
+  } else if (cookieStore.has(SESSION_COOKIE)) {
     redirect(
       withLocale(
         locale,
@@ -61,16 +74,10 @@ export default async function LoginPage({
             </h2>
             <p className="muted mt-3 text-[13px] leading-relaxed">
               {L({
-                bn: 'আপনার দানের ইতিহাস, রসিদ ও সদস্যপদ — এক নিরাপদ জায়গায়। প্রতিটি দানের হিসাব আমানত হিসেবে সংরক্ষিত।',
-                en: 'Your donation history, receipts and membership — in one secure place. Every gift is kept as a trust.',
+                bn: 'দানের ইতিহাস ও রসিদ',
+                en: 'Donation history and receipts',
               })}
             </p>
-          </div>
-          <div className="muted relative mt-8 text-[12px]">
-            {L({
-              bn: 'ডেমো পরিবেশ — যেকোনো ইমেইল/পাসওয়ার্ড (৪+ অক্ষর) দিয়ে প্রবেশ করা যায়।',
-              en: 'Demo environment — any email/password (4+ chars) signs you in.',
-            })}
           </div>
         </div>
         <div className="p-8 sm:p-10">

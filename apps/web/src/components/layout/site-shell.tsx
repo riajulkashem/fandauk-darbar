@@ -4,6 +4,7 @@ import { Player } from '../template/player';
 import { ToastRoot } from '../template/primitives';
 import { Footer } from './footer';
 import { Header } from './header';
+import { contentRepository } from '@/features/content/repository';
 
 /**
  * Shared public shell — template chrome (fixed glass header, footer,
@@ -18,6 +19,7 @@ export async function SiteShell({
   children: React.ReactNode;
 }) {
   const common = await getTranslations({ locale, namespace: 'common' });
+  const contact = await contentRepository.contact();
 
   return (
     <div className="content-layer flex min-h-screen flex-col">
@@ -31,7 +33,7 @@ export async function SiteShell({
       <main id="main-content" className="flex-1 pt-16">
         {children}
       </main>
-      <Footer locale={locale} />
+      <Footer locale={locale} contact={contact} />
       <Player locale={locale} />
       <ToastRoot />
     </div>

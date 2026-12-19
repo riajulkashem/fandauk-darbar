@@ -37,7 +37,7 @@ export function SecHead({
 }: {
   n: number;
   title: ReactNode;
-  sub: ReactNode;
+  sub?: ReactNode;
   locale: Locale;
   /** When set (home sections), renders the template "Full page" btn-line. */
   fullPageHref?: string;
@@ -53,24 +53,20 @@ export function SecHead({
       <div>
         <div className="mb-2 flex items-center gap-3">
           <span className="chip cat-gold font-enD">{idx}</span>
-          <span className="muted text-[11px] font-bold tracking-[.22em] uppercase">
-            {locale === 'bn' ? 'ফান্দাউক দরবার শরীফ' : 'Fandauk Darbar Sharif'}
-          </span>
         </div>
         <h2
           className={`${dispCls(locale)} text-3xl ${locale === 'bn' ? 'leading-[1.35]' : 'leading-tight'} font-bold sm:text-4xl`}
         >
           {title}
         </h2>
-        <p className="muted mt-2 max-w-2xl text-[14.5px]">{sub}</p>
+        {sub ? <p className="muted mt-2 max-w-2xl text-[14.5px]">{sub}</p> : null}
       </div>
       {fullPageHref ? (
         <Link
           href={fullPageHref}
           className="btn-line !px-4 !py-2 text-[13px]"
         >
-          {fullPageLabel ?? (locale === 'bn' ? 'পূর্ণ পাতা' : 'Full page')}{' '}
-          <TplIcon name="arrR" size={15} />
+          {fullPageLabel ?? (locale === 'bn' ? 'পূর্ণ পাতা' : 'Full page')}
         </Link>
       ) : null}
     </div>

@@ -8,6 +8,7 @@ import {
   DEMO_STAFF_BY_ROLE,
   visibleModules,
 } from '@/features/admin/access';
+import { SESSION_COOKIE } from '@/features/donor-area/session';
 import {
   AdminNav,
   type AdminNavGroup,
@@ -16,7 +17,11 @@ import {
 import { DemoLogoutButton } from '@/features/admin/components/role-switcher';
 import { TopBar } from '@/features/admin/components/top-bar';
 import { adminRepository } from '@/features/admin/repository';
-import { getCurrentAdminRole } from '@/features/admin/session';
+import { API_ENABLED, API_TOKEN_COOKIE } from '@/lib/api';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { canViewFinance } from '@/features/admin/access';
+import { getCurrentAdminUser } from '@/features/admin/session';
 import type { AdminModule } from '@/features/admin/types';
 import type { Locale } from '@/i18n/routing';
 import { formatNumber } from '@/lib/format';
@@ -42,6 +47,7 @@ const MODULE_ICONS: Record<AdminModule, string> = {
   users: 'user',
   settings: 'reset',
   audit: 'eye',
+  profile: 'user',
 };
 
 const MODULE_PATHS: Record<AdminModule, string> = {
@@ -59,6 +65,7 @@ const MODULE_PATHS: Record<AdminModule, string> = {
   users: '/admin/users',
   settings: '/admin/settings',
   audit: '/admin/audit',
+  profile: '/admin/profile',
 };
 
 const GROUP_MODULES: Array<{ key: string; modules: AdminModule[] }> = [
@@ -76,7 +83,7 @@ const GROUP_MODULES: Array<{ key: string; modules: AdminModule[] }> = [
     ],
   },
   { key: 'communication', modules: ['content', 'inbox', 'messages'] },
-  { key: 'system', modules: ['users', 'settings', 'audit'] },
+  { key: 'system', modules: ['users', 'settings', 'audit', 'profile'] },
 ];
 
 /**
@@ -93,11 +100,39 @@ export default async function AdminLayout({
   params,
 }: LayoutProps<'/[locale]'>) {
   const locale = (await params).locale as Locale;
-  const role = await getCurrentAdminRole();
+  // Server guard: no session → login; donors belong in /account.
+  // API mode: require the real API token cookie (a stale mock-session
+  // cookie from before the mode switch must bounce to /login, where
+  // the form clears it and performs a real API login).
+  const cookieStore = await cookies();
+  if (API_ENABLED) {
+    if (!cookieStore.has(API_TOKEN_COOKIE)) {
+      redirect(withLocale(locale, '/login'));
+    }
+  } else if (!cookieStore.has(SESSION_COOKIE)) {
+    redirect(withLocale(locale, '/login'));
+  }
+  const meUser = await getCurrentAdminUser();
+  // API mode with a token cookie whose /auth/me/ fails (expired or
+  // deleted token) → back to login instead of mock-fallback data.
+  if (API_ENABLED && !meUser.email) {
+    redirect(withLocale(locale, '/login'));
+  }
+  const role = meUser.role;
+  if (role === 'donor_member') {
+    redirect(withLocale(locale, '/account'));
+  }
   const t = await getTranslations({ locale, namespace: 'admin' });
   const site = await getTranslations({ locale, namespace: 'site' });
   const me = DEMO_STAFF_BY_ROLE[role];
-  const meName = pickLocalized(me.name, locale);
+  // Demo identities are mock-mode only — never label a real API user
+  // with the demo staff name/email when /auth/me/ has no profile.
+  const meName = meUser.name
+    ? pickLocalized(meUser.name, locale)
+    : !API_ENABLED
+      ? pickLocalized(me.name, locale)
+      : (meUser.email ?? '');
+  const meEmail = meUser.email ?? (!API_ENABLED ? me.email : '');
   const d = await adminRepository.dashboard(role);
 
   const badgeFor = (mod: AdminModule): number | undefined => {
@@ -124,15 +159,15 @@ export default async function AdminLayout({
   })).filter((g) => g.items.length > 0);
   const flatItems = groups.flatMap((g) => g.items);
 
-  const pendingCount = d.pendingDonations + d.pendingInbox + d.pendingBookings;
-  const bellHref = withLocale(
-    locale,
-    role === 'content_editor' || role === 'super_admin'
-      ? '/admin/inbox'
-      : role === 'accountant'
-        ? '/admin/donations'
-        : '/admin',
-  );
+  // Bell badge counts only queues this role can open; destination is the
+  // largest such queue.
+  const queues: Array<{ path: string; count: number }> = [];
+  if (canViewFinance(role)) queues.push({ path: '/admin/donations', count: d.pendingDonations });
+  if (visible.has('inbox')) queues.push({ path: '/admin/inbox', count: d.pendingInbox });
+  if (visible.has('mahfil')) queues.push({ path: '/admin/mahfil', count: d.pendingBookings });
+  const pendingCount = queues.reduce((s, q) => s + q.count, 0);
+  const bellTarget = queues.sort((a, b) => b.count - a.count)[0];
+  const bellHref = withLocale(locale, bellTarget?.path ?? '/admin');
   const initials = meName
     .split(/[\s.]+/)
     .filter(Boolean)
@@ -155,7 +190,7 @@ export default async function AdminLayout({
             className="rounded-lg bg-white/10 p-0.5"
           />
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-[10.5px] font-bold tracking-[0.16em] text-[#d4af37] uppercase">
+            <p className="truncate text-[11px] font-bold text-[#d4af37]">
               {site('name')}
             </p>
             <p className="truncate text-[15px] font-bold text-white">{t('title')}</p>
@@ -168,38 +203,42 @@ export default async function AdminLayout({
 
         <div className="flex-none border-t border-white/10 p-4">
           <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[#d4af37] text-[13px] font-bold text-[#1a1208]">
-              {initials}
-            </span>
-            <div className="min-w-0 flex-1 leading-tight">
-              <p className="truncate text-[13px] font-semibold text-white">{meName}</p>
-              <p className="truncate text-[11px] text-white/55">{me.email}</p>
-            </div>
+            <Link
+              href={withLocale(locale, '/admin/profile')}
+              className="flex min-w-0 flex-1 items-center gap-3"
+              title={t('nav.profile')}
+            >
+              <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[#d4af37] text-[13px] font-bold text-[#1a1208]">
+                {initials}
+              </span>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-[13px] font-semibold text-white">{meName}</span>
+                <span className="block truncate text-[11px] text-white/55">{meEmail}</span>
+              </span>
+            </Link>
             <DemoLogoutButton label={t('logoutDemo')} />
           </div>
           <span className="mt-3 inline-flex rounded-md bg-white/10 px-2 py-1 text-[11px] font-bold text-white">
             {t(`roles.${role}`)}
           </span>
-          <p className="mt-2 text-[11.5px] leading-5 text-white/50">
-            {t(`roleSummaries.${role}`)}
-          </p>
         </div>
       </aside>
 
       {/* Main column, offset by the fixed sidebar width */}
       <div className="flex min-h-screen flex-col lg:pl-[260px]">
-        {/* Demo strip (scrolls away; topbar sticks below it) */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#ecd28a] bg-[#fdf0c5] px-4 py-2 sm:px-6">
-          <span className="chip cat-gold !border-[#ecd9a0]">{t('demoBadge')}</span>
-          <p className="text-[12px] font-semibold text-[#7a5c14]">{t('demoNote')}</p>
-          <Link
-            href={withLocale(locale, '/')}
-            className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-bold text-[#7a5c14] hover:underline"
-          >
-            <TplIcon name="homeI" size={14} />
-            {t('viewPublicSite')}
-          </Link>
-        </div>
+        {/* Demo strip (mock mode only; scrolls away, topbar sticks below it) */}
+        {!API_ENABLED ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#ecd28a] bg-[#fdf0c5] px-4 py-2 sm:px-6">
+            <span className="chip cat-gold !border-[#ecd9a0]">{t('demoBadge')}</span>
+            <Link
+              href={withLocale(locale, '/')}
+              className="ml-auto inline-flex items-center gap-1.5 text-[12px] font-bold text-[#7a5c14] hover:underline"
+            >
+              <TplIcon name="homeI" size={14} />
+              {t('viewPublicSite')}
+            </Link>
+          </div>
+        ) : null}
 
         <TopBar
           locale={locale}
@@ -219,10 +258,11 @@ export default async function AdminLayout({
           {children}
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--adm-line)] pt-4 text-[12px]" style={{ color: 'var(--adm-mute)' }}>
             <span>
-              {site('name')} · {t('title')}
+              {site('name')}, {t('title')}
             </span>
             <span>
-              {t('footerNote')} · {t(`roles.${role}`)} · {formatNumber(locale, 2026)}
+              {!API_ENABLED ? `${t('footerNote')}, ` : ''}
+              {t(`roles.${role}`)}, {formatNumber(locale, 2026)}
             </span>
           </footer>
         </main>

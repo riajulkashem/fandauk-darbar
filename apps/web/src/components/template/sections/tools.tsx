@@ -10,7 +10,9 @@ import type { Locale } from '@/i18n/routing';
 import { todayDhakaISO } from '@/features/islamic-tools/prayer';
 import type {
   DistrictOption,
+  DuaCategory,
   PrayerSettings,
+  TasbihDhikr,
 } from '@/features/islamic-tools/types';
 import { DuasPanel } from '@/features/islamic-tools/components/duas-panel';
 import { HijriCalendar } from '@/features/islamic-tools/components/hijri-calendar';
@@ -40,12 +42,17 @@ export function ToolsSection({
   initialTool = 'zakat',
   districts,
   settings,
+  dhikrs,
+  duas,
 }: {
   locale: Locale;
   standalone?: boolean;
   initialTool?: ToolKey;
   districts: DistrictOption[];
   settings: PrayerSettings;
+  /** API mode only: repository dhikrs/duas (template data in mock mode). */
+  dhikrs?: TasbihDhikr[];
+  duas?: DuaCategory[];
 }) {
   const L = (v: { bn: string; en: string }) => loc(v, locale);
   const [tool, setTool] = useState<ToolKey>(initialTool);
@@ -62,9 +69,9 @@ export function ToolsSection({
     ) : tool === 'qibla' ? (
       <QiblaFinder districts={districts} locale={locale} />
     ) : tool === 'zakat' ? (
-      <ZakatCalculator locale={locale} />
+      <ZakatCalculator locale={locale} silverRate={settings.nisab.silverPerGram} />
     ) : tool === 'tasbih' ? (
-      <TasbihCounter locale={locale} />
+      <TasbihCounter locale={locale} dhikrs={dhikrs} />
     ) : tool === 'hijri' ? (
       <HijriCalendar
         locale={locale}
@@ -72,7 +79,7 @@ export function ToolsSection({
         todayISO={todayISO}
       />
     ) : (
-      <DuasPanel locale={locale} />
+      <DuasPanel locale={locale} duas={duas} />
     );
 
   return (
@@ -83,10 +90,6 @@ export function ToolsSection({
           locale={locale}
           fullPageHref={standalone ? undefined : withLocale(locale, '/tools')}
           title={L({ bn: 'ইসলামী টুলস', en: 'Islamic Tools' })}
-          sub={L({
-            bn: 'আপনার অবস্থান অনুযায়ী হানাফি নামাজের সময় ও কিবলা, সাথে যাকাত, তসবিহ, হিজরি পঞ্জিকা ও মাসনুন দুআ — সব এক জায়গায়।',
-            en: 'Hanafi prayer times and qibla for your location, plus zakat, tasbih, hijri calendar and masnoon duas — in one place.',
-          })}
         />
         <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
           <div

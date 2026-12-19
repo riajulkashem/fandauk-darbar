@@ -3,8 +3,16 @@ import { expect, test } from '@playwright/test';
 /**
  * Admin panel demo-role flows (Bangla-default): super admin sees every
  * module with ledger totals; accountant/editor are blocked from each
- * other's modules; donor_member only ever sees their own records.
+ * other's modules; staff land on /admin after login, donors on /account.
  */
+
+async function loginAsSuper(page: import('@playwright/test').Page) {
+  await page.goto('/login');
+  await page.getByLabel('ইমেইল *').fill('super@demo.fandauk.local');
+  await page.getByLabel('পাসওয়ার্ড *').fill('demo1234');
+  await page.getByRole('button', { name: 'সাইন ইন', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+}
 
 async function switchRole(
   page: import('@playwright/test').Page,
@@ -18,7 +26,7 @@ async function switchRole(
 test('super admin sees dashboard, ledger totals and all modules', async ({
   page,
 }) => {
-  await page.goto('/admin');
+  await loginAsSuper(page);
   await expect(page.getByText('ডেমো প্যানেল')).toBeVisible();
   await expect(page.getByText('মোট আয় (সব তহবিল)')).toBeVisible();
   await expect(page.getByText('ব্যবহারকারী ও ভূমিকা').first()).toBeVisible();
@@ -31,7 +39,7 @@ test('super admin sees dashboard, ledger totals and all modules', async ({
 test('accountant cannot open content; editor cannot open accounts', async ({
   page,
 }) => {
-  await page.goto('/admin');
+  await loginAsSuper(page);
   await switchRole(page, 'accountant');
   await page.goto('/admin/content');
   await expect(
@@ -48,12 +56,18 @@ test('accountant cannot open content; editor cannot open accounts', async ({
   await expect(page.getByText('পর্যালোচনা বাকি অনুরোধ')).toBeVisible();
 });
 
-test('donor_member demo view only shows their own donations', async ({
+test('signed-out visitor is sent to login; donor login lands on /account', async ({
   page,
 }) => {
   await page.goto('/admin');
-  await switchRole(page, 'donor_member');
-  await page.goto('/admin/donations');
-  await expect(page.getByText('মোঃ নমুনা উত্তম').first()).toBeVisible();
-  await expect(page.getByText(/রফিকুল ইসলাম \(নমুনা\)/)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.goto('/login');
+  await page.getByLabel('ইমেইল *').fill('donor@demo.fandauk.local');
+  await page.getByLabel('পাসওয়ার্ড *').fill('demo1234');
+  await page.getByRole('button', { name: 'সাইন ইন', exact: true }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/account$/);
 });

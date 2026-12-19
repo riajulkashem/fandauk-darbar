@@ -13,6 +13,10 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { Locale } from '@/i18n/routing';
 import { SESSION_KEY } from '@/features/donor-area/session';
+import {
+  ROLE_STORAGE_KEY,
+  dashboardPathForStoredRole,
+} from '@/features/admin/access';
 import { withLocale } from '@/lib/utils';
 import { loc } from '@/lib/template';
 import { TplIcon } from '../template/tpl-icon';
@@ -179,6 +183,8 @@ export function Header({ locale }: { locale: Locale }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [loggedIn, setLoggedIn] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [accountPath, setAccountPath] = useState('/login');
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -186,9 +192,24 @@ export function Header({ locale }: { locale: Locale }) {
     setMobileOpen(false);
     setOpenMenu(null);
     try {
-      setLoggedIn(Boolean(localStorage.getItem(SESSION_KEY)));
+      const raw = localStorage.getItem(SESSION_KEY);
+      setLoggedIn(Boolean(raw));
+      if (raw) {
+        const parsed = JSON.parse(raw) as { email?: string };
+        setUserEmail(parsed.email || null);
+      } else {
+        setUserEmail(null);
+      }
+      // Staff land on /admin, donors on /account — never the wrong area.
+      setAccountPath(
+        raw
+          ? dashboardPathForStoredRole(localStorage.getItem(ROLE_STORAGE_KEY))
+          : '/login',
+      );
     } catch {
       setLoggedIn(false);
+      setUserEmail(null);
+      setAccountPath('/login');
     }
   }, [pathname]);
 
@@ -216,9 +237,11 @@ export function Header({ locale }: { locale: Locale }) {
     ...MOBILE_ALL,
     [
       loggedIn ? 'account' : 'login',
-      loggedIn ? '/account' : '/login',
+      accountPath,
       loggedIn
-        ? { bn: 'আমার দান', en: 'My Donations' }
+        ? accountPath === '/admin'
+          ? { bn: 'ড্যাশবোর্ড', en: 'Dashboard' }
+          : { bn: 'আমার দান', en: 'My Donations' }
         : { bn: 'লগইন', en: 'Sign In' },
     ],
   ];
@@ -258,11 +281,11 @@ export function Header({ locale }: { locale: Locale }) {
                   locale,
                 )}
               </span>
-              <span className="muted block text-[9.5px] tracking-[.14em] uppercase">
+              <span className="muted block text-[10px]">
                 {loc(
                   {
-                    bn: 'নাসিরনগর • ব্রাহ্মণবাড়িয়া',
-                    en: 'Nasirnagar • Brahmanbaria',
+                    bn: 'নাসিরনগর, ব্রাহ্মণবাড়িয়া',
+                    en: 'Nasirnagar, Brahmanbaria',
                   },
                   locale,
                 )}
@@ -368,13 +391,24 @@ export function Header({ locale }: { locale: Locale }) {
                 size={17}
               />
             </button>
+            {loggedIn && userEmail ? (
+              <span className="hidden max-w-36 truncate text-[12px] font-semibold xl:block">
+                {userEmail}
+              </span>
+            ) : null}
             <Link
-              href={withLocale(
-                locale,
-                loggedIn ? '/account' : '/login',
-              )}
+              href={withLocale(locale, accountPath)}
               className="icon-btn"
-              aria-label="account"
+              aria-label={
+                loggedIn
+                  ? userEmail || 'account'
+                  : loc({ bn: 'লগইন', en: 'Sign In' }, locale)
+              }
+              title={
+                loggedIn
+                  ? userEmail || undefined
+                  : loc({ bn: 'লগইন', en: 'Sign In' }, locale)
+              }
             >
               <TplIcon name="user" size={17} />
             </Link>

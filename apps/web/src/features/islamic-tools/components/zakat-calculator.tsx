@@ -59,11 +59,19 @@ const FIELDS: Array<{
   },
 ];
 
-export function ZakatCalculator({ locale }: { locale: Locale }) {
+export function ZakatCalculator({
+  locale,
+  silverRate,
+}: {
+  locale: Locale;
+  /** Admin-configurable silver price per gram (settings.nisab); 160 fallback. */
+  silverRate?: number;
+}) {
   const L = (v: { bn: string; en: string }) => loc(v, locale);
   const router = useRouter();
+  const defaultRate = silverRate ?? 160;
   const [values, setValues] = useState<Record<string, number>>(() => {
-    const init: Record<string, number> = { rate: 160 };
+    const init: Record<string, number> = { rate: defaultRate };
     FIELDS.forEach((f) => {
       init[f.key] = f.def;
     });
@@ -71,7 +79,7 @@ export function ZakatCalculator({ locale }: { locale: Locale }) {
   });
 
   const get = (k: string) => Math.max(0, values[k] || 0);
-  const rate = get('rate') || 160;
+  const rate = get('rate') || defaultRate;
   const nisab = 612.36 * rate;
   const net =
     get('cash') +
@@ -110,7 +118,7 @@ export function ZakatCalculator({ locale }: { locale: Locale }) {
   };
 
   const reset = () => {
-    const init: Record<string, number> = { rate: values.rate || 160 };
+    const init: Record<string, number> = { rate: values.rate || defaultRate };
     FIELDS.forEach((f) => {
       init[f.key] = 0;
     });
@@ -159,7 +167,7 @@ export function ZakatCalculator({ locale }: { locale: Locale }) {
             id="zakat-rate"
             type="number"
             min="1"
-            value={values.rate ?? 160}
+            value={values.rate ?? defaultRate}
             onChange={(e) => set('rate', Number(e.target.value) || 0)}
           />
         </div>

@@ -116,7 +116,7 @@ export function ActivityTabs({ activities, safars, locale }: ActivityTabsProps) 
                       </span>
                       <span className="text-text/60">
                         {' '}
-                        · {pickLocalized(safar.dateLabel, locale)}
+                        , {pickLocalized(safar.dateLabel, locale)}
                       </span>
                     </li>
                   ))}

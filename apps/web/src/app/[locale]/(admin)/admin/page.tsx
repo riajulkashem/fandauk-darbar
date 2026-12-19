@@ -61,7 +61,7 @@ export default async function AdminHomePage({
     <section>
       <AdminPageHeader
         title={t('dashboard.title')}
-        summary={t('dashboard.summary')}
+       
         actions={quickActions}
       />
       <DashboardView locale={locale} role={role} />

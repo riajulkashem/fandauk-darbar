@@ -88,15 +88,13 @@ async function createViaApi(
   });
   // Real shurjoPay: initiate checkout server-side and hand the browser
   // to checkout_url; verification happens on callback/IPN, never here.
-  try {
-    const init = await apiJson<{ checkout_url: string }>(
-      `/api/v1/donations/donations/${data.id}/initiate/`,
-      { method: 'POST', body: '{}' },
-    );
-    return { orderId: data.transaction_ref, checkoutUrl: init.checkout_url };
-  } catch {
-    return { orderId: data.transaction_ref };
-  }
+  // Initiate failures propagate — the form shows an error instead of
+  // routing to a local fake-confirm page with no server checkout.
+  const init = await apiJson<{ checkout_url: string }>(
+    `/api/v1/donations/donations/${data.id}/initiate/`,
+    { method: 'POST', body: '{}' },
+  );
+  return { orderId: data.transaction_ref, checkoutUrl: init.checkout_url };
 }
 
 async function verifyViaApi(orderId: string): Promise<PaymentOrder | null> {
@@ -119,8 +117,9 @@ export const donationRepository: DonationRepository = {
       () => apiJson<BankDetails>('/api/v1/donations/bank-details/'),
       getBankDetails,
     ),
+  // Writes never fall back to a local fake order in API mode.
   createPayment: (input) =>
-    withApiFallback(() => createViaApi(input), () => createMockPayment(input)),
+    API_ENABLED ? createViaApi(input) : createMockPayment(input),
   verifyPayment: (orderId) =>
     withApiFallback(
       async () => {
@@ -134,15 +133,13 @@ export const donationRepository: DonationRepository = {
     ),
   async setOutcome(orderId, outcome) {
     if (API_ENABLED) {
-      try {
-        await apiJson('/api/v1/donations/donations/mock-complete/', {
-          method: 'POST',
-          body: JSON.stringify({ ref: orderId, outcome }),
-        });
-        return;
-      } catch {
-        // fall through to the local mock outcome (mock-created orders)
-      }
+      // Dev mock provider only; failures propagate so the gateway can
+      // show an error instead of a fake success receipt.
+      await apiJson('/api/v1/donations/donations/mock-complete/', {
+        method: 'POST',
+        body: JSON.stringify({ ref: orderId, outcome }),
+      });
+      return;
     }
     await setMockPaymentOutcome(orderId, outcome);
   },

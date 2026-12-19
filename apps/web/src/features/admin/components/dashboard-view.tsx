@@ -30,6 +30,7 @@ import {
   type ChipTone,
 } from './admin-ui';
 import { adminRepository } from '../repository';
+import { getCurrentAdminUser } from '../session';
 import type { AdminRole, FundId } from '../types';
 import type { Locale } from '@/i18n/routing';
 import { formatDate, formatMoney, formatMonthYear } from '@/lib/format';
@@ -100,7 +101,11 @@ export async function DashboardView({
   const mahfilT = await getTranslations({ locale, namespace: 'mahfilPage' });
   const d = await adminRepository.dashboard(role);
   const finance = canViewFinance(role);
+  const meUser = await getCurrentAdminUser();
   const me = DEMO_STAFF_BY_ROLE[role];
+  const meName = meUser.name
+    ? pickLocalized(meUser.name, locale)
+    : pickLocalized(me.name, locale);
   const taka = (n: number) => `৳ ${formatMoney(locale, n)}`;
   const dISO = (iso: string) => formatDate(locale, new Date(`${iso}T00:00:00+06:00`));
   const fundLabel = (f: FundId) => (f === 'safar' ? t('sourceTypes.safar') : purposes(f));
@@ -128,7 +133,7 @@ export async function DashboardView({
                 />
               </div>
               <p className="mt-1 text-[11.5px] tabular-nums" style={{ color: 'var(--adm-mute)' }}>
-                {t('status.income')} {taka(f.income)} · {t('status.expense')} {taka(f.expense)}
+                {t('status.income')} {taka(f.income)}, {t('status.expense')} {taka(f.expense)}
               </p>
             </li>
           );
@@ -178,7 +183,7 @@ export async function DashboardView({
   const deltaText = (pct: number | null) =>
     pct == null
       ? undefined
-      : `${formatMoney(locale, Math.abs(pct))}% · ${t('dashboard.vsPrevMonth', { month: prevMonthLabel })}`;
+      : `${formatMoney(locale, Math.abs(pct))}%, ${t('dashboard.vsPrevMonth', { month: prevMonthLabel })}`;
   const incomeSpark = d.monthlySeries.map((m) => m.income);
   const expenseSpark = d.monthlySeries.map((m) => m.expense);
   const monthNet = d.monthIncome - d.monthExpense;
@@ -205,8 +210,8 @@ export async function DashboardView({
   const signedInLine = (
     <p className="mb-6 text-sm" style={{ color: 'var(--adm-mute)' }}>
       {t('signedInAs')}:{' '}
-      <strong className="font-semibold text-[var(--adm-ink)]">{pickLocalized(me.name, locale)}</strong>{' '}
-      — {t(`roles.${role}`)}. {t(`roleSummaries.${role}`)}
+      <strong className="font-semibold text-[var(--adm-ink)]">{meName}</strong>{' '}
+      — {t(`roles.${role}`)}
     </p>
   );
 
@@ -225,7 +230,7 @@ export async function DashboardView({
           key: `don-${x.id}`,
           chip: t('status.pendingVerification'),
           tone: 'warn',
-          title: `${purposes(x.purpose)} · ${taka(x.amount)}`,
+          title: `${purposes(x.purpose)}, ${taka(x.amount)}`,
           meta: `${x.anonymous || !x.donorName ? t('status.anonymous') : pickLocalized(x.donorName, locale)} — ${dISO(x.dateISO)}`,
           href: withLocale(locale, '/admin/donations'),
           viewLabel: viewAll,
@@ -278,7 +283,7 @@ export async function DashboardView({
             icon={<Wallet size={20} />}
             tone="gold"
           />
-          <StatCard label={t('dashboard.pendingVerification')} value={formatMoney(locale, d.pendingDonations)} hint={`${taka(d.pendingDonationAmount)} · ${t('dashboard.pendingReviews')}: ${formatMoney(locale, d.pendingInbox + d.pendingBookings)}`} href={withLocale(locale, '/admin/donations')} alert={d.pendingDonations > 0} icon={<Hourglass size={20} />} tone="amber" />
+          <StatCard label={t('dashboard.pendingVerification')} value={formatMoney(locale, d.pendingDonations)} hint={`${taka(d.pendingDonationAmount)}, ${t('dashboard.pendingReviews')}: ${formatMoney(locale, d.pendingInbox + d.pendingBookings)}`} href={withLocale(locale, '/admin/donations')} alert={d.pendingDonations > 0} icon={<Hourglass size={20} />} tone="amber" />
         </div>
 
         <div className="grid items-start gap-6 lg:grid-cols-3">
@@ -294,7 +299,7 @@ export async function DashboardView({
               <SnapshotRows
                 rows={[
                   {
-                    label: `${t('nav.users')} · ${t('status.active')}`,
+                    label: `${t('nav.users')}, ${t('status.active')}`,
                     value: `${formatMoney(locale, activeUsers)} / ${formatMoney(locale, users.length)}`,
                   },
                   ...(prayer
@@ -378,7 +383,7 @@ export async function DashboardView({
             icon={<Wallet size={20} />}
             tone="gold"
           />
-          <StatCard label={t('dashboard.pendingVerification')} value={formatMoney(locale, d.pendingDonations)} hint={`${taka(d.pendingDonationAmount)} · ${t('status.pendingVerification')}`} href={withLocale(locale, '/admin/donations')} alert={d.pendingDonations > 0} icon={<Hourglass size={20} />} tone="amber" />
+          <StatCard label={t('dashboard.pendingVerification')} value={formatMoney(locale, d.pendingDonations)} hint={`${taka(d.pendingDonationAmount)}, ${t('status.pendingVerification')}`} href={withLocale(locale, '/admin/donations')} alert={d.pendingDonations > 0} icon={<Hourglass size={20} />} tone="amber" />
         </div>
 
         <div className="grid items-start gap-6 lg:grid-cols-3">
@@ -551,7 +556,7 @@ export async function DashboardView({
                           <span className="font-normal" style={{ color: 'var(--adm-mute)' }}>· {dISO(b.dateISO)}</span>
                         </p>
                         <p className="text-[12px]" style={{ color: 'var(--adm-mute)' }}>
-                          {pickLocalized(b.requester, locale)} · {pickLocalized(b.eventType, locale)} ·{' '}
+                          {pickLocalized(b.requester, locale)}, {pickLocalized(b.eventType, locale)} ·{' '}
                           {b.expectedAttendees}
                         </p>
                       </div>
@@ -576,7 +581,7 @@ export async function DashboardView({
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-semibold">{pickLocalized(m.title, locale)}</p>
                       <p className="text-[12px]" style={{ color: 'var(--adm-mute)' }}>
-                        {dISO(m.dateISO)} · {pickLocalized(m.venue, locale)}
+                        {dISO(m.dateISO)}, {pickLocalized(m.venue, locale)}
                       </p>
                     </div>
                     <StatusChip label={mahfilT(`status.${m.status}`)} tone={slotTone[m.status]} />
@@ -593,12 +598,12 @@ export async function DashboardView({
                 rows={[
                   {
                     label: t('content.pagesTitle'),
-                    value: `${formatMoney(locale, pages.filter((p) => p.status === 'published').length)} ${t('status.published')} · ${formatMoney(locale, pages.filter((p) => p.status === 'draft').length)} ${t('status.draft')}`,
+                    value: `${formatMoney(locale, pages.filter((p) => p.status === 'published').length)} ${t('status.published')}, ${formatMoney(locale, pages.filter((p) => p.status === 'draft').length)} ${t('status.draft')}`,
                   },
                   { label: t('content.noticesTitle'), value: formatMoney(locale, notices.length) },
                   {
                     label: t('content.galleryTitle'),
-                    value: `${formatMoney(locale, albums.length)} · ${formatMoney(locale, consentMedia)} ${t('status.consentYes')}`,
+                    value: `${formatMoney(locale, albums.length)}, ${formatMoney(locale, consentMedia)} ${t('status.consentYes')}`,
                   },
                   { label: t('inbox.kinds.contact'), value: formatMoney(locale, newMessages) },
                 ]}
@@ -702,7 +707,7 @@ export async function DashboardView({
           ) : null}
           <div className="mt-4 flex flex-wrap gap-2">
             <Link href={withLocale(locale, '/account/donations')} className="btn-gold !px-3 !py-1.5 !text-[12px]">
-              {viewAll} · {t('nav.donations')}
+              {viewAll}, {t('nav.donations')}
             </Link>
             <span className="inline-flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--adm-mute)' }}>
               <Users size={14} /> {t('dashboard.donorNote')}

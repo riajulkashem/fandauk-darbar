@@ -2,21 +2,34 @@
 
 /**
  * Why client: switching the demo role writes the role cookie and asks the
- * server to re-render with that role's scoped data.
+ * server to re-render with that role's scoped data. Mock mode only — in
+ * API mode the role comes from the verified session (/auth/me/), and
+ * donors belong in /account, so neither switcher nor donor option shows.
  */
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { LogOut } from 'lucide-react';
-import { ADMIN_ROLES, ADMIN_ROLE_COOKIE } from '../access';
-import { API_ENABLED, API_TOKEN_KEY, apiFetch } from '@/lib/api';
+import { ADMIN_ROLES, ADMIN_ROLE_COOKIE, ROLE_STORAGE_KEY } from '../access';
+import { API_ENABLED } from '@/lib/api';
+import { logoutSession } from '@/features/donor-area/session';
+import { withLocale } from '@/lib/utils';
 import type { AdminRole } from '../types';
 
 export function RoleSwitcher({ current }: { current: AdminRole }) {
   const t = useTranslations('admin');
   const router = useRouter();
 
+  if (API_ENABLED) return null;
+
+  const options = ADMIN_ROLES.filter((r) => r !== 'donor_member');
+
   function onChange(role: AdminRole) {
     document.cookie = `${ADMIN_ROLE_COOKIE}=${role}; path=/; max-age=2592000; samesite=lax`;
+    try {
+      localStorage.setItem(ROLE_STORAGE_KEY, role);
+    } catch {
+      // cookie above still scopes the server render
+    }
     router.refresh();
   }
 
@@ -36,7 +49,7 @@ export function RoleSwitcher({ current }: { current: AdminRole }) {
         onChange={(e) => onChange(e.target.value as AdminRole)}
         aria-label={t('roleLabel')}
       >
-        {ADMIN_ROLES.map((role) => (
+        {options.map((role) => (
           <option key={role} value={role}>
             {t(`roles.${role}`)}
           </option>
@@ -46,9 +59,9 @@ export function RoleSwitcher({ current }: { current: AdminRole }) {
   );
 }
 
-/** Demo sign-out: clears the role cookie (back to the super-admin default). */
+/** Sign out everywhere: server token (API mode) + all client stores, then /login. */
 export function DemoLogoutButton({ label }: { label: string }) {
-  const router = useRouter();
+  const locale = useLocale() as 'bn' | 'en';
   return (
     <button
       type="button"
@@ -56,24 +69,8 @@ export function DemoLogoutButton({ label }: { label: string }) {
       aria-label={label}
       title={label}
       onClick={async () => {
-        if (API_ENABLED) {
-          try {
-            await apiFetch('/api/v1/auth/logout/', {
-              method: 'POST',
-              body: '{}',
-              headers: { 'Content-Type': 'application/json' },
-            });
-          } catch {
-            // server cookie/token cleanup is best-effort here
-          }
-          try {
-            localStorage.removeItem(API_TOKEN_KEY);
-          } catch {
-            // storage unavailable — navigation still proceeds
-          }
-        }
-        document.cookie = `${ADMIN_ROLE_COOKIE}=; path=/; max-age=0`;
-        router.refresh();
+        await logoutSession();
+        window.location.href = withLocale(locale, '/login');
       }}
     >
       <LogOut size={16} />

@@ -22,7 +22,7 @@ export default async function AdminInstitutionsPage({
   if (moduleBlocked(role, 'institutions')) {
     return (
       <section>
-        <AdminPageHeader title={t('institutions.title')} summary={t('institutions.summary')} />
+        <AdminPageHeader title={t('institutions.title')} />
         <RestrictedPanel locale={locale} />
       </section>
     );
@@ -34,7 +34,7 @@ export default async function AdminInstitutionsPage({
 
   return (
     <section>
-      <AdminPageHeader title={t('institutions.title')} summary={t('institutions.summary')} />
+      <AdminPageHeader title={t('institutions.title')} />
       {!hasFinance ? (
         <p className="muted mb-6 text-sm leading-6">{t('institutions.noFinanceNote')}</p>
       ) : null}

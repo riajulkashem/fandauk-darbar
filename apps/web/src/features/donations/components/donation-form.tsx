@@ -22,6 +22,8 @@ import { FUND_TO_PURPOSE, PURPOSE_TO_FUND, type FundKey } from '../fund-map';
 import type { DonationPurposeId } from '../types';
 import { SESSION_KEY } from '@/features/donor-area/session';
 import { donorRepository } from '@/features/donor-area/repository';
+import { fdsToast } from '@/components/template/toast';
+import { API_ENABLED } from '@/lib/api';
 
 const FUND_KEYS = Object.keys(FUNDS) as FundKey[];
 const PRESETS = [500, 1000, 5000, 10000];
@@ -29,9 +31,12 @@ const PRESETS = [500, 1000, 5000, 10000];
 export function DonationForm({
   initialPurpose,
   initialAmount,
+  showProgress = true,
 }: {
   initialPurpose?: DonationPurposeId;
   initialAmount?: number;
+  /** Fund raised/goal figures — shown only when they come from real data (mock template or a future public endpoint). */
+  showProgress?: boolean;
 }) {
   const forms = useTranslations('forms');
   const locale = useLocale() as 'bn' | 'en';
@@ -77,7 +82,6 @@ export function DonationForm({
         const me = await donorRepository.me();
         if (cancelled) return;
         setValue('name', me.name[locale]);
-        setValue('email', 'abdullah.murid@example.com');
       } catch {
         // prefill is best-effort only
       }
@@ -99,23 +103,32 @@ export function DonationForm({
             : undefined;
 
   async function onValid(values: DonationFormValues) {
-    const { orderId, checkoutUrl } = await donationRepository.createPayment({
-      purpose: values.purpose as DonationPurposeId,
-      amount: Number(values.amount),
-      method,
-      anonymous: false,
-      name: values.name,
-      mobile: values.mobile,
-      email: values.email || undefined,
-    });
-    if (checkoutUrl) {
-      // shurjoPay (or dev mock gateway) checkout — full navigation.
-      window.location.href = checkoutUrl;
-      return;
+    try {
+      const { orderId, checkoutUrl } = await donationRepository.createPayment({
+        purpose: values.purpose as DonationPurposeId,
+        amount: Number(values.amount),
+        method,
+        anonymous: false,
+        name: values.name,
+        mobile: values.mobile,
+        email: values.email || undefined,
+      });
+      if (checkoutUrl) {
+        // shurjoPay (or dev mock gateway) checkout — full navigation.
+        window.location.href = checkoutUrl;
+        return;
+      }
+      router.push(
+        withLocale(locale, `/donate/pay?order=${orderId}`),
+      );
+    } catch {
+      fdsToast(
+        locale === 'bn'
+          ? 'দান তৈরি করা যায়নি — আবার চেষ্টা করুন'
+          : 'Could not create the donation — please try again',
+        'err',
+      );
     }
-    router.push(
-      withLocale(locale, `/donate/pay?order=${orderId}`),
-    );
   }
 
   const errCls = (msg?: string) =>
@@ -167,17 +180,19 @@ export function DonationForm({
                     >
                       <TplIcon name={v.icon} size={19} />
                     </span>
-                    <span className={`chip ${v.cat}`}>
-                      {locale === 'bn'
-                        ? pct
-                            .toString()
-                            .replace(
-                              /\d/g,
-                              (d) => '০১২৩৪৫৬৭৮৯'[Number(d)],
-                            )
-                        : pct}
-                      %
-                    </span>
+                    {showProgress ? (
+                      <span className={`chip ${v.cat}`}>
+                        {locale === 'bn'
+                          ? pct
+                              .toString()
+                              .replace(
+                                /\d/g,
+                                (d) => '০১২৩৪৫৬৭৮৯'[Number(d)],
+                              )
+                          : pct}
+                        %
+                      </span>
+                    ) : null}
                   </div>
                   <div className="mt-2.5 text-[14.5px] font-bold">
                     {L(v.name)}
@@ -185,19 +200,23 @@ export function DonationForm({
                   <div className="muted mt-1 text-[11.5px] leading-snug">
                     {L(v.desc)}
                   </div>
-                  <div className="bar-track mt-3">
-                    <div
-                      className={`bar-fill ${v.bar}`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <div className="muted mt-1.5 flex justify-between text-[10.5px]">
-                    <span>{tMoney(locale, v.raised)}</span>
-                    <span>
-                      {L({ bn: 'লক্ষ্য', en: 'goal' })}{' '}
-                      {tMoney(locale, v.goal)}
-                    </span>
-                  </div>
+                  {showProgress ? (
+                    <>
+                      <div className="bar-track mt-3">
+                        <div
+                          className={`bar-fill ${v.bar}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <div className="muted mt-1.5 flex justify-between text-[10.5px]">
+                        <span>{tMoney(locale, v.raised)}</span>
+                        <span>
+                          {L({ bn: 'লক্ষ্য', en: 'goal' })}{' '}
+                          {tMoney(locale, v.goal)}
+                        </span>
+                      </div>
+                    </>
+                  ) : null}
                 </button>
               );
             })}
@@ -377,18 +396,20 @@ export function DonationForm({
           </div>
         </div>
 
-        <div
-          className="glass-soft muted flex gap-2.5 rounded-2xl p-4 text-[12px]"
-          data-reveal
-        >
-          <TplIcon name="info" size={16} className="mt-0.5 flex-none" />
-          <span>
-            {L({
-              bn: 'এটি ডেমো পরিবেশ — প্রকৃত অর্থ কর্তন হয় না। প্রত্যেক দানের তাৎক্ষণিক রসিদ তৈরি হয়ে দাতার হিসাবে সংরক্ষিত হয়।',
-              en: 'This is a demo environment — no real money moves. Every gift generates an instant receipt saved to the donor ledger.',
-            })}
-          </span>
-        </div>
+        {!API_ENABLED ? (
+          <div
+            className="glass-soft muted flex gap-2.5 rounded-2xl p-4 text-[12px]"
+            data-reveal
+          >
+            <TplIcon name="info" size={16} className="mt-0.5 flex-none" />
+            <span>
+              {L({
+                bn: 'ডেমো দান — প্রকৃত অর্থ কর্তন হয় না।',
+                en: 'Demo donation — no real payment is taken.',
+              })}
+            </span>
+          </div>
+        ) : null}
       </div>
 
       {/* Summary ticket */}
@@ -463,8 +484,7 @@ export function DonationForm({
           {L({
             bn: 'পেমেন্টে এগিয়ে যান',
             en: 'Proceed to Payment',
-          })}{' '}
-          <TplIcon name="arrR" size={16} />
+          })}
         </button>
         <div className="muted mt-4 flex items-center justify-center gap-4 text-[10.5px]">
           <span className="inline-flex items-center gap-1">

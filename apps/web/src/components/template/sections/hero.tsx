@@ -197,7 +197,7 @@ export function HeroSection({
           <div className="hidden flex-col items-center lg:flex" data-hero>
             <ShamsaSvg size={330} />
             <div className="glass -mt-4 rounded-2xl px-5 py-3 text-center">
-              <div className="muted text-[11px] font-bold tracking-[.2em] uppercase">
+              <div className="muted text-[11px] font-bold">
                 {L({ bn: 'আজ', en: 'Today' })}
               </div>
               <div
@@ -308,7 +308,7 @@ export function HeroSection({
               </div>
             </div>
             <div className="flex flex-none flex-col items-end gap-2">
-              <span className="muted hidden text-[10px] font-bold tracking-[.18em] uppercase sm:block">
+              <span className="muted hidden text-[11px] font-bold sm:block">
                 {L({ bn: 'মালফুজাত', en: 'Malfuzat' })}
               </span>
               <div className="flex gap-1.5">

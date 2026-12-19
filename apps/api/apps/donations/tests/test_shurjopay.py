@@ -16,7 +16,6 @@ def sp_settings(settings, monkeypatch):
     settings.SHURJOPAY_PASSWORD = "sandbox-pass"
     settings.SHURJOPAY_PREFIX = "NOK"
     settings.SHURJOPAY_BASE_URL = "https://sandbox.shurjopayment.com/api"
-    settings.SHURJOPAY_MOCK_ENABLED = False
     settings.SITE_FRONTEND_URL = "http://localhost:3000"
     settings.API_PUBLIC_URL = "http://localhost:8000"
     shurjopay._token_cache.update({"token": None, "store_id": None, "expires_at": 0.0})
@@ -173,9 +172,23 @@ def test_ipn_verifies_server_side(fake_transport, donation):
 
 
 @pytest.mark.django_db
-def test_initiate_unconfigured_returns_503(settings, donation):
+def test_initiate_unconfigured_debug_uses_mock_gateway(settings, donation):
+    # No merchant credentials + DEBUG on -> dev mock checkout
+    # (the test runner forces DEBUG=False, so set it explicitly).
     settings.SHURJOPAY_USERNAME = ""
     settings.SHURJOPAY_PASSWORD = ""
-    settings.SHURJOPAY_MOCK_ENABLED = False
+    settings.DEBUG = True
+    resp = APIClient().post(f"/api/v1/donations/donations/{donation.id}/initiate/", {}, format="json")
+    assert resp.status_code == 200
+    assert resp.data["mock"] is True
+
+
+@pytest.mark.django_db
+def test_initiate_unconfigured_production_returns_503(settings, donation):
+    # No merchant credentials + DEBUG=False (production) -> never mock.
+    settings.SHURJOPAY_USERNAME = ""
+    settings.SHURJOPAY_PASSWORD = ""
+    settings.DEBUG = False
     resp = APIClient().post(f"/api/v1/donations/donations/{donation.id}/initiate/", {}, format="json")
     assert resp.status_code == 503
+    assert resp.data["code"] == "payment_not_configured"

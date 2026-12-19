@@ -137,10 +137,6 @@ export function NoticesSection({
             bn: 'নোটিশ ও সংবাদ',
             en: 'Notices & News',
           })}
-          sub={L({
-            bn: 'মাহফিল, ভর্তি ও কল্যাণ কার্যক্রমের সর্বশেষ বিজ্ঞপ্তি।',
-            en: 'The latest circulars on mahfil, admissions and welfare.',
-          })}
         />
         <div className="mb-5 flex gap-2" data-reveal>
           {cats.map(([k, label]) => (
@@ -190,9 +186,6 @@ export function NoticesSection({
                     {L(n.t)}
                   </div>
                 </div>
-                <span className="muted flex-none">
-                  <TplIcon name="arrR" size={17} />
-                </span>
               </button>
             );
           })}

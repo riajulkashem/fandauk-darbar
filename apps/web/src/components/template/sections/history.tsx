@@ -36,10 +36,6 @@ export function HistorySection({
             bn: 'ইতিহাস ও ঐতিহ্য',
             en: 'History & Heritage',
           })}
-          sub={L({
-            bn: '১৮৭৫-এর খানকাহ থেকে ডিজিটাল সেবা যুগ — দেড় শতাব্দীর মাইলফলক।',
-            en: 'From the 1875 khanqah to the digital seva era — milestones of 150 years.',
-          })}
         />
         <div className="relative">
           <div

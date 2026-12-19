@@ -10,6 +10,7 @@ import { VerifyTag } from '@/components/ui/verify-tag';
 import { ParticipantCreateForm } from '@/features/admin/components/admin-forms';
 import { adminRepository, moduleBlocked } from '@/features/admin/repository';
 import { getCurrentAdminRole } from '@/features/admin/session';
+import { canViewFinance } from '@/features/admin/access';
 import type { Locale } from '@/i18n/routing';
 import { formatMoney } from '@/lib/format';
 import { pickLocalized } from '@/lib/utils';
@@ -24,14 +25,14 @@ export default async function AdminSafarPage({
   if (moduleBlocked(role, 'safar')) {
     return (
       <section>
-        <AdminPageHeader title={t('safar.title')} summary={t('safar.summary')} />
+        <AdminPageHeader title={t('safar.title')} />
         <RestrictedPanel locale={locale} />
       </section>
     );
   }
 
   const trips = await adminRepository.safars(role);
-  const hidePayments = role === 'content_editor';
+  const hidePayments = !canViewFinance(role);
   const taka = (n: number) => `৳ ${formatMoney(locale, n)}`;
   const payTone = { paid: 'ok', partial: 'warn', unpaid: 'err' } as const;
   const payLabel = {
@@ -42,8 +43,8 @@ export default async function AdminSafarPage({
 
   return (
     <section>
-      <AdminPageHeader title={t('safar.title')} summary={t('safar.summary')} />
-      {!hidePayments && role === 'super_admin' || role === 'accountant' ? (
+      <AdminPageHeader title={t('safar.title')} />
+      {canViewFinance(role) ? (
         <SectionCard title={t('safar.participantsTitle')}>
           <ParticipantCreateForm
             trips={trips.map(({ trip }) => ({

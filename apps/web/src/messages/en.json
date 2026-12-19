@@ -6,44 +6,7 @@
   "common": {
     "skipToContent": "Skip to main content",
     "menu": "Menu",
-    "sampleNote": "Sample information — real content coming soon",
     "verifyTag": "[Verification needed]"
-  },
-  "nav": {
-    "home": "Home",
-    "about": "About",
-    "history": "History",
-    "mahfil": "Mahfil Calendar",
-    "gallery": "Gallery",
-    "donate": "Donate",
-    "notices": "Notices & News",
-    "institutions": "Institutions",
-    "activities": "Activities & Safar",
-    "membership": "Membership",
-    "contact": "Contact",
-    "islamicTools": "Islamic Tools",
-    "donorLogin": "Donor Login",
-    "prayer": "Prayer",
-    "mahfilShort": "Mahfil"
-  },
-  "home": {
-    "eyebrow": "Bismillahir Rahmanir Raheem",
-    "title": "Fandauk Darbar Sharif",
-    "subtitle": "Self-purification, knowledge and service in the light of the Quran and Sunnah",
-    "ctaDonate": "Donate now",
-    "ctaMahfil": "Mahfil schedule",
-    "introLink": "Learn more",
-    "nextMahfilTitle": "Next Mahfil",
-    "openSlot": "Open slot available",
-    "bookingRequest": "Request a booking",
-    "noMahfil": "No mahfil is scheduled right now — see the calendar.",
-    "noticesTitle": "Latest Notices",
-    "seeAllNotices": "All notices",
-    "seeAllGallery": "All photos",
-    "institutionsTitle": "Our Institutions",
-    "toolsTitle": "Islamic Tools",
-    "donateBandTitle": "Let your donation reach the service of knowledge and orphans",
-    "donateBandText": "Donations are fully private — your name and amount are never shown publicly."
   },
   "prayer": {
     "title": "Prayer Times",
@@ -70,46 +33,9 @@
       "general": "General fund"
     }
   },
-  "tools": {
-    "title": "Islamic Tools",
-    "summary": "Prayer times, Hijri calendar, Qibla, Zakat, tasbih and duas.",
-    "prayerTimes": "Prayer Times",
-    "prayerTimesDesc": "Today's prayers, Sehri and Iftar by district.",
-    "hijri": "Hijri Calendar",
-    "hijriDesc": "Hijri month view adjusted for local moon sighting.",
-    "qibla": "Qibla Finder",
-    "qiblaDesc": "Find the Qibla by compass, with a map fallback.",
-    "zakat": "Zakat Calculator",
-    "zakatDesc": "Work out your Zakat against the nisab.",
-    "tasbih": "Digital Tasbih",
-    "tasbihDesc": "Count your tasbih on your phone — saved on this device.",
-    "duas": "Duas & Quran",
-    "duasDesc": "Read duas and Quran from a verified source."
-  },
-  "footer": {
-    "exploreTitle": "Explore",
-    "toolsTitle": "Islamic Tools",
-    "contactTitle": "Contact",
-    "socialTitle": "Social media",
-    "address": "Fandauk, Nasirnagar, Brahmanbaria",
-    "phone": "Phone",
-    "privacyNote": "Darbar accounts are fully private — selected totals are published only with permission.",
-    "prayerNote": "Prayer-time calculation method is set by the Darbar."
-  },
-  "about": {
-    "summary": "The identity, purpose and activities of Fandauk Darbar Sharif.",
-    "locationTitle": "Location",
-    "leadershipTitle": "Present leadership",
-    "aimsTitle": "Our aims",
-    "organisationsTitle": "Organisations"
-  },
-  "history": {
-    "summary": "A short history of the Darbar's journey — the important milestones."
-  },
   "noticesPage": {
     "summary": "The Darbar's latest announcements and news.",
     "emptyTitle": "No notices yet",
-    "emptyText": "New notices will appear here when published.",
     "share": "Share",
     "copied": "Link copied",
     "attachmentsTitle": "Attachments",
@@ -123,17 +49,6 @@
       "meeting": "Meeting",
       "general": "General"
     }
-  },
-  "institutionsPage": {
-    "summary": "The educational and service institutions run by the Darbar.",
-    "readMore": "Read more",
-    "overviewTitle": "Overview",
-    "relatedNoticesTitle": "Related notices",
-    "donateFor": "Donate to this institution",
-    "backToAll": "All institutions",
-    "historyTitle": "Short history",
-    "classesTitle": "Classes",
-    "contactTitle": "Contact"
   },
   "activitiesPage": {
     "summary": "Village meetings, Darbar activities and safar information.",
@@ -170,17 +85,6 @@
       "other": "Other"
     }
   },
-  "contactPage": {
-    "summary": "Address, phone numbers and a way to send us a message.",
-    "addressTitle": "Address",
-    "phoneTitle": "Phone",
-    "emailTitle": "Email",
-    "officeHoursTitle": "Office hours",
-    "formTitle": "Send a message",
-    "mapTitle": "Map",
-    "mapComingSoon": "A map will be added soon. Please use the address for now.",
-    "openMap": "Open in maps"
-  },
   "forms": {
     "name": "Your name",
     "phone": "Mobile number",
@@ -199,20 +103,11 @@
     "amountError": "Please enter a valid amount (minimum ৳10).",
     "projectsError": "Please select at least one project.",
     "consentError": "Please give your consent.",
-    "websiteField": "Website"
+    "websiteField": "Website",
+    "submitError": "Could not send — please try again"
   },
   "mahfilPage": {
-    "summary": "Upcoming mahfil schedule and open-slot information.",
-    "listView": "List",
-    "monthView": "Month",
     "typeLabel": "Type",
-    "districtLabel": "District",
-    "yearLabel": "Year",
-    "allTypes": "All types",
-    "allDistricts": "All districts",
-    "allYears": "All years",
-    "bookSlot": "Book this slot",
-    "emptyTitle": "No mahfil this month",
     "types": {
       "annual": "Annual",
       "monthly": "Monthly",
@@ -225,52 +120,6 @@
       "booked": "Booked",
       "completed": "Completed"
     }
-  },
-  "bookingPage": {
-    "title": "Mahfil booking request",
-    "summary": "Request a slot — the Darbar will verify and confirm.",
-    "slotLabel": "Selected slot",
-    "noSlot": "General request (no slot)",
-    "village": "Village",
-    "union": "Union",
-    "upazila": "Upazila",
-    "district": "District",
-    "preferredDate": "Preferred date",
-    "alternateDate": "Alternate date",
-    "eventType": "Event type",
-    "attendance": "Expected attendance",
-    "note": "Note",
-    "submit": "Send request",
-    "successTitle": "Request received",
-    "successText": "Your request has been received. The Darbar will contact you to confirm."
-  },
-  "donatePage": {
-    "title": "Donate",
-    "summary": "Send your donation to the orphanage, madrasas, mahfil or general fund.",
-    "purposeLabel": "Donation purpose",
-    "amountLabel": "Amount",
-    "customAmount": "Other amount (taka)",
-    "donorTitle": "Your details (optional)",
-    "emailLabel": "Email (optional)",
-    "anonymous": "Keep my name private",
-    "privacyLine": "Your name and amount will never be shown publicly",
-    "reviewLabel": "Total",
-    "submit": "Pay now",
-    "bankTitle": "Bank transfer",
-    "bankName": "Bank",
-    "accountName": "Account name",
-    "accountNo": "Account number",
-    "branch": "Branch",
-    "copy": "Copy",
-    "copied": "Copied"
-  },
-  "payPage": {
-    "title": "Mock payment gateway",
-    "devNote": "This is a development-only mock gateway — real payments are created and verified by the backend.",
-    "successBtn": "Complete as success",
-    "failBtn": "Complete as failed",
-    "cancelBtn": "Cancel payment",
-    "viewResult": "View result without choosing (pending)"
   },
   "resultPage": {
     "title": "Payment result",
@@ -290,78 +139,7 @@
     "anonymousLabel": "Name not disclosed",
     "dateLabel": "Date"
   },
-  "membershipPage": {
-    "summary": "Apply for lifetime donor membership or complex-project membership.",
-    "lifetimeTitle": "Lifetime donor member",
-    "lifetimeText": "Apply for this membership to contribute for life to the Darbar's educational and service activities.",
-    "complexTitle": "Complex member",
-    "complexText": "Join as a member of ongoing complex projects and help implement them. One person may belong to several projects.",
-    "approvalNote": "Membership takes effect only after approval — applying does not by itself confirm membership. No payment is taken here.",
-    "formTitle": "Membership application",
-    "typeLabel": "Membership type",
-    "types": {
-      "lifetime": "Lifetime donor member",
-      "complex": "Complex member"
-    },
-    "projectsLabel": "Complex projects (you may select several)",
-    "villageLabel": "Village (optional)",
-    "noteLabel": "Note (optional)",
-    "consentLabel": "I agree to be contacted by the Darbar",
-    "submit": "Submit application",
-    "successText": "Application received — the Darbar will contact you."
-  },
-  "prayerPage": {
-    "districtLabel": "District",
-    "monthlyTitle": "Next 30 days schedule",
-    "dateCol": "Date",
-    "hijriCol": "Hijri",
-    "footnote": "Calculated times — please follow your local mosque's times."
-  },
-  "hijriPage": {
-    "adjustmentNote": "Adjusted by {days} day(s) for local moon sighting.",
-    "todayLabel": "Today"
-  },
-  "qiblaPage": {
-    "findButton": "Start compass",
-    "degreeLabel": "Qibla direction",
-    "hint": "Hold the phone flat and rotate slowly — the needle pointing to the Qibla mark is the right direction.",
-    "deniedText": "Compass permission was not granted or this device has no sensor. Use the degree and map below instead.",
-    "openMaps": "Open in maps"
-  },
-  "zakatPage": {
-    "cash": "Cash (taka)",
-    "gold": "Gold (grams)",
-    "silver": "Silver (grams)",
-    "assets": "Other assets (taka)",
-    "liabilities": "Debts/liabilities (taka)",
-    "resultTitle": "Amounts",
-    "goldValue": "Gold value",
-    "silverValue": "Silver value",
-    "grossLabel": "Gross assets",
-    "netLabel": "Net assets (after debts)",
-    "nisabLabel": "Nisab threshold (silver)",
-    "nisabGoldLabel": "Gold nisab (87.48 g)",
-    "dueLabel": "Zakat (2.5%)",
-    "belowNisab": "Below the nisab threshold — no Zakat is due on this calculation.",
-    "scholarNote": "This is general guidance only. For personal cases, please consult the Darbar's scholars.",
-    "updatedOn": "Nisab rates updated on"
-  },
-  "tasbihPage": {
-    "tapHint": "Tap the circle to count",
-    "targetLabel": "Target per round",
-    "roundsLabel": "Rounds",
-    "reset": "Reset",
-    "resetConfirm": "Clear the count and rounds?",
-    "yes": "Yes",
-    "no": "No"
-  },
-  "duasPage": {
-    "emptyTitle": "The approved dua list has not been added yet",
-    "emptyText": "Duas from a verified source reviewed by the Darbar's scholars will be published here.",
-    "quranComingSoon": "Quran recitation — coming soon"
-  },
   "donorPage": {
-    "sampleBanner": "This is sample information",
     "welcome": "Welcome",
     "dashboard": "Dashboard",
     "donationsTitle": "My donations",
@@ -382,12 +160,10 @@
   },
   "admin": {
     "title": "Admin Panel",
-    "structureNote": "Accounts, members & committees, safar, institutions, activities and messaging modules will live here. Login is required — all accounts are private.",
     "demoBadge": "Demo panel",
-    "demoNote": "Demo environment filled with sample records — no real accounts or donor data. Switching roles changes what is visible.",
     "roleLabel": "Demo role",
     "viewPublicSite": "View public site",
-    "signedInAs": "Signed in as demo user",
+    "signedInAs": "Signed in",
     "navGroups": {
       "overview": "Overview",
       "management": "Management",
@@ -396,9 +172,9 @@
     },
     "globalSearch": "Search modules…",
     "notifications": "Notifications",
-    "footerNote": "Demo data — not real accounts",
+    "footerNote": "Demo data",
     "sidebarUser": "Signed in",
-    "logoutDemo": "Sign out (demo)",
+    "logoutDemo": "Log out",
     "nav": {
       "dashboard": "Dashboard",
       "accounts": "Accounts (ledger)",
@@ -413,19 +189,14 @@
       "messages": "Messaging",
       "users": "Users & roles",
       "settings": "Settings",
-      "audit": "Activity log"
+      "audit": "Activity log",
+      "profile": "Profile"
     },
     "roles": {
       "super_admin": "Super Admin",
       "accountant": "Accountant",
       "content_editor": "Content Editor",
       "donor_member": "Donor / Member (limited)"
-    },
-    "roleSummaries": {
-      "super_admin": "All modules — users, roles, settings and everything",
-      "accountant": "Ledger, donation verification, member list, safar payments, institution finance",
-      "content_editor": "Pages, notices, gallery, mahfil calendar, activities, request review",
-      "donor_member": "Only your own donations and membership — nobody else's records"
     },
     "searchPlaceholder": "Search…",
     "allStatuses": "All statuses",
@@ -434,19 +205,20 @@
       "approve": "Approve",
       "confirm": "Confirm",
       "reject": "Reject",
-      "exportDemo": "Export (demo)",
-      "addEntryDemo": "New entry (demo)",
-      "sendDemo": "Send (demo)",
+      "exportDemo": "Export ledger",
+      "addEntryDemo": "New entry",
+      "sendDemo": "Send",
       "view": "View",
-      "demoSubmitNote": "Demo mode — enable the API (NEXT_PUBLIC_USE_API=1) to save",
-      "saved": "Saved"
+      "demoSubmitNote": "Not saved in demo mode.",
+      "saved": "Saved",
+      "requestFailed": "Could not save — please try again"
     },
     "done": {
-      "verified": "Verified — posted to accounts (demo)",
-      "approved": "Approved (demo)",
-      "confirmed": "Confirmed (demo)",
-      "rejected": "Rejected (demo)",
-      "sent": "Demo message sent"
+      "verified": "Verified — posted to accounts",
+      "approved": "Approved",
+      "confirmed": "Confirmed",
+      "rejected": "Rejected",
+      "sent": "Message sent"
     },
     "status": {
       "income": "Income",
@@ -483,11 +255,10 @@
     },
     "restricted": {
       "title": "No access to this module",
-      "text": "This role cannot see this data. The real system enforces this on the backend — use the role switcher above to preview another role."
+      "text": "This data is not shown for this role."
     },
     "dashboard": {
       "title": "Dashboard",
-      "summary": "A summary of the Darbar tailored to your role.",
       "incomeTotal": "Total income (all funds)",
       "expenseTotal": "Total expense (all funds)",
       "balanceTotal": "Current balance",
@@ -503,8 +274,7 @@
       "recentAudit": "Recent activity",
       "queuesTitle": "Waiting work",
       "financeNote": "Account totals are computed from ledger entries — never hand-adjusted.",
-      "contentNote": "The editor view never shows money amounts — only content and request summaries.",
-      "donorNote": "Only your own donations are shown here. Use the donor area (/account) for your full history.",
+      "donorNote": "Only your donations are shown here.",
       "attentionTitle": "Needs attention",
       "verificationQueue": "Donations awaiting verification",
       "reviewQueue": "Awaiting review",
@@ -527,9 +297,7 @@
       "oldestPending": "Oldest"
     },
     "accounts": {
-      "title": "Accounts (হিসাব কিতাব)",
-      "summary": "The main ledger — every income and expense posts here. Totals are computed from entries and cannot be hand-adjusted. Fully private.",
-      "note": "‘New entry’ and ‘Export’ are demo buttons — in the real system new entries are recorded in the audit log.",
+      "title": "Accounts",
       "colDate": "Date",
       "colFund": "Fund",
       "colType": "Type",
@@ -541,8 +309,8 @@
     },
     "donations": {
       "title": "Online donation verification",
-      "summary": "A donation counts as paid only after shurjoPay verification — and only then is it posted to the ledger.",
-      "note": "Anonymous donors stay hidden. Buttons on this page are demo-only and reset on refresh.",
+      "summary": "A donation posts to the ledger only after verification.",
+      "note": "Anonymous donors stay hidden.",
       "colDonor": "Donor",
       "colPurpose": "Purpose",
       "colChannel": "Channel",
@@ -554,7 +322,6 @@
     },
     "mahfilAdmin": {
       "title": "Mahfil calendar & bookings",
-      "summary": "Mahfil schedule, open slots and public booking requests — editors manage the schedule, admins confirm.",
       "scheduleTitle": "Mahfil schedule & slots",
       "bookingsTitle": "Booking requests",
       "colDate": "Date",
@@ -569,7 +336,6 @@
     },
     "members": {
       "title": "Members & committees",
-      "summary": "One record per person — memberships, donations and committees all hang off it. One person may belong to several complex projects.",
       "colPerson": "Person",
       "colMobile": "Mobile",
       "colVillage": "Village / area",
@@ -588,7 +354,6 @@
     },
     "safar": {
       "title": "Safar management",
-      "summary": "Trip records by destination — participants, headcount, payment history and expenses. Safar expenses post to the main ledger.",
       "colTrip": "Trip",
       "colRegistered": "Registered",
       "colExpected": "Expected",
@@ -607,7 +372,6 @@
     },
     "activities": {
       "title": "Yearly activities",
-      "summary": "Village meetings, Darbar activities and recurring (bimonthly / quarterly) activities.",
       "colTitle": "Activity",
       "colCategory": "Category",
       "colDate": "When",
@@ -616,18 +380,16 @@
     },
     "institutions": {
       "title": "Institutions",
-      "summary": "Hafizi Madrasa, Alia Madrasa and other institutions — their income and expenses post to the main accounts.",
       "financeTitle": "Financial summary (demo)",
       "incomeMonth": "Income this month",
       "expenseMonth": "Expense this month",
       "incomeYear": "Income this year",
       "expenseYear": "Expense this year",
       "postedNote": "These amounts are reflected in the main ledger (source: institution).",
-      "noFinanceNote": "Money figures are hidden in this role — only institution profiles and class info (from the public pages)."
+      "noFinanceNote": "Financial figures are not shown on this page."
     },
     "content": {
       "title": "Website content",
-      "summary": "Pages, notices, gallery and contact details — editable without a developer.",
       "pagesTitle": "Pages",
       "noticesTitle": "Notices & news",
       "galleryTitle": "Gallery albums",
@@ -640,11 +402,11 @@
       "colMedia": "Photos / videos",
       "colConsent": "Guardian consent",
       "pinned": "Pinned",
-      "consentNote": "Photos of student/orphan children publish only with guardian consent (the demo data follows this rule)."
+      "consentNote": "Photos of child students and orphans are published only with guardian consent."
     },
     "inbox": {
       "title": "Requests inbox",
-      "summary": "Membership applications, safar registrations and contact messages for review. Membership takes effect only after approval.",
+      "summary": "Membership is not active until approved.",
       "colItem": "Application / message",
       "colRequester": "Requester",
       "colMobile": "Mobile",
@@ -658,11 +420,10 @@
     },
     "messages": {
       "title": "Messaging system",
-      "summary": "Send SMS and WhatsApp to the contact database via background jobs (Celery). Messages go only to consented numbers.",
       "contactsTitle": "Contact list",
       "campaignsTitle": "Campaigns",
       "composeTitle": "New message (demo)",
-      "composeNote": "The demo panel never sends real messages — ‘Send’ only shows a confirmation.",
+      "composeNote": "Demo — no real message is sent.",
       "colContact": "Contact",
       "colPhone": "Mobile",
       "colChannels": "Channels",
@@ -681,7 +442,6 @@
     },
     "users": {
       "title": "Users & roles",
-      "summary": "Staff login accounts and roles. Only the super admin manages users — roles are enforced by the backend.",
       "colName": "Name",
       "colEmail": "Email",
       "colRole": "Role",
@@ -695,7 +455,6 @@
     },
     "settings": {
       "title": "Settings",
-      "summary": "Site settings and Islamic-tool configuration — super admin only.",
       "prayerTitle": "Prayer times & Hijri",
       "methodLabel": "Calculation method",
       "hijriOffsetLabel": "Hijri adjustment (days)",
@@ -715,7 +474,7 @@
     },
     "audit": {
       "title": "Activity log",
-      "summary": "A record of every financial (and admin) change — who changed what. Immutable.",
+      "summary": "Record of every change.",
       "colTime": "Time",
       "colActor": "Actor",
       "colAction": "Action",
@@ -728,18 +487,50 @@
         "mahfil": "Mahfil",
         "settings": "Settings"
       }
+    },
+    "searchNoResults": "No module found",
+    "fields": {
+      "code": "Code",
+      "slotCode": "Slot code (optional)",
+      "districtCode": "District code",
+      "type": "Type",
+      "time": "Time",
+      "file": "File",
+      "sinceYear": "Since (year)"
     }
   },
-  "auth": {
-    "title": "Login",
-    "donorLogin": "Donor / Member Login",
-    "staffLogin": "Staff / Admin Login",
-    "structureNote": "The login system arrives with the backend phase (phase 3).",
-    "sendCode": "Send code",
-    "otpLabel": "One-time code (OTP)",
-    "verifyCode": "Verify",
-    "resend": "Resend code",
-    "wrongCode": "That code is not correct. Please try again.",
-    "mockCodeLabel": "Mock code (development)"
+  "accountProfile": {
+    "title": "Profile",
+    "email": "Email",
+    "nameBn": "Name (Bangla)",
+    "nameEn": "Name (English)",
+    "mobile": "Mobile number",
+    "villageBn": "Village (Bangla)",
+    "villageEn": "Village (English)",
+    "save": "Save profile",
+    "saved": "Profile saved",
+    "loadFailed": "Could not load your details — please try again",
+    "saveFailed": "Could not save — please try again",
+    "passwordTitle": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Repeat new password",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed",
+    "passwordMismatch": "The two new passwords do not match",
+    "passwordShort": "Password must be at least 8 characters",
+    "currentWrong": "Current password is incorrect",
+    "forgotLink": "Forgot password?",
+    "forgotTitle": "Forgot password",
+    "forgotText": "Enter your account email. A password reset link will be sent to it.",
+    "sendReset": "Send reset link",
+    "resetSent": "If an account exists for that email, a reset link has been sent. Check your inbox.",
+    "resetTitle": "Set a new password",
+    "resetText": "Choose a new password.",
+    "setNewPassword": "Set new password",
+    "resetDone": "Password changed. Please sign in.",
+    "invalidLink": "This link is invalid or has expired. Request a new reset.",
+    "backToLogin": "Go to sign in",
+    "emailSentNote": "The link can be used once only."
   }
 }

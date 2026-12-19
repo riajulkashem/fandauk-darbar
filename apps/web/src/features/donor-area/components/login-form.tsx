@@ -21,7 +21,7 @@ import {
   dashboardPathForStoredRole,
   roleForDemoEmail,
 } from '@/features/admin/access';
-import { SESSION_COOKIE, SESSION_KEY } from '../session';
+import { SESSION_COOKIE, SESSION_KEY, clearSessionStorage } from '../session';
 
 export function LoginForm() {
   const locale = useLocale() as 'bn' | 'en';
@@ -29,15 +29,28 @@ export function LoginForm() {
   const [email, setEmail] = useState('abdullah.murid@example.com');
   const [password, setPassword] = useState('');
   const [errorFields, setErrorFields] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     try {
+      if (API_ENABLED && localStorage.getItem(SESSION_KEY) && !localStorage.getItem(API_TOKEN_KEY)) {
+        // Stale mock-mode session from before the API-mode switch:
+        // it has no real API token, so SSR calls would 403. Clear it
+        // (stores + cookies) and stay on the form for a real login.
+        clearSessionStorage();
+        return;
+      }
       if (localStorage.getItem(SESSION_KEY)) {
         // Already signed in: go to THIS role's dashboard (staff -> admin,
-        // donor -> account), not always /account.
-        const dest = dashboardPathForStoredRole(
-          localStorage.getItem(ROLE_STORAGE_KEY),
-        );
+        // donor -> account), not always /account. Re-mirror the cookies
+        // first — localStorage may outlive an expired cookie, and
+        // bouncing off the server guard would loop back here.
+        const role = localStorage.getItem(ROLE_STORAGE_KEY);
+        const dest = dashboardPathForStoredRole(role);
+        document.cookie = `${SESSION_COOKIE}=1; path=/; max-age=2592000; samesite=lax`;
+        if (role) {
+          document.cookie = `${ADMIN_ROLE_COOKIE}=${role}; path=/; max-age=2592000; samesite=lax`;
+        }
         // Full navigation so the session cookie reaches the server guard.
         window.location.replace(withLocale(locale, dest));
       }
@@ -48,9 +61,12 @@ export function LoginForm() {
 
   /** API mode: real token login; staff roles land in /admin, donors in /account. */
   async function apiLogin(loginEmail: string, password: string): Promise<boolean> {
+    if (busy) return false;
+    setBusy(true);
     try {
       const res = await fetch(`${API_BASE_URL}/api/v1/auth/token/`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ email: loginEmail, password }),
       });
@@ -91,6 +107,8 @@ export function LoginForm() {
         'err',
       );
       return false;
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -102,7 +120,8 @@ export function LoginForm() {
       localStorage.setItem(
         SESSION_KEY,
         JSON.stringify({
-          donorId: 'demo-donor',
+          donorId:
+            role === 'donor_member' ? 'demo-donor' : `staff-${role}`,
           email: loginEmail,
           at: new Date().toISOString(),
         }),
@@ -114,12 +133,7 @@ export function LoginForm() {
     }
     document.cookie = `${SESSION_COOKIE}=1; path=/; max-age=2592000; samesite=lax`;
     document.cookie = `${ADMIN_ROLE_COOKIE}=${role}; path=/; max-age=2592000; samesite=lax`;
-    fdsToast(
-      locale === 'bn'
-        ? 'স্বাগতম! খাদেম ড্যাশবোর্ডে প্রবেশ করেছেন'
-        : 'Welcome! Signed in to the Khadim dashboard',
-      'ok',
-    );
+    fdsToast(locale === 'bn' ? 'স্বাগতম!' : 'Welcome!', 'ok');
     // Full navigation so the just-set cookie reaches the server guard.
     window.location.href = withLocale(locale, dashboardPathForRole(role));
   }
@@ -203,25 +217,32 @@ export function LoginForm() {
           />
         </div>
       </div>
-      <button className="btn-gold mt-6 w-full !py-3.5" type="submit">
+      <button className="btn-gold mt-6 w-full !py-3.5" type="submit" disabled={busy}>
         <TplIcon name="user" size={17} />{' '}
         {L({ bn: 'সাইন ইন', en: 'Sign In' })}
       </button>
-      <button
-        className="btn-line mt-2.5 w-full !py-3"
-        type="button"
-        onClick={() =>
-          API_ENABLED
-            ? void apiLogin('donor@demo.fandauk.local', 'donor12345')
-            : doLogin('abdullah.murid@example.com')
-        }
-      >
-        <TplIcon name="star" size={16} />{' '}
-        {L({
-          bn: 'ডেমো খাদেম অ্যাকাউন্টে প্রবেশ',
-          en: 'Enter demo Khadim account',
-        })}
-      </button>
+      {!API_ENABLED ? (
+        <button
+          className="btn-line mt-2.5 w-full !py-3"
+          type="button"
+          disabled={busy}
+          onClick={() => doLogin('abdullah.murid@example.com')}
+        >
+          <TplIcon name="star" size={16} />{' '}
+          {L({
+            bn: 'ডেমো খাদেম অ্যাকাউন্টে প্রবেশ',
+            en: 'Enter demo Khadim account',
+          })}
+        </button>
+      ) : null}
+      <p className="mt-3 text-right text-[11px]">
+        <Link
+          href={withLocale(locale, '/forgot-password')}
+          className="gold-text font-bold"
+        >
+          {L({ bn: 'পাসওয়ার্ড ভুলে গেছেন?', en: 'Forgot password?' })}
+        </Link>
+      </p>
       <p className="muted mt-4 text-center text-[11px]">
         {L({ bn: 'সদস্য নন?', en: 'Not a member?' })}{' '}
         <Link

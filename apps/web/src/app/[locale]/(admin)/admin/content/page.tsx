@@ -28,7 +28,7 @@ export default async function AdminContentPage({
   if (moduleBlocked(role, 'content')) {
     return (
       <section>
-        <AdminPageHeader title={t('content.title')} summary={t('content.summary')} />
+        <AdminPageHeader title={t('content.title')} />
         <RestrictedPanel locale={locale} />
       </section>
     );
@@ -43,7 +43,7 @@ export default async function AdminContentPage({
 
   return (
     <section>
-      <AdminPageHeader title={t('content.title')} summary={t('content.summary')} />
+      <AdminPageHeader title={t('content.title')} />
 
       <SectionCard title={t('content.noticesTitle')}>
         <NoticeCreateForm />

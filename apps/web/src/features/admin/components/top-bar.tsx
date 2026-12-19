@@ -11,7 +11,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Bell, ChevronRight, Menu, Search, X } from 'lucide-react';
 import { AdminNav, type AdminNavGroup, type AdminNavItem } from './admin-nav';
-import { RoleSwitcher } from './role-switcher';
+import { DemoLogoutButton, RoleSwitcher } from './role-switcher';
 import type { AdminRole } from '../types';
 import type { Locale } from '@/i18n/routing';
 import { withLocale } from '@/lib/utils';
@@ -48,6 +48,7 @@ export function TopBar({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [noHit, setNoHit] = useState(false);
 
   const current = stripLocale(pathname);
   const activeItem =
@@ -62,7 +63,12 @@ export function TopBar({
     const hit =
       items.find((i) => i.label.toLowerCase() === q) ??
       items.find((i) => i.label.toLowerCase().includes(q));
-    if (hit) router.push(hit.href);
+    if (hit) {
+      setNoHit(false);
+      router.push(hit.href);
+    } else {
+      setNoHit(true);
+    }
   }
 
   return (
@@ -80,7 +86,9 @@ export function TopBar({
 
           {/* Breadcrumb */}
           <div className="hidden min-w-0 items-center gap-1.5 text-[13px] sm:flex">
-            <span style={{ color: 'var(--adm-mute)' }}>{t('title')}</span>
+            <Link href={withLocale(locale, '/admin')} style={{ color: 'var(--adm-mute)' }} className="hover:underline">
+              {t('title')}
+            </Link>
             <ChevronRight size={14} style={{ color: 'var(--adm-mute)' }} />
             <span className="truncate font-semibold">{activeItem?.label ?? t('nav.dashboard')}</span>
           </div>
@@ -100,9 +108,17 @@ export function TopBar({
               placeholder={t('globalSearch')}
               aria-label={t('globalSearch')}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setNoHit(false);
+              }}
               list="admin-module-search"
             />
+            {noHit ? (
+              <span className="absolute top-full left-0 mt-1 text-[11px] font-semibold whitespace-nowrap text-red-600">
+                {t('searchNoResults')}
+              </span>
+            ) : null}
             <datalist id="admin-module-search">
               {items.map((i) => (
                 <option key={i.module} value={i.label} />
@@ -161,7 +177,7 @@ export function TopBar({
           <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-[var(--adm-sidebar)]">
             <div className="flex flex-none items-center justify-between border-b border-white/10 px-5 py-4">
               <div>
-                <p className="text-[11px] font-bold tracking-[0.18em] text-[#d4af37] uppercase">
+                <p className="text-[11px] font-bold text-[#d4af37]">
                   {siteName}
                 </p>
                 <p className="mt-0.5 text-base font-bold text-white">{t('title')}</p>
@@ -177,6 +193,16 @@ export function TopBar({
             </div>
             <div className="adm-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4" onClick={() => setOpen(false)}>
               <AdminNav groups={groups} orientation="vertical" />
+            </div>
+            <div className="flex flex-none items-center gap-3 border-t border-white/10 p-4">
+              <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-[#d4af37] text-[12px] font-bold text-[#1a1208]">
+                {meInitials}
+              </span>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="truncate text-[13px] font-semibold text-white">{meName}</p>
+                <p className="truncate text-[11px] text-white/55">{roleLabel}</p>
+              </div>
+              <DemoLogoutButton label={t('logoutDemo')} />
             </div>
           </aside>
         </div>

@@ -30,7 +30,8 @@ export type AdminModule =
   | 'messages'
   | 'users'
   | 'settings'
-  | 'audit';
+  | 'audit'
+  | 'profile';
 
 /** One record per person (PRD suggested addition) — demo people only. */
 export interface Person {

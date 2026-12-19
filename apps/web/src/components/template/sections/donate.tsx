@@ -4,6 +4,7 @@ import type { DonationPurposeId } from '@/features/donations/types';
 import { loc } from '@/lib/template';
 import { withLocale } from '@/lib/utils';
 import { SecHead } from '../primitives';
+import { API_ENABLED } from '@/lib/api';
 
 /** Donate section wrapper — template donateSec() head + form. */
 export function DonateSection({
@@ -36,14 +37,11 @@ export function DonateSection({
             bn: 'দান করুন — সদকায়ে জারিয়া',
             en: 'Donate — Sadaqah Jariyah',
           })}
-          sub={L({
-            bn: '“যে ব্যক্তি সদকায়ে জারিয়া রেখে যায়, মৃত্যুর পরও তার আমলনামা খোলা থাকে।” আপনার দান সরাসরি ফাউন্ডেশনের নিরীক্ষিত হিসাবে যুক্ত হয়।',
-            en: '“Whoever leaves a flowing charity keeps an open ledger beyond death.” Every gift enters the foundation’s audited accounts.',
-          })}
         />
         <DonationForm
           initialPurpose={initialPurpose}
           initialAmount={initialAmount}
+          showProgress={!API_ENABLED}
         />
       </div>
     </section>

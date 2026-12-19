@@ -70,20 +70,12 @@ export function ReceiptView({ id, locale }: { id: string; locale: Locale }) {
   return (
     <div className="mx-auto max-w-2xl px-4 pt-12 pb-20 sm:px-6 print:max-w-none print:pt-0">
       <DonationTicket data={data} locale={locale} showActions />
+      {API_ENABLED ? (
       <div className="mt-4 flex justify-center print:hidden">
         <button
           type="button"
           className="btn-line"
           onClick={async () => {
-            if (!API_ENABLED) {
-              fdsToast(
-                locale === 'bn'
-                  ? 'ডেমো মোড — API চালু করলে PDF ডাউনলোড হবে'
-                  : 'Demo mode — enable the API to download the PDF',
-                'info',
-              );
-              return;
-            }
             try {
               const res = await apiFetch(
                 `/api/v1/donations/donations/${record.id}/receipt-pdf/`,
@@ -97,7 +89,13 @@ export function ReceiptView({ id, locale }: { id: string; locale: Locale }) {
               a.click();
               URL.revokeObjectURL(url);
             } catch {
-              fdsToast('API error', 'err');
+              fdsToast(
+                L({
+                  bn: 'ডাউনলোড করা যায়নি — আবার চেষ্টা করুন',
+                  en: 'Download failed — please try again',
+                }),
+                'err',
+              );
             }
           }}
         >
@@ -105,6 +103,7 @@ export function ReceiptView({ id, locale }: { id: string; locale: Locale }) {
           {L({ bn: 'PDF ডাউনলোড', en: 'Download PDF' })}
         </button>
       </div>
+      ) : null}
     </div>
   );
 }

@@ -10,50 +10,89 @@
  */
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import type { Locale } from '@/i18n/routing';
 import { withLocale } from '@/lib/utils';
 import { bnD, loc } from '@/lib/template';
+import { SESSION_KEY } from '@/features/donor-area/session';
+import {
+  ROLE_STORAGE_KEY,
+  dashboardPathForStoredRole,
+} from '@/features/admin/access';
 import { TplIcon } from '../template/tpl-icon';
 import { useTheme } from '../template/use-theme';
+import type { ContactInfo } from '@/features/content/types';
+
+function clean(v: string): string {
+  return v.replace(/^\[/, '').replace(/\]$/, '');
+}
 
 interface FooterGroup {
   title: { bn: string; en: string };
   links: Array<[string, { bn: string; en: string }]>;
 }
 
-const GROUPS: FooterGroup[] = [
-  {
-    title: { bn: 'পরিচিতি', en: 'About' },
-    links: [
-      ['/about', { bn: 'সিলসিলা ও মাশায়েখ', en: 'Lineage & Mashayekh' }],
-      ['/history', { bn: 'ইতিহাস ও ঐতিহ্য', en: 'History & Heritage' }],
-      ['/institutions', { bn: 'প্রতিষ্ঠানসমূহ', en: 'Institutions' }],
-      ['/membership', { bn: 'সদস্যপদ', en: 'Membership' }],
-    ],
-  },
-  {
-    title: { bn: 'অনুষ্ঠান ও কার্যক্রম', en: 'Events & Activities' },
-    links: [
-      ['/mahfil', { bn: 'মাহফিল ক্যালেন্ডার', en: 'Mahfil Calendar' }],
-      ['/activities', { bn: 'কার্যক্রম ও সফর', en: 'Activities & Safar' }],
-      ['/notices', { bn: 'নোটিশ ও সংবাদ', en: 'Notices & News' }],
-      ['/mahfil/book', { bn: 'বুকিং রিকোয়েস্ট', en: 'Booking Request' }],
-    ],
-  },
-  {
-    title: { bn: 'সেবা ও টুলস', en: 'Services & Tools' },
-    links: [
-      ['/donate', { bn: 'দান করুন', en: 'Donate' }],
-      ['/tools', { bn: 'ইসলামী টুলস', en: 'Islamic Tools' }],
-      ['/gallery', { bn: 'গ্যালারি ও বয়ান', en: 'Gallery & Bayan' }],
-      ['/account', { bn: 'আমার দান', en: 'My Donations' }],
-    ],
-  },
-];
+function buildGroups(accountPath: string): FooterGroup[] {
+  const isStaff = accountPath === '/admin';
+  const isSignedIn = accountPath !== '/login';
+  return [
+    {
+      title: { bn: 'পরিচিতি', en: 'About' },
+      links: [
+        ['/about', { bn: 'সিলসিলা ও মাশায়েখ', en: 'Lineage & Mashayekh' }],
+        ['/history', { bn: 'ইতিহাস ও ঐতিহ্য', en: 'History & Heritage' }],
+        ['/institutions', { bn: 'প্রতিষ্ঠানসমূহ', en: 'Institutions' }],
+        ['/membership', { bn: 'সদস্যপদ', en: 'Membership' }],
+      ],
+    },
+    {
+      title: { bn: 'অনুষ্ঠান ও কার্যক্রম', en: 'Events & Activities' },
+      links: [
+        ['/mahfil', { bn: 'মাহফিল ক্যালেন্ডার', en: 'Mahfil Calendar' }],
+        ['/activities', { bn: 'কার্যক্রম ও সফর', en: 'Activities & Safar' }],
+        ['/notices', { bn: 'নোটিশ ও সংবাদ', en: 'Notices & News' }],
+        ['/mahfil/book', { bn: 'বুকিং রিকোয়েস্ট', en: 'Booking Request' }],
+      ],
+    },
+    {
+      title: { bn: 'সেবা ও টুলস', en: 'Services & Tools' },
+      links: [
+        ['/donate', { bn: 'দান করুন', en: 'Donate' }],
+        ['/tools', { bn: 'ইসলামী টুলস', en: 'Islamic Tools' }],
+        ['/gallery', { bn: 'গ্যালারি ও বয়ান', en: 'Gallery & Bayan' }],
+        [
+          accountPath,
+          !isSignedIn
+            ? { bn: 'লগইন', en: 'Sign In' }
+            : isStaff
+              ? { bn: 'ড্যাশবোর্ড', en: 'Dashboard' }
+              : { bn: 'আমার দান', en: 'My Donations' },
+        ],
+      ],
+    },
+  ];
+}
 
-export function Footer({ locale }: { locale: Locale }) {
+export function Footer({ locale, contact }: { locale: Locale; contact?: ContactInfo }) {
   const { theme, toggle: toggleTheme } = useTheme();
   const pathname = usePathname() ?? '/';
+  const [accountPath, setAccountPath] = useState('/login');
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync signed-in state on navigation
+      setAccountPath(
+        raw
+          ? dashboardPathForStoredRole(localStorage.getItem(ROLE_STORAGE_KEY))
+          : '/login',
+      );
+    } catch {
+      setAccountPath('/login');
+    }
+  }, [pathname]);
+
+  const GROUPS = buildGroups(accountPath);
   const cleanPath = pathname.replace(/^\/en(?=\/|$)/, '') || '/';
   const langHref =
     locale === 'bn'
@@ -111,7 +150,7 @@ export function Footer({ locale }: { locale: Locale }) {
           {/* Grouped links (merged navbar categories) */}
           {GROUPS.map((group) => (
             <nav key={group.title.en} aria-label={loc(group.title, locale)}>
-              <h2 className="gold-text mb-4 flex items-center gap-2 text-[11px] font-bold tracking-[.18em] uppercase">
+              <h2 className="gold-text mb-4 flex items-center gap-2 text-[12px] font-bold">
                 <TplIcon name="star" size={12} />
                 {loc(group.title, locale)}
               </h2>
@@ -129,7 +168,7 @@ export function Footer({ locale }: { locale: Locale }) {
 
           {/* Contact */}
           <div>
-            <h2 className="gold-text mb-4 flex items-center gap-2 text-[11px] font-bold tracking-[.18em] uppercase">
+            <h2 className="gold-text mb-4 flex items-center gap-2 text-[12px] font-bold">
               <TplIcon name="pin" size={12} />
               {loc({ bn: 'যোগাযোগ', en: 'Contact' }, locale)}
             </h2>
@@ -150,26 +189,32 @@ export function Footer({ locale }: { locale: Locale }) {
                   )}
                 </span>
               </p>
-              <p className="flex items-center gap-2">
-                <TplIcon name="phone" size={14} className="gold-text flex-none" />
-                <span className="font-bold" dir="ltr">
-                  +880 1711-234567
-                </span>
-              </p>
+              {(contact?.phones ?? ['+880 1711-234567']).map((phone) => (
+                <p key={phone} className="flex items-center gap-2">
+                  <TplIcon name="phone" size={14} className="gold-text flex-none" />
+                  <span className="font-bold" dir="ltr">
+                    {clean(phone)}
+                  </span>
+                </p>
+              ))}
               <p className="flex items-center gap-2">
                 <TplIcon name="mail" size={14} className="gold-text flex-none" />
-                <span className="font-bold">info@fandaukdarbar.org</span>
+                <span className="font-bold">
+                  {contact ? clean(loc(contact.email, locale)) : 'info@fandaukdarbar.org'}
+                </span>
               </p>
               <p className="muted flex items-center gap-2">
                 <TplIcon name="clock" size={14} className="gold-text flex-none" />
                 <span>
-                  {loc(
-                    {
-                      bn: 'অফিস: সকাল ৯টা – বাদ আছর • মুসাফিরখানা ২৪ ঘণ্টা',
-                      en: 'Office: 9 AM – after Asr • Musafirkhana 24h',
-                    },
-                    locale,
-                  )}
+                  {contact
+                    ? clean(loc(contact.officeHours, locale))
+                    : loc(
+                        {
+                          bn: 'অফিস: সকাল ৯টা – বাদ আছর • মুসাফিরখানা ২৪ ঘণ্টা',
+                          en: 'Office: 9 AM – after Asr • Musafirkhana 24h',
+                        },
+                        locale,
+                      )}
                 </span>
               </p>
             </div>

@@ -116,7 +116,13 @@ def verify_donation(
 
 
 def mock_provider_enabled() -> bool:
-    """Mock gateway is dev-only and only when shurjoPay is unconfigured."""
+    """Mock gateway iff DEBUG **and** no shurjoPay merchant is configured.
+
+    Credentials decide the provider: set SHURJOPAY_USERNAME/PASSWORD
+    (any DEBUG value) and the real gateway is used; leave them blank
+    under DEBUG=False and initiation fails with 503 — a production
+    deploy can never silently verify unpaid donations via the mock.
+    """
     from .shurjopay import is_configured
 
-    return bool(getattr(settings, "SHURJOPAY_MOCK_ENABLED", False)) and not is_configured()
+    return bool(settings.DEBUG) and not is_configured()

@@ -19,16 +19,19 @@ class InstitutionViewSet(viewsets.ModelViewSet):
     lookup_field = "slug"
 
     def get_permissions(self):
-        if self.action == "finance":
+        # getattr: DRF calls get_authenticators() during
+        # initialize_request, before ViewSetMixin sets self.action —
+        # touching self.action there raises AttributeError (500).
+        if getattr(self, "action", None) == "finance":
             return [IsFinanceReader()]
         if self.request.method == "GET":
             return [AllowAny()]
         return [ReadOnlyOrEditor()]
 
-    def get_authenticators(self):
-        if self.action == "finance":
-            return super().get_authenticators()
-        return []
+    # No get_authenticators override: default authenticators do not
+    # force login (anonymous passes through), and permissions above
+    # decide access. Returning [] here previously also made every
+    # write anonymous, so editors could never create/update.
 
     @action(detail=True, methods=["get"])
     def finance(self, request, slug=None):

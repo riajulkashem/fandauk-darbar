@@ -9,14 +9,34 @@ import type { Locale } from '@/i18n/routing';
 import { DUAS } from '@/lib/template-data';
 import { bnD, loc } from '@/lib/template';
 import { TplIcon } from '@/components/template/tpl-icon';
+import type { DuaCategory } from '../types';
 
-export function DuasPanel({ locale }: { locale: Locale }) {
+export function DuasPanel({
+  locale,
+  duas,
+}: {
+  locale: Locale;
+  /** API mode: repository categories flattened to the template shape. */
+  duas?: DuaCategory[];
+}) {
   const L = (v: { bn: string; en: string }) => loc(v, locale);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const items =
+    duas && duas.length > 0
+      ? duas.flatMap((c) =>
+          c.items.map((d) => ({
+            t: c.title,
+            ar: d.arabic,
+            tr: { bn: d.transliteration ?? '', en: d.transliteration ?? '' },
+            m: d.translation,
+            ref: { bn: d.source ?? '', en: d.source ?? '' },
+          })),
+        )
+      : DUAS;
 
   return (
     <div className="space-y-3">
-      {DUAS.map((d, i) => {
+      {items.map((d, i) => {
         const open = openIndex === i;
         return (
           <div key={i} className="glass-soft overflow-hidden rounded-2xl">

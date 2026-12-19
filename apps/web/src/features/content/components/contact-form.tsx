@@ -2,8 +2,8 @@
 
 /**
  * Dua & inquiry form — exact port of the template's contactFormHTML()
- * + ticket success panel. (Sample submit only — phase 3 posts via
- * the content repository; the ticket ID is generated like the template.)
+ * + ticket success panel. API mode posts to the backend and shows the
+ * server ticket; mock mode keeps the template-local ticket.
  */
 import { useState, type FormEvent } from 'react';
 import type { Locale } from '@/i18n/routing';
@@ -28,7 +28,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
   const [ticket, setTicket] = useState<string | null>(null);
   const [errorFields, setErrorFields] = useState<string[]>([]);
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const missing = [
@@ -48,18 +48,33 @@ export function ContactForm({ locale }: { locale: Locale }) {
     }
     setErrorFields([]);
     if (API_ENABLED) {
-      void apiJson('/api/v1/content/contact-messages/', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: String(fd.get('cname') ?? ''),
-          mobile: String(fd.get('cphone') ?? ''),
-          message: `[${String(fd.get('ctopic') ?? '')}] ${String(fd.get('cmsg') ?? '')}`,
-        }),
-      }).catch(() => undefined);
+      try {
+        const created = await apiJson<{ id: number }>(
+          '/api/v1/content/contact-messages/',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              name: String(fd.get('cname') ?? ''),
+              mobile: String(fd.get('cphone') ?? ''),
+              message: `[${String(fd.get('ctopic') ?? '')}] ${String(fd.get('cmsg') ?? '')}`,
+            }),
+          },
+        );
+        setTicket(`FDS-T-${created.id}`);
+      } catch {
+        fdsToast(
+          locale === 'bn'
+            ? 'বার্তা পাঠানো যায়নি — আবার চেষ্টা করুন'
+            : 'Could not send the message — please try again',
+          'err',
+        );
+        return;
+      }
+    } else {
+      setTicket(
+        `FDS-T-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+      );
     }
-    setTicket(
-      `FDS-T-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-    );
     fdsToast(
       locale === 'bn' ? 'টিকিট তৈরি হয়েছে' : 'Ticket created',
       'ok',

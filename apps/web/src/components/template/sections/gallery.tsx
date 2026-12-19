@@ -104,10 +104,6 @@ export function GallerySection({
             bn: 'গ্যালারি, বয়ান ও প্রকাশনা',
             en: 'Gallery, Bayan & Publications',
           })}
-          sub={L({
-            bn: 'দরবারের আলোকচিত্র-শৈলী, জিকির অ্যাম্বিয়েন্স ও কিতাবের পাতা থেকে নির্বাচিত অংশ।',
-            en: 'Sanctuary art, zikr ambience and selected pages from our books.',
-          })}
         />
 
         <div
@@ -449,8 +445,7 @@ export function GallerySection({
                     : undefined
                 }
               >
-                {L({ bn: 'পরবর্তী', en: 'Next' })}{' '}
-                <TplIcon name="arrR" size={14} />
+                {L({ bn: 'পরবর্তী', en: 'Next' })}
               </button>
             </div>
           </>

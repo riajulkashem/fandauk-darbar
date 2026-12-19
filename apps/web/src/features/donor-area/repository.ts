@@ -1,8 +1,9 @@
-import { apiJson, asList, withApiFallback } from '@/lib/api';
+import { API_ENABLED, apiFetch, apiJson, asList, withApiFallback } from '@/lib/api';
 import { getStoredOrders } from '@/features/donations/mock';
 import type { PaymentOrder } from '@/features/donations/types';
 import type { Locale } from '@/i18n/routing';
 import {
+  MOCK_PROFILE_KEY,
   getMemberships,
   getMockDonor,
   getSampleDonations,
@@ -11,6 +12,7 @@ import type {
   DonationRecord,
   DonorProfile,
   MembershipRecord,
+  ProfileUpdate,
 } from './types';
 
 /**
@@ -23,6 +25,55 @@ export interface DonorRepository {
   me(): Promise<DonorProfile>;
   donations(): Promise<DonationRecord[]>;
   memberships(): Promise<MembershipRecord[]>;
+  /** Self-service profile (login email + person fields) for editing UI. */
+  profile(): Promise<DonorProfile>;
+  updateProfile(input: ProfileUpdate): Promise<DonorProfile>;
+  /** Throws Error with server detail message on failure. */
+  changePassword(current: string, next: string): Promise<void>;
+}
+
+interface ApiMe {
+  email: string;
+  person: {
+    name_bn: string;
+    name_en: string;
+    mobile: string;
+    village_bn: string;
+    village_en: string;
+  } | null;
+  profile?: { name_bn?: string; name_en?: string };
+}
+
+function meToProfile(data: ApiMe): DonorProfile {
+  const p = data.person;
+  return {
+    id: 'me',
+    name: {
+      bn: p?.name_bn || data.profile?.name_bn || '',
+      en: p?.name_en || data.profile?.name_en || '',
+    },
+    mobile: p?.mobile ?? '',
+    email: data.email,
+    village: { bn: p?.village_bn ?? '', en: p?.village_en ?? '' },
+  };
+}
+
+async function parseError(res: Response): Promise<never> {
+  let detail = `Request failed (${res.status})`;
+  try {
+    const body = (await res.json()) as Record<string, unknown>;
+    const first = (v: unknown): string | undefined =>
+      Array.isArray(v) && typeof v[0] === 'string' ? v[0] : undefined;
+    detail =
+      first(body.new_password) ??
+      first(body.detail) ??
+      first(body.current_password) ??
+      first(body.email) ??
+      detail;
+  } catch {
+    // non-JSON error body — generic message stands
+  }
+  throw new Error(detail);
 }
 
 interface ApiDonation {
@@ -95,13 +146,62 @@ export const donorRepository: DonorRepository = {
           status: 'success',
         }),
       );
-      const own = getStoredOrders()
-        .filter((o) => o.status === 'success')
-        .map(orderToRecord);
-      return [...own, ...apiRecords].sort((a, b) =>
+      // API mode: only server records — never merge this device's local
+      // mock orders into a real donor's history.
+      return apiRecords.sort((a, b) =>
         b.dateISO.localeCompare(a.dateISO),
       );
     }, mockDonations),
+  profile: () =>
+    withApiFallback(
+      async () => meToProfile(await apiJson<ApiMe>('/api/v1/auth/me/')),
+      getMockDonor,
+    ),
+  updateProfile: async (input) => {
+    if (API_ENABLED) {
+      const data = await apiJson<ApiMe>('/api/v1/auth/me/', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          email: input.email,
+          name_bn: input.name.bn,
+          name_en: input.name.en,
+          mobile: input.mobile,
+          village_bn: input.village.bn,
+          village_en: input.village.en,
+        }),
+      });
+      return meToProfile(data);
+    }
+    // Mock: persist the edited sample profile on this device.
+    const current = await getMockDonor();
+    const updated: DonorProfile = {
+      ...current,
+      name: input.name,
+      mobile: input.mobile,
+      email: input.email ?? current.email,
+      village: input.village,
+    };
+    try {
+      localStorage.setItem(MOCK_PROFILE_KEY, JSON.stringify(updated));
+    } catch {
+      // storage unavailable — updated copy is still returned
+    }
+    return updated;
+  },
+  changePassword: async (current, next) => {
+    if (API_ENABLED) {
+      const res = await apiFetch('/api/v1/auth/change-password/', {
+        method: 'POST',
+        body: JSON.stringify({ current_password: current, new_password: next }),
+      });
+      if (!res.ok) await parseError(res);
+      return;
+    }
+    // Mock mode has no credential store; the form's own validation is
+    // the demo behaviour (consistent with mock login).
+    void current;
+    void next;
+  },
   memberships: () =>
     withApiFallback(async () => {
       const data = await apiJson<unknown>('/api/v1/donor/memberships/');

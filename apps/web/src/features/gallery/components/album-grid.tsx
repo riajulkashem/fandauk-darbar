@@ -81,7 +81,7 @@ export function AlbumGrid({ albums }: { albums: AlbumCardView[] }) {
                   <GeometricPattern />
                 </div>
                 <span className="absolute bottom-3 left-3 rounded-full bg-bg/90 px-3 py-1 text-xs font-medium text-text">
-                  {album.categoryLabel} · {album.year}
+                  {album.categoryLabel}, {album.year}
                 </span>
               </ArchFrame>
               <h2 className="mt-3 font-display text-xl font-semibold text-primary group-hover:underline group-hover:decoration-accent group-hover:underline-offset-4">

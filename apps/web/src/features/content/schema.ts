@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Contact-form validation. Error values are locale-free codes (see mahfil/schema.ts). */
+/** Contact-form validation. Error values are locale-free codes . */
 export const contactSchema = z.object({
   name: z.string().min(1, 'required'),
   phone: z

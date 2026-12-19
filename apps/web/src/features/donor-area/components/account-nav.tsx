@@ -8,10 +8,11 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { cn, withLocale } from '@/lib/utils';
-import { SESSION_COOKIE, SESSION_KEY } from '../session';
+import { logoutSession } from '../session';
 
 export function AccountNav() {
   const t = useTranslations('donorPage');
+  const pt = useTranslations('accountProfile');
   const locale = useLocale() as 'bn' | 'en';
   const pathname = usePathname() ?? '';
   const router = useRouter();
@@ -23,15 +24,11 @@ export function AccountNav() {
   const links = [
     { label: t('dashboard'), href: withLocale(locale, '/account'), path: '/account' },
     { label: t('donationsTitle'), href: withLocale(locale, '/account/donations'), path: '/account/donations' },
+    { label: pt('title'), href: withLocale(locale, '/account/profile'), path: '/account/profile' },
   ];
 
-  function logout() {
-    try {
-      localStorage.removeItem(SESSION_KEY);
-    } catch {
-      // storage unavailable — navigation still proceeds
-    }
-    document.cookie = `${SESSION_COOKIE}=; path=/; max-age=0`;
+  async function logout() {
+    await logoutSession();
     router.push(withLocale(locale, '/login'));
   }
 
@@ -63,7 +60,7 @@ export function AccountNav() {
         </nav>
         <button
           type="button"
-          onClick={logout}
+          onClick={() => void logout()}
           className="inline-flex min-h-12 items-center px-3 font-medium text-danger hover:underline"
         >
           {t('logout')}

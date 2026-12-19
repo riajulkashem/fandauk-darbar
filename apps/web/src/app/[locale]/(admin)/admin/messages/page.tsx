@@ -13,6 +13,7 @@ import { getCurrentAdminRole } from '@/features/admin/session';
 import type { Locale } from '@/i18n/routing';
 import { formatDate, formatMoney } from '@/lib/format';
 import { pickLocalized } from '@/lib/utils';
+import { API_ENABLED } from '@/lib/api';
 
 export default async function AdminMessagesPage({
   params,
@@ -24,7 +25,7 @@ export default async function AdminMessagesPage({
   if (moduleBlocked(role, 'messages')) {
     return (
       <section>
-        <AdminPageHeader title={t('messages.title')} summary={t('messages.summary')} />
+        <AdminPageHeader title={t('messages.title')} />
         <RestrictedPanel locale={locale} />
       </section>
     );
@@ -35,7 +36,7 @@ export default async function AdminMessagesPage({
 
   return (
     <section>
-      <AdminPageHeader title={t('messages.title')} summary={t('messages.summary')} />
+      <AdminPageHeader title={t('messages.title')} />
 
       <SectionCard title={t('messages.contactsTitle')}>
         <TableFilter>
@@ -122,7 +123,9 @@ export default async function AdminMessagesPage({
       </SectionCard>
 
       <SectionCard title={t('messages.composeTitle')}>
-        <p className="muted mb-4 text-sm leading-6">{t('messages.composeNote')}</p>
+        {!API_ENABLED ? (
+          <p className="muted mb-4 text-sm leading-6">{t('messages.composeNote')}</p>
+        ) : null}
         <CampaignComposer
           consentedCount={contacts.filter((c) => c.optedIn).length}
         />

@@ -35,6 +35,7 @@ export function SafarRegistrationForm({
 }) {
   const t = useTranslations('forms');
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
   const {
     register,
     handleSubmit,
@@ -84,19 +85,25 @@ export function SafarRegistrationForm({
           setSubmitted(true); // bot trap
           return;
         }
-        void handleSubmit((values) => {
+        void handleSubmit(async (values) => {
           if (API_ENABLED) {
-            void apiJson('/api/v1/safar/registrations/', {
-              method: 'POST',
-              body: JSON.stringify({
-                trip_slug: values.trip,
-                name: values.name,
-                mobile: values.phone,
-                party_size: values.partySize ? Number(values.partySize) : 0,
-                note: '',
-              }),
-            }).catch(() => undefined);
+            try {
+              await apiJson('/api/v1/safar/registrations/', {
+                method: 'POST',
+                body: JSON.stringify({
+                  trip_slug: values.trip,
+                  name: values.name,
+                  mobile: values.phone,
+                  party_size: values.partySize ? Number(values.partySize) : 0,
+                  note: '',
+                }),
+              });
+            } catch {
+              setSubmitError(true);
+              return;
+            }
           }
+          setSubmitError(false);
           setSubmitted(true);
         })(e);
       }}
@@ -132,6 +139,11 @@ export function SafarRegistrationForm({
         </label>
       </div>
 
+      {submitError ? (
+        <p role="alert" className="text-sm text-red-600">
+          {t('submitError')}
+        </p>
+      ) : null}
       <Button type="submit" variant="primary">
         {t('submit')}
       </Button>

@@ -59,7 +59,8 @@ Models + migrations for every app, DRF viewsets with the PRD role matrix
   via `POST /verification` (amount-checked, idempotent) before
   posting. Configure `SHURJOPAY_USERNAME/PASSWORD/PREFIX/BASE_URL`
   (sandbox defaults in `.env.example`); with no merchant configured
-  the dev mock gateway serves instead (local.py only).
+  the dev mock gateway serves only while `DEBUG` is on — in
+  production an unconfigured gateway returns 503, never a mock.
 - Accounts: `GET /accounts/funds/summary/` (computed totals),
   finance-only ledger CRUD via `post_entry` (+ audit)
 - Admin aggregates: `GET /api/v1/admin/dashboard|inbox|users|audit|settings/`

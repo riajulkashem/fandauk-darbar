@@ -11,7 +11,7 @@ import { Corners } from '@/components/template/primitives';
 import { QrSvg } from '@/components/template/art';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsCopyText } from '@/components/template/toast';
-import type { FundKey } from '../fund-map';
+import { methodLabel, statusLabel, type FundKey } from '../fund-map';
 
 export interface TicketData {
   id: string;
@@ -71,12 +71,12 @@ export function DonationTicket({
             </div>
           </div>
           <span className="chip cat-emer">
-            <TplIcon name="check" size={12} /> {data.status}
+            <TplIcon name="check" size={12} /> {statusLabel(data.status, locale)}
           </span>
         </div>
         <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="muted text-[10.5px] font-bold tracking-[.18em] uppercase">
+            <div className="muted text-[10.5px] font-bold">
               {L({ bn: 'রসিদ নং', en: 'Receipt No.' })}
             </div>
             <div className="gold-grad font-enD mt-1 text-2xl font-bold">
@@ -92,19 +92,19 @@ export function DonationTicket({
         </div>
         <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-[13px]">
           <div>
-            <div className="muted text-[10.5px] font-bold uppercase">
+            <div className="muted text-[10.5px] font-bold">
               {L({ bn: 'দাতা', en: 'Donor' })}
             </div>
             <div className="mt-0.5 font-bold">{data.donor}</div>
           </div>
           <div>
-            <div className="muted text-[10.5px] font-bold uppercase">
+            <div className="muted text-[10.5px] font-bold">
               {L({ bn: 'মাধ্যম', en: 'Method' })}
             </div>
-            <div className="mt-0.5 font-bold">{data.method}</div>
+            <div className="mt-0.5 font-bold">{methodLabel(data.method)}</div>
           </div>
           <div className="col-span-2">
-            <div className="muted text-[10.5px] font-bold uppercase">
+            <div className="muted text-[10.5px] font-bold">
               {L({ bn: 'তহবিল', en: 'Fund' })}
             </div>
             <div className="mt-0.5 font-bold">
@@ -116,7 +116,7 @@ export function DonationTicket({
       <div className="ticket-perf mx-6" />
       <div className="flex flex-wrap items-center justify-between gap-4 p-6 pt-5">
         <div>
-          <div className="muted text-[10.5px] font-bold tracking-widest uppercase">
+          <div className="muted text-[10.5px] font-bold">
             {L({ bn: 'দানের পরিমাণ', en: 'Amount Donated' })}
           </div>
           <div className="gold-grad font-enD mt-1 text-4xl font-bold">

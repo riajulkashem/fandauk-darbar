@@ -88,7 +88,7 @@ function downscalePhoto(dataUrl: string, cb: (out: string) => void) {
 function GroupTitle({ icon, text }: { icon: string; text: string }) {
   return (
     <div className="mt-2 flex items-center gap-3 sm:col-span-2">
-      <span className="gold-text flex items-center gap-2 text-[12px] font-bold tracking-[.14em] uppercase">
+      <span className="gold-text flex items-center gap-2 text-[12px] font-bold">
         <TplIcon name={icon} size={15} />
         {text}
       </span>
@@ -133,7 +133,7 @@ export function MembershipForm({
     reader.readAsDataURL(file);
   }
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const get = (k: string) => {
@@ -185,25 +185,41 @@ export function MembershipForm({
       workplace: get('mworkplace'),
       education: get('meducation'),
     };
-    setMember(m);
     if (API_ENABLED) {
       // Backend review queue: highest patron tier maps to lifetime membership.
-      void apiJson('/api/v1/members/applications/', {
-        method: 'POST',
-        body: JSON.stringify({
-          type: tierObj.id === 'waqif' ? 'lifetime' : 'complex',
-          name,
-          mobile: phone,
-          village: district,
-          note: [m.tierName, m.address, m.email].filter(Boolean).join(' · '),
-          consent: true,
-        }),
-      }).catch(() => undefined);
+      try {
+        const created = await apiJson<{ id: number }>(
+          '/api/v1/members/applications/',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              type: tierObj.id === 'waqif' ? 'lifetime' : 'complex',
+              name,
+              mobile: phone,
+              village: district,
+              note: [m.tierName, m.address, m.email].filter(Boolean).join(', '),
+              consent: true,
+            }),
+          },
+        );
+        m.id = `FDS-M-${created.id}`;
+      } catch {
+        fdsToast(
+          locale === 'bn'
+            ? 'নিবন্ধন পাঠানো যায়নি — আবার চেষ্টা করুন'
+            : 'Could not submit the registration — please try again',
+          'err',
+        );
+        return;
+      }
     }
-    try {
-      localStorage.setItem(MEMBER_KEY, JSON.stringify(m));
-    } catch {
-      // storage unavailable (e.g. photo too large) — card still shows
+    setMember(m);
+    if (!API_ENABLED) {
+      try {
+        localStorage.setItem(MEMBER_KEY, JSON.stringify(m));
+      } catch {
+        // storage unavailable (e.g. photo too large) — card still shows
+      }
     }
     fdsToast(
       locale === 'bn'
@@ -261,7 +277,7 @@ export function MembershipForm({
         </div>
         <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="muted text-[11px] font-bold tracking-wider uppercase">
+            <div className="muted text-[11px] font-bold">
               {L({ bn: 'সদস্য', en: 'Member' })}
             </div>
             <div className="mt-0.5 text-[19px] font-bold">{member.name}</div>
