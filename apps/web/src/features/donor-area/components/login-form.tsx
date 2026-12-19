@@ -14,7 +14,13 @@ import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsToast } from '@/components/template/toast';
 import { cn, withLocale } from '@/lib/utils';
 import { API_BASE_URL, API_ENABLED, API_TOKEN_COOKIE, API_TOKEN_KEY } from '@/lib/api';
-import { ADMIN_ROLE_COOKIE } from '@/features/admin/access';
+import {
+  ADMIN_ROLE_COOKIE,
+  ROLE_STORAGE_KEY,
+  dashboardPathForRole,
+  dashboardPathForStoredRole,
+  roleForDemoEmail,
+} from '@/features/admin/access';
 import { SESSION_COOKIE, SESSION_KEY } from '../session';
 
 export function LoginForm() {
@@ -27,8 +33,13 @@ export function LoginForm() {
   useEffect(() => {
     try {
       if (localStorage.getItem(SESSION_KEY)) {
+        // Already signed in: go to THIS role's dashboard (staff -> admin,
+        // donor -> account), not always /account.
+        const dest = dashboardPathForStoredRole(
+          localStorage.getItem(ROLE_STORAGE_KEY),
+        );
         // Full navigation so the session cookie reaches the server guard.
-        window.location.replace(withLocale(locale, '/account'));
+        window.location.replace(withLocale(locale, dest));
       }
     } catch {
       // storage unavailable — stay on the form
@@ -51,6 +62,7 @@ export function LoginForm() {
       const role = data.user.role;
       try {
         localStorage.setItem(API_TOKEN_KEY, data.token);
+        localStorage.setItem(ROLE_STORAGE_KEY, role);
         localStorage.setItem(
           SESSION_KEY,
           JSON.stringify({
@@ -68,7 +80,7 @@ export function LoginForm() {
       void API_TOKEN_COOKIE;
       document.cookie = `${ADMIN_ROLE_COOKIE}=${role}; path=/; max-age=2592000; samesite=lax`;
       document.cookie = `${SESSION_COOKIE}=1; path=/; max-age=2592000; samesite=lax`;
-      const dest = role === 'donor_member' ? '/account' : '/admin';
+      const dest = dashboardPathForStoredRole(role);
       window.location.href = withLocale(locale, dest);
       return true;
     } catch {
@@ -83,6 +95,9 @@ export function LoginForm() {
   }
 
   function doLogin(loginEmail: string) {
+    // Mock/demo mode is role-aware too: known staff demo emails land on
+    // the admin dashboard, everyone else on the donor account area.
+    const role = roleForDemoEmail(loginEmail);
     try {
       localStorage.setItem(
         SESSION_KEY,
@@ -92,11 +107,13 @@ export function LoginForm() {
           at: new Date().toISOString(),
         }),
       );
+      localStorage.setItem(ROLE_STORAGE_KEY, role);
       localStorage.setItem('fds-email', JSON.stringify(loginEmail));
     } catch {
       // cookie below still gates the account area
     }
     document.cookie = `${SESSION_COOKIE}=1; path=/; max-age=2592000; samesite=lax`;
+    document.cookie = `${ADMIN_ROLE_COOKIE}=${role}; path=/; max-age=2592000; samesite=lax`;
     fdsToast(
       locale === 'bn'
         ? 'স্বাগতম! খাদেম ড্যাশবোর্ডে প্রবেশ করেছেন'
@@ -104,7 +121,7 @@ export function LoginForm() {
       'ok',
     );
     // Full navigation so the just-set cookie reaches the server guard.
-    window.location.href = withLocale(locale, '/account');
+    window.location.href = withLocale(locale, dashboardPathForRole(role));
   }
 
   const submit = (e: FormEvent<HTMLFormElement>) => {

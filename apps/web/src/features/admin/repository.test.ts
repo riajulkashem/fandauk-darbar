@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { canViewFinance, canViewModule } from './access';
+import {
+  canViewFinance,
+  canViewModule,
+  dashboardPathForRole,
+  dashboardPathForStoredRole,
+  roleForDemoEmail,
+} from './access';
 import { demoDonations, demoLedger } from './mock';
 import { adminRepository, fundSummaries, totalGivenBy } from './repository';
 
@@ -9,6 +15,34 @@ import { adminRepository, fundSummaries, totalGivenBy } from './repository';
  * (PRD success criteria), and each role only receives the data its
  * module visibility allows.
  */
+describe('login redirect by role', () => {
+  it('staff roles land on /admin, donors on /account', () => {
+    expect(dashboardPathForRole('super_admin')).toBe('/admin');
+    expect(dashboardPathForRole('accountant')).toBe('/admin');
+    expect(dashboardPathForRole('content_editor')).toBe('/admin');
+    expect(dashboardPathForRole('donor_member')).toBe('/account');
+  });
+
+  it('stored-role redirect defaults safely to /account', () => {
+    expect(dashboardPathForStoredRole('super_admin')).toBe('/admin');
+    expect(dashboardPathForStoredRole('accountant')).toBe('/admin');
+    expect(dashboardPathForStoredRole('editor')).toBe('/account'); // not a role value
+    expect(dashboardPathForStoredRole('donor_member')).toBe('/account');
+    expect(dashboardPathForStoredRole(undefined)).toBe('/account');
+    expect(dashboardPathForStoredRole(null)).toBe('/account');
+  });
+
+  it('demo staff emails map to their roles (mock mode)', () => {
+    expect(roleForDemoEmail('super@demo.fandauk.local')).toBe('super_admin');
+    expect(roleForDemoEmail('accountant@demo.fandauk.local')).toBe('accountant');
+    expect(roleForDemoEmail('editor@demo.fandauk.local')).toBe('content_editor');
+    expect(roleForDemoEmail('abdullah.murid@example.com')).toBe('donor_member');
+    expect(
+      dashboardPathForRole(roleForDemoEmail('super@demo.fandauk.local')),
+    ).toBe('/admin');
+  });
+});
+
 describe('admin demo repository', () => {
   it('fund summaries match the ledger rows exactly', () => {
     const funds = fundSummaries(demoLedger);

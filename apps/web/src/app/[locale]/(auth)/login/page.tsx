@@ -1,5 +1,13 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { LoginForm } from '@/features/donor-area/components/login-form';
+import {
+  ADMIN_ROLE_COOKIE,
+  dashboardPathForStoredRole,
+} from '@/features/admin/access';
+import { SESSION_COOKIE } from '@/features/donor-area/session';
+import { withLocale } from '@/lib/utils';
 import { ShamsaSvg } from '@/components/template/art';
 import { Corners } from '@/components/template/primitives';
 import { dispCls, loc } from '@/lib/template';
@@ -15,6 +23,17 @@ export default async function LoginPage({
   params,
 }: PageProps<'/[locale]/login'>) {
   const locale = (await params).locale as Locale;
+  // Already signed in: go straight to THIS role's dashboard
+  // (staff -> /admin, donor -> /account) instead of showing the form.
+  const cookieStore = await cookies();
+  if (cookieStore.has(SESSION_COOKIE)) {
+    redirect(
+      withLocale(
+        locale,
+        dashboardPathForStoredRole(cookieStore.get(ADMIN_ROLE_COOKIE)?.value),
+      ),
+    );
+  }
   const L = (v: { bn: string; en: string }) => loc(v, locale);
 
   return (

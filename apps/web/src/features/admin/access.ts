@@ -70,6 +70,42 @@ export function parseAdminRole(value: string | undefined): AdminRole {
     : 'super_admin';
 }
 
+/** Staff roles land on the admin dashboard; donors on their account area. */
+export function isStaffRole(role: AdminRole): boolean {
+  return role !== 'donor_member';
+}
+
+export function dashboardPathForRole(role: AdminRole): '/admin' | '/account' {
+  return isStaffRole(role) ? '/admin' : '/account';
+}
+
+/**
+ * Destination for a *stored* role string (cookie/localStorage), where a
+ * missing/unknown value must mean the donor area — NOT the parser's
+ * super-admin default used for the demo switcher.
+ */
+export function dashboardPathForStoredRole(
+  stored: string | null | undefined,
+): '/admin' | '/account' {
+  return stored === 'super_admin' ||
+    stored === 'accountant' ||
+    stored === 'content_editor'
+    ? '/admin'
+    : '/account';
+}
+
+/** localStorage key remembering the signed-in role across redirects. */
+export const ROLE_STORAGE_KEY = 'darbar-api-role';
+
+/** Mock-mode demo logins: known staff demo emails map to their roles. */
+export function roleForDemoEmail(email: string): AdminRole {
+  const e = email.trim().toLowerCase();
+  if (e.startsWith('super@')) return 'super_admin';
+  if (e.startsWith('accountant@')) return 'accountant';
+  if (e.startsWith('editor@')) return 'content_editor';
+  return 'donor_member';
+}
+
 /** Demo staff accounts per role (also shown on the Users screen). */
 export const DEMO_STAFF_BY_ROLE: Record<AdminRole, StaffUser> = {
   super_admin: {
