@@ -42,18 +42,6 @@ class SafarTripViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
         ctx["person"] = get_person(self.request.user) if self.request else None
         return ctx
 
-    def list(self, request, *args, **kwargs):
-        if not request.user.is_authenticated:
-            # Strip participant/expenses payloads for anonymous/public reads
-            # by removing prefetched relations from serializer output.
-            response = super().list(request, *args, **kwargs)
-            data = response.data.get("results", response.data)
-            for row in data:
-                row["participants"] = []
-                row["expenses"] = []
-            return response
-        return super().list(request, *args, **kwargs)
-
     @action(detail=True, methods=["post"], url_path="participants")
     def add_participant(self, request, slug=None):
         """Record/update a participant payment (finance roles only)."""
@@ -81,15 +69,6 @@ class SafarTripViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
             SafarParticipantSerializer(participant, context={"role": "accountant"}).data,
             status=201,
         )
-
-    def retrieve(self, request, *args, **kwargs):
-        if not request.user.is_authenticated:
-            instance = self.get_object()
-            data = SafarTripSerializer(instance, context={"role": None}).data
-            data["participants"] = []
-            data["expenses"] = []
-            return Response(data)
-        return super().retrieve(request, *args, **kwargs)
 
 
 class SafarRegistrationViewSet(

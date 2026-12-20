@@ -35,7 +35,7 @@ class SafarExpenseSerializer(AuditedModelSerializer):
 
 class SafarTripSerializer(AuditedModelSerializer):
     participants = serializers.SerializerMethodField()
-    expenses = SafarExpenseSerializer(many=True, read_only=True)
+    expenses = serializers.SerializerMethodField()
 
     class Meta:
         model = SafarTrip
@@ -43,11 +43,19 @@ class SafarTripSerializer(AuditedModelSerializer):
 
     def get_participants(self, obj):
         role = self.context.get("role")
-        qs = obj.participants.select_related("person").all()
+        if role in ("super_admin", "accountant"):
+            qs = obj.participants.select_related("person").all()
+            return SafarParticipantSerializer(qs, many=True, context=self.context).data
         if role == "donor_member":
             person = self.context.get("person")
-            qs = qs.filter(person=person) if person else qs.none()
-        return SafarParticipantSerializer(qs, many=True, context=self.context).data
+            qs = obj.participants.select_related("person").filter(person=person) if person else obj.participants.none()
+            return SafarParticipantSerializer(qs, many=True, context=self.context).data
+        return []
+
+    def get_expenses(self, obj):
+        if self.context.get("role") in ("super_admin", "accountant"):
+            return SafarExpenseSerializer(obj.expenses.all(), many=True).data
+        return []
 
 
 class SafarRegistrationSerializer(AuditedModelSerializer):
