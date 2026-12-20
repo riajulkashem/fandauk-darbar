@@ -21,3 +21,4 @@ def test_production_settings_use_redis_cache(monkeypatch):
     prod = importlib.import_module(mod_name)
     assert prod.CACHES["default"]["BACKEND"] == "django.core.cache.backends.redis.RedisCache"
     assert prod.CACHES["default"]["LOCATION"] == "redis://cache.internal:6379/2"
+    assert prod.SECURE_HSTS_PRELOAD is False
