@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { PaginationControls } from '@/features/admin/components/pagination-controls';
 import {
   AdminPageHeader,
   RestrictedPanel,
@@ -33,8 +34,11 @@ const ALL_MODULES: AdminModule[] = [
 
 export default async function AdminUsersPage({
   params,
+  searchParams,
 }: PageProps<'/[locale]/admin/users'>) {
   const locale = (await params).locale as Locale;
+  const sp = await searchParams;
+  const page = Math.max(1, Number(sp.page ?? '1') || 1);
   const role = await getCurrentAdminRole();
   const t = await getTranslations({ locale, namespace: 'admin' });
 
@@ -47,7 +51,7 @@ export default async function AdminUsersPage({
     );
   }
 
-  const users = await adminRepository.users(role);
+  const { items: users, count, pageSize } = await adminRepository.usersPaged(role, page);
 
   return (
     <section>
@@ -87,6 +91,13 @@ export default async function AdminUsersPage({
             </tbody>
           </table>
         </TableWrap>
+        <PaginationControls
+          page={page}
+          totalCount={count}
+          pageSize={pageSize}
+          basePath="/admin/users"
+          locale={locale}
+        />
       </SectionCard>
 
       <SectionCard title={t('users.permissionsTitle')}>

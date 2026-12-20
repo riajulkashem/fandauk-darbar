@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { PaginationControls } from '@/features/admin/components/pagination-controls';
 import { ReviewActions } from '@/features/admin/components/review-actions';
 import { TableFilter } from '@/features/admin/components/table-filter';
 import {
@@ -16,8 +17,11 @@ import { pickLocalized } from '@/lib/utils';
 
 export default async function AdminInboxPage({
   params,
+  searchParams,
 }: PageProps<'/[locale]/admin/inbox'>) {
   const locale = (await params).locale as Locale;
+  const sp = await searchParams;
+  const page = Math.max(1, Number(sp.page ?? '1') || 1);
   const role = await getCurrentAdminRole();
   const t = await getTranslations({ locale, namespace: 'admin' });
 
@@ -30,7 +34,7 @@ export default async function AdminInboxPage({
     );
   }
 
-  const items = await adminRepository.inbox(role);
+  const { items, count, pageSize } = await adminRepository.inboxPaged(role, page);
   const statusLabel = (s: string) =>
     s === 'pending'
       ? t('status.pendingVerification')
@@ -121,6 +125,13 @@ export default async function AdminInboxPage({
             </table>
           </TableWrap>
         </TableFilter>
+        <PaginationControls
+          page={page}
+          totalCount={count}
+          pageSize={pageSize}
+          basePath="/admin/inbox"
+          locale={locale}
+        />
       </SectionCard>
     </section>
   );

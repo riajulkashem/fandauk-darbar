@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { PaginationControls } from '@/features/admin/components/pagination-controls';
 import { TableFilter } from '@/features/admin/components/table-filter';
 import {
   AdminPageHeader,
@@ -15,8 +16,11 @@ import { pickLocalized } from '@/lib/utils';
 
 export default async function AdminAuditPage({
   params,
+  searchParams,
 }: PageProps<'/[locale]/admin/audit'>) {
   const locale = (await params).locale as Locale;
+  const sp = await searchParams;
+  const page = Math.max(1, Number(sp.page ?? '1') || 1);
   const role = await getCurrentAdminRole();
   const t = await getTranslations({ locale, namespace: 'admin' });
 
@@ -29,7 +33,7 @@ export default async function AdminAuditPage({
     );
   }
 
-  const entries = await adminRepository.audit(role);
+  const { items: entries, count, pageSize } = await adminRepository.auditPaged(role, page);
   const tone = {
     finance: 'ok',
     content: 'gold',
@@ -89,6 +93,13 @@ export default async function AdminAuditPage({
             </table>
           </TableWrap>
         </TableFilter>
+        <PaginationControls
+          page={page}
+          totalCount={count}
+          pageSize={pageSize}
+          basePath="/admin/audit"
+          locale={locale}
+        />
       </SectionCard>
     </section>
   );
