@@ -1,8 +1,5 @@
-from rest_framework.routers import DefaultRouter
+from apps.core.routing import router_urls
 
 from .views import InstitutionViewSet
 
-router = DefaultRouter()
-router.register("institutions", InstitutionViewSet, basename="institutions")
-
-urlpatterns = router.urls
+urlpatterns = router_urls({"institutions": InstitutionViewSet})

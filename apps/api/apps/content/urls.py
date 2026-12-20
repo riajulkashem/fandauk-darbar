@@ -1,5 +1,6 @@
 from django.urls import path
-from rest_framework.routers import DefaultRouter
+
+from apps.core.routing import router_urls
 
 from .views import (
     AboutView,
@@ -12,16 +13,17 @@ from .views import (
     PageViewSet,
 )
 
-router = DefaultRouter()
-router.register("pages", PageViewSet, basename="pages")
-router.register("notices", NoticeViewSet, basename="notices")
-router.register("gallery-albums", GalleryAlbumViewSet, basename="gallery-albums")
-router.register("contact-messages", ContactMessageViewSet, basename="contact-messages")
-
 urlpatterns = [
     path("about/", AboutView.as_view(), name="about"),
     path("history/", HistoryView.as_view(), name="history"),
     path("contact-info/", ContactInfoView.as_view(), name="contact-info"),
     path("home-intro/", HomeIntroView.as_view(), name="home-intro"),
-    *router.urls,
+    *router_urls(
+        {
+            "pages": PageViewSet,
+            "notices": NoticeViewSet,
+            "gallery-albums": GalleryAlbumViewSet,
+            "contact-messages": ContactMessageViewSet,
+        }
+    ),
 ]

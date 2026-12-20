@@ -1,4 +1,4 @@
-from rest_framework.routers import DefaultRouter
+from apps.core.routing import router_urls
 
 from .views import (
     CommitteeMembershipViewSet,
@@ -8,11 +8,12 @@ from .views import (
     MembershipViewSet,
 )
 
-router = DefaultRouter()
-router.register("projects", ComplexProjectViewSet, basename="projects")
-router.register("memberships", MembershipViewSet, basename="memberships")
-router.register("committees", CommitteeViewSet, basename="committees")
-router.register("committee-members", CommitteeMembershipViewSet, basename="committee-members")
-router.register("applications", MembershipApplicationViewSet, basename="applications")
-
-urlpatterns = router.urls
+urlpatterns = router_urls(
+    {
+        "projects": ComplexProjectViewSet,
+        "memberships": MembershipViewSet,
+        "committees": CommitteeViewSet,
+        "committee-members": CommitteeMembershipViewSet,
+        "applications": MembershipApplicationViewSet,
+    }
+)
