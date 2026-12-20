@@ -22,7 +22,9 @@ closes, or a design decision changes. Detailed history:
 | Django admin (`/admin/`) | Implemented — all 34 local models registered (see below) |
 | Backend API | Implemented; models/API/auth/seed complete |
 | Backend refactor | Done on this branch (DRY bases, shared helpers, audit fields) |
-| Tests | ✅ 47 passed · Ruff clean · no migration drift (2026-12-20) |
+| Tests | ✅ API 47 passed · Ruff clean · no migration drift (2026-12-20) |
+| Frontend (Next.js) | ✅ lint + production build pass · 34 Vitest unit tests · Playwright specs exist (not in CI) |
+| Infra / CI | 🟡 Local Docker (Postgres+Redis), GitHub CI, backup script done; production deployment pending |
 | Payments / messaging providers | Code complete; **go-live blocked on external credentials/keys** |
 | Phase 2 (Hifz student models) | Not started — intentionally absent per PRD |
 
@@ -54,6 +56,45 @@ closes, or a design decision changes. Detailed history:
   Celery dispatch is a mock provider locally.
 - **Ops:** `scripts/backup.sh` (`make backup`, 30-day retention);
   `seed_demo` management command for demo data.
+
+### Frontend (`apps/web`, Next.js 16 + React 19)
+
+- **Routes:** public (home, about, history, activities + safar detail,
+  contact, donate/pay/result, gallery + album, institutions + detail,
+  mahfil + book, membership, notices + detail, tools: prayer-times,
+  hijri, qibla, zakat, tasbih, duas) · auth (login, forgot/reset
+  password) · donor account (profile, donations, receipts) · admin
+  (dashboard, content, mahfil, donations, accounts, members, safar,
+  activities, institutions, messages, inbox, users, audit, settings).
+- **Dual-mode data:** `NEXT_PUBLIC_USE_API=1` = live API mode;
+  otherwise local template/demo data (`src/lib/api.ts`,
+  `template-data.ts`, `template-adapters.ts`). `src/features/*`
+  repositories mirror the backend modules one-to-one.
+- **i18n:** Bangla default (unprefixed), English under `/en`
+  (next-intl; strings in `src/messages/{bn,en}.json`).
+- **Forms wired in API mode:** contact, membership application, safar
+  registration, mahfil booking, donation create → pay → result.
+- **Verified 2026-12-20:** `pnpm lint` clean, `pnpm build` succeeds,
+  Vitest 6 files / 34 tests pass. Playwright e2e specs exist
+  (`e2e/flows|admin|visual.spec.ts`, production build on `:3100`) but
+  are **not yet wired into CI**.
+
+### Infra / DevOps
+
+- **Local infra:** root `docker-compose.yml` — PostgreSQL 17 + Redis 7
+  (healthchecks, named volumes, env-overridable defaults). App
+  containers (web/api) deliberately not defined yet.
+- **Makefile** (repo root): `infra-up/down/logs`, `web-*` (pnpm),
+  `api-*` (uv), `backup`, `check` (web lint+build + api check+tests).
+- **CI** (`.github/workflows/ci.yml`, push to `main` + PRs): web job
+  `pnpm lint + build` (Node 22); api job `uv sync`, Ruff,
+  `manage.py check`, pytest (in-memory SQLite). Vitest/Playwright and
+  `makemigrations --check` are **not** in CI yet.
+- **Backups:** `scripts/backup.sh` (Postgres `pg_dump|gzip` or SQLite
+  `.backup`, 30-day prune) + restore/production checklist in
+  `infra/README.md`. Scheduling + off-host copies still open.
+- **Env:** `.env.example` at root, `apps/api/`, and `apps/web/`;
+  real `.env` files are local-only (gitignored).
 
 ### Backend refactor & fixes on this branch
 
@@ -104,15 +145,22 @@ closes, or a design decision changes. Detailed history:
 
 - Public **About/History** sections still render template data;
   composite API endpoints exist but section shapes differ.
+- Frontend Vitest + Playwright checks are **not wired into CI**
+  (only lint+build run); e2e specs exist but run manually.
+- Production must set `NEXT_PUBLIC_USE_API=1` — otherwise the site
+  silently serves template/demo data.
 - **Phase 2 Hifz** student/memorization/certification models —
   absent by plan (PRD).
 - Bangla PDF receipts need a Bengali font subset (currently HTML view).
 
 ### Ops / deployment
 
-- Deployment configuration and **scheduling** of backups not set up
-  (script exists; cron/scheduler open). Assume `SECURE_PROXY_SSL_HEADER`
-  handling should be confirmed for the production proxy.
+- Deployment target undecided: no web/api Dockerfiles or app
+  containers yet; `infra/README.md` holds the production env checklist.
+- **Scheduling** of backups not set up (script exists; cron/scheduler
+  open), no off-host copies, no restore drill on staging yet.
+  Assume `SECURE_PROXY_SSL_HEADER` handling should be confirmed for
+  the production proxy.
 - Fresh Lighthouse / performance measurement outstanding.
 - Dev-only noise: missing `staticfiles/` warning locally;
   `EMAIL_BACKEND` deprecation warning on Django 6.1 (pre-existing).
@@ -129,7 +177,10 @@ closes, or a design decision changes. Detailed history:
 2. `python manage.py migrate` — includes audit-field columns (12 apps),
    `donations/0003_receiptcounter`, and ordering-options migrations.
 3. Restart API + Celery workers (middleware + contextvar are process-level).
-4. Smoke-check key endpoints and `/admin/` login.
+4. Infra: `make infra-up` locally; in production follow
+   `infra/README.md` env checklist (secrets, `DATABASE_URL`,
+   shurjoPay callback/IPN URLs, CORS, `NEXT_PUBLIC_USE_API=1`).
+5. Smoke-check key endpoints and `/admin/` login.
 
 ## 4. Reference map
 
@@ -146,3 +197,8 @@ closes, or a design decision changes. Detailed history:
 | Django admin registration | `apps/core/admin.py` (centralized; per-app `admin.py` are pointers) |
 | Run tests / lint | `cd apps/api && .venv/bin/python -m pytest apps/ -q` · `.venv/bin/python -m ruff check apps config` |
 | Demo data | `python manage.py seed_demo` |
+| Frontend entry/tests | `apps/web/src/app/[locale]/` (route groups) · `src/lib/api.ts` (API/template dual mode) · `pnpm lint|build|test`, `pnpm e2e` |
+| Frontend strings | `apps/web/src/messages/{bn,en}.json` |
+| Local infra | `docker-compose.yml` (Postgres+Redis) · root `Makefile` targets |
+| CI | `.github/workflows/ci.yml` (web lint+build; api ruff+check+pytest) |
+| Backups/restore | `scripts/backup.sh` · `infra/README.md` |
