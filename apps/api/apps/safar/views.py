@@ -1,15 +1,22 @@
 """Safar API: public trip reads; payments visible to finance roles only."""
 
+from decimal import Decimal, InvalidOperation
+
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
+from apps.users.models import Person
 from apps.users.permissions import IsFinanceReader, ReadOnlyOrEditor, get_person, get_role
 
-from .models import SafarRegistration, SafarTrip
-from .serializers import SafarRegistrationSerializer, SafarTripSerializer
+from .models import SafarParticipant, SafarRegistration, SafarTrip
+from .serializers import (
+    SafarParticipantSerializer,
+    SafarRegistrationSerializer,
+    SafarTripSerializer,
+)
 
 
 class SafarTripViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
@@ -50,10 +57,6 @@ class SafarTripViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], url_path="participants")
     def add_participant(self, request, slug=None):
         """Record/update a participant payment (finance roles only)."""
-        from decimal import Decimal, InvalidOperation
-
-        from apps.users.models import Person
-
         if get_role(request.user) not in ("super_admin", "accountant"):
             return Response({"detail": "Forbidden."}, status=403)
         trip = self.get_object()
@@ -71,13 +74,9 @@ class SafarTripViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
             paid = Decimal(str(request.data.get("paid", "0")))
         except InvalidOperation:
             return Response({"detail": "due/paid must be numbers."}, status=400)
-        from .models import SafarParticipant
-
         participant, _created = SafarParticipant.objects.update_or_create(
             trip=trip, person=person, defaults={"due": due, "paid": paid}
         )
-        from .serializers import SafarParticipantSerializer
-
         return Response(
             SafarParticipantSerializer(participant, context={"role": "accountant"}).data,
             status=201,

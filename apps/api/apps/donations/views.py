@@ -6,6 +6,7 @@ Only `services.verify_donation` may move a donation out of pending.
 
 from django.conf import settings
 from django.db import transaction
+from django.http import HttpResponse, HttpResponseRedirect
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -15,10 +16,11 @@ from rest_framework.response import Response
 from apps.core.services import get_setting
 from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
 from apps.users.models import Person
-from apps.users.permissions import IsFinanceReader, get_person
+from apps.users.permissions import IsFinanceReader, get_person, get_role
 
 from . import shurjopay
 from .models import Donation, PaymentTransaction
+from .pdf import build_pdf, receipt_lines
 from .serializers import DonationCreateSerializer, DonationSerializer
 from .services import (
     DEFAULT_BANK_DETAILS,
@@ -178,12 +180,6 @@ class DonationViewSet(
     @action(detail=True, methods=["get"], url_path="receipt-pdf")
     def receipt_pdf(self, request, pk=None):
         """Receipt PDF: finance roles, or the owning donor (token-scoped)."""
-        from django.http import HttpResponse
-
-        from apps.users.permissions import get_role
-
-        from .pdf import build_pdf, receipt_lines
-
         donation = self.get_object()
         role = get_role(request.user)
         person = get_person(request.user)
@@ -295,16 +291,27 @@ def _params(request) -> dict:
     return params
 
 
-class ShurjoPayCallbackView(APIView):
-    """Browser return from the shurjoPay checkout: verify, then redirect
-    to the frontend result page (which re-reads status by ref)."""
+class _ShurjoPayWebhookView(APIView):
+    """Shared webhook shell: GET and POST both dispatch to ``_handle``."""
 
     permission_classes = [AllowAny]
     authentication_classes = []
 
-    def _handle(self, request):
-        from django.http import HttpResponseRedirect
+    def get(self, request):
+        return self._handle(request)
 
+    def post(self, request):
+        return self._handle(request)
+
+    def _handle(self, request):
+        raise NotImplementedError
+
+
+class ShurjoPayCallbackView(_ShurjoPayWebhookView):
+    """Browser return from the shurjoPay checkout: verify, then redirect
+    to the frontend result page (which re-reads status by ref)."""
+
+    def _handle(self, request):
         params = _params(request)
         donation = _find_donation(params)
         sp_id = params.get("sp_order_id") or params.get("order_id") or ""
@@ -319,18 +326,9 @@ class ShurjoPayCallbackView(APIView):
             f"{settings.SITE_FRONTEND_URL}{prefix}/donate/result?order={ref}"
         )
 
-    def get(self, request):
-        return self._handle(request)
 
-    def post(self, request):
-        return self._handle(request)
-
-
-class ShurjoPayIpnView(APIView):
+class ShurjoPayIpnView(_ShurjoPayWebhookView):
     """Instant Payment Notification: ack with 200, verify server-side."""
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
 
     def _handle(self, request):
         params = _params(request)
@@ -349,9 +347,3 @@ class ShurjoPayIpnView(APIView):
                 pass  # ack anyway; return-url verification is the backstop
             donation.refresh_from_db()
         return Response({"status": donation.status}, status=status.HTTP_200_OK)
-
-    def get(self, request):
-        return self._handle(request)
-
-    def post(self, request):
-        return self._handle(request)

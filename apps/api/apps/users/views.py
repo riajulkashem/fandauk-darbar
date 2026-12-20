@@ -118,21 +118,23 @@ class MeUpdateSerializer(serializers.Serializer):
         return value
 
 
+def _me_payload(user):
+    profile = get_profile(user)
+    return {
+        "email": user.email,
+        "role": get_role(user),
+        "profile": ProfileSerializer(profile).data if profile else {},
+        "person": _person_payload(get_person(user)),
+    }
+
+
 class MeView(APIView):
     """Current user: GET profile summary; PATCH own email/person fields."""
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        profile = get_profile(request.user)
-        return Response(
-            {
-                "email": request.user.email,
-                "role": get_role(request.user),
-                "profile": ProfileSerializer(profile).data if profile else {},
-                "person": _person_payload(get_person(request.user)),
-            }
-        )
+        return Response(_me_payload(request.user))
 
     def patch(self, request):
         serializer = MeUpdateSerializer(data=request.data, context={"request": request})
@@ -158,15 +160,25 @@ class MeView(APIView):
             if profile is not None and profile.person_id != person.pk:
                 profile.save(update_fields=["person"])
 
-        profile = get_profile(user)
-        return Response(
-            {
-                "email": user.email,
-                "role": get_role(user),
-                "profile": ProfileSerializer(profile).data if profile else {},
-                "person": _person_payload(get_person(user)),
-            }
-        )
+        return Response(_me_payload(user))
+
+
+def _apply_new_password(user, new_password, keep_token=None):
+    """Validate + set a new password and revoke other tokens.
+
+    Returns validation error messages, or None on success.
+    """
+    try:
+        validate_password(new_password, user)
+    except DjangoValidationError as exc:
+        return list(exc.messages)
+    user.set_password(new_password)
+    user.save(update_fields=["password"])
+    tokens = Token.objects.filter(user=user)
+    if keep_token is not None:
+        tokens = tokens.exclude(pk=keep_token.pk)
+    tokens.delete()
+    return None
 
 
 class ChangePasswordSerializer(serializers.Serializer):
@@ -188,19 +200,15 @@ class ChangePasswordView(APIView):
                 {"detail": "Current password is incorrect."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        try:
-            validate_password(serializer.validated_data["new_password"], user)
-        except DjangoValidationError as exc:
+        errors = _apply_new_password(
+            user,
+            serializer.validated_data["new_password"],
+            keep_token=request.auth if isinstance(request.auth, Token) else None,
+        )
+        if errors is not None:
             return Response(
-                {"new_password": list(exc.messages)},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"new_password": errors}, status=status.HTTP_400_BAD_REQUEST
             )
-        user.set_password(serializer.validated_data["new_password"])
-        user.save(update_fields=["password"])
-        tokens = Token.objects.filter(user=user)
-        if isinstance(request.auth, Token):
-            tokens = tokens.exclude(pk=request.auth.pk)
-        tokens.delete()
         return Response({"detail": "Password changed."})
 
 
@@ -266,16 +274,11 @@ class PasswordResetConfirmView(APIView):
             return invalid
         if not default_token_generator.check_token(user, serializer.validated_data["token"]):
             return invalid
-        try:
-            validate_password(serializer.validated_data["new_password"], user)
-        except DjangoValidationError as exc:
+        errors = _apply_new_password(user, serializer.validated_data["new_password"])
+        if errors is not None:
             return Response(
-                {"new_password": list(exc.messages)},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"new_password": errors}, status=status.HTTP_400_BAD_REQUEST
             )
-        user.set_password(serializer.validated_data["new_password"])
-        user.save(update_fields=["password"])
-        Token.objects.filter(user=user).delete()
         return Response({"detail": "Password reset. Please sign in."})
 
 

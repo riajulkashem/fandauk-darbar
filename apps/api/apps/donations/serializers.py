@@ -1,26 +1,6 @@
 from rest_framework import serializers
 
-from .models import Donation, PaymentTransaction, Receipt
-
-
-class ReceiptSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Receipt
-        fields = ["number", "issued_at"]
-
-
-class PaymentTransactionSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = PaymentTransaction
-        fields = [
-            "id",
-            "provider",
-            "provider_txn_id",
-            "status",
-            "initiated_at",
-            "verified_at",
-        ]
-        read_only_fields = fields
+from .models import Donation
 
 
 class DonationSerializer(serializers.ModelSerializer):

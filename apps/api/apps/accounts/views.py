@@ -3,7 +3,6 @@
 import csv
 from decimal import Decimal
 
-from django.db.models import Q, Sum
 from django.http import HttpResponse
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -13,7 +12,7 @@ from apps.users.permissions import IsFinanceReader
 
 from .models import Fund, LedgerEntry
 from .serializers import FundSerializer, LedgerEntrySerializer
-from .services import post_entry
+from .services import fund_totals, post_entry
 
 
 class FundViewSet(viewsets.ReadOnlyModelViewSet):
@@ -24,37 +23,21 @@ class FundViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=False, methods=["get"], url_path="summary")
     def summary(self, request):
         """Computed totals per fund — never stored (PRD/data-model rule)."""
-        rows = (
-            Fund.objects.annotate(
-                inc=Sum(
-                    "entries__amount", filter=Q(entries__kind=LedgerEntry.Kind.INCOME)
-                ),
-                exp=Sum(
-                    "entries__amount", filter=Q(entries__kind=LedgerEntry.Kind.EXPENSE)
-                ),
-            )
-            .order_by("sort_order", "code")
-            .values("code", "inc", "exp")
-        )
-        out = []
-        for r in rows:
-            inc = r["inc"] or 0
-            exp = r["exp"] or 0
-            out.append(
+        return Response(
+            [
                 {
-                    "fund": r["code"],
-                    "income": str(inc),
-                    "expense": str(exp),
-                    "balance": str(inc - exp),
+                    "fund": t["fund"],
+                    "income": str(t["income"]),
+                    "expense": str(t["expense"]),
+                    "balance": str(t["balance"]),
                 }
-            )
-        return Response(out)
+                for t in fund_totals()
+            ]
+        )
 
     @action(detail=False, methods=["get"], url_path="monthly-report")
     def monthly_report(self, request):
         """Monthly summary PDF (finance only). ?month=YYYY-MM (default latest)."""
-        from django.http import HttpResponse
-
         from apps.donations.pdf import build_pdf
 
         month = request.query_params.get("month", "")
@@ -81,13 +64,18 @@ class FundViewSet(viewsets.ReadOnlyModelViewSet):
         ]
         income_total = Decimal(0)
         expense_total = Decimal(0)
-        for fund in Fund.objects.order_by("sort_order", "code"):
-            inc = qs.filter(fund=fund, kind="income").aggregate(s=Sum("amount"))["s"] or 0
-            exp = qs.filter(fund=fund, kind="expense").aggregate(s=Sum("amount"))["s"] or 0
-            income_total += inc
-            expense_total += exp
+        for t in fund_totals(qs):
+            income_total += t["income"]
+            expense_total += t["expense"]
             lines.append(
-                (f"{fund.code}: income {inc}  expense {exp}  balance {inc - exp}", 12, False)
+                (
+                    (
+                        f"{t['fund']}: income {t['income']}  expense {t['expense']}"
+                        f"  balance {t['balance']}"
+                    ),
+                    12,
+                    False,
+                )
             )
         lines += [
             ("", 12, False),

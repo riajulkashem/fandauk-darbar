@@ -1,12 +1,6 @@
 from rest_framework import serializers
 
-from .models import NisabRate, PrayerSetting
-
-
-class PrayerSettingSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = PrayerSetting
-        fields = "__all__"
+from .models import NisabRate
 
 
 class NisabRateSerializer(serializers.ModelSerializer):

@@ -1,12 +1,12 @@
 """Institutions API: public profiles; finance aggregates are finance-only."""
 
-from django.db.models import Sum
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from apps.accounts.models import LedgerEntry
+from apps.accounts.services import income_expense
 from apps.core.viewsets import ActionPermissionMixin
 from apps.users.permissions import IsFinanceReader, ReadOnlyOrEditor
 
@@ -53,15 +53,10 @@ class InstitutionViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
                 }
             )
 
-        def agg(q):
-            row = q.values("kind").annotate(total=Sum("amount"))
-            by_kind = {r["kind"]: str(r["total"] or 0) for r in row}
-            return by_kind.get("income", "0.00"), by_kind.get("expense", "0.00")
-
-        income_month, expense_month = agg(
+        income_month, expense_month = income_expense(
             qs.filter(date__year=latest.year, date__month=latest.month)
         )
-        income_year, expense_year = agg(qs.filter(date__year=latest.year))
+        income_year, expense_year = income_expense(qs.filter(date__year=latest.year))
         return Response(
             {
                 "slug": institution.slug,

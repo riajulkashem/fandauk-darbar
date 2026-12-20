@@ -9,7 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from apps.core.services import log_audit
+from apps.core.services import bilingual, log_audit
 from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
 from apps.users.models import Person, Role
 from apps.users.permissions import IsFinanceReader, ReadOnlyOrEditor, get_person, get_role
@@ -22,6 +22,7 @@ from .models import (
     MembershipApplication,
 )
 from .serializers import (
+    CommitteeMembershipSerializer,
     CommitteeSerializer,
     ComplexProjectSerializer,
     MembershipApplicationSerializer,
@@ -80,13 +81,9 @@ class CommitteeViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
 
 class CommitteeMembershipViewSet(viewsets.ModelViewSet):
     queryset = CommitteeMembership.objects.select_related("committee", "person").all()
+    serializer_class = CommitteeMembershipSerializer
     permission_classes = [IsFinanceReader]
     filterset_fields = ["committee__code", "person__code"]
-
-    def get_serializer_class(self):
-        from .serializers import CommitteeMembershipSerializer
-
-        return CommitteeMembershipSerializer
 
 
 class MembershipApplicationViewSet(
@@ -132,7 +129,7 @@ class MembershipApplicationViewSet(
             None,
             "content",
             {"bn": "সদস্যপদ আবেদন অনুমোদন করা হয়েছে", "en": "Membership application approved"},
-            target={"bn": app.name, "en": app.name},
+            target=bilingual(app.name),
         )
         return person
 

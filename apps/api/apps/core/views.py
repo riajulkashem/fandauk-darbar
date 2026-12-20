@@ -13,7 +13,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import Fund, LedgerEntry
+from apps.accounts.models import LedgerEntry
+from apps.accounts.services import fund_totals
 from apps.content.models import ContactMessage
 from apps.donations.models import Donation
 from apps.donations.services import DEFAULT_BANK_DETAILS
@@ -57,15 +58,17 @@ class AdminDashboardView(APIView):
         )
         total_income = total_expense = Decimal(0)
         if finance:
-            for fund in Fund.objects.order_by("sort_order", "code"):
-                inc = fund.entries.filter(kind="income").aggregate(s=Sum("amount"))["s"] or 0
-                exp = fund.entries.filter(kind="expense").aggregate(s=Sum("amount"))["s"] or 0
+            for t in fund_totals():
                 funds.append(
-                    {"fund": fund.code, "income": _money(inc), "expense": _money(exp),
-                     "balance": _money(inc - exp)}
+                    {
+                        "fund": t["fund"],
+                        "income": _money(t["income"]),
+                        "expense": _money(t["expense"]),
+                        "balance": _money(t["balance"]),
+                    }
                 )
-                total_income += inc
-                total_expense += exp
+                total_income += t["income"]
+                total_expense += t["expense"]
             for row in LedgerEntry.objects.values("date", "kind").annotate(
                 total=Sum("amount")
             ):
@@ -184,8 +187,8 @@ class AdminInboxView(APIView):
                 "status": app.status,
                 "dateISO": app.created_at.date().isoformat(),
                 "requester": app.name, "mobile": app.mobile,
-                "title": {"bn": app.get_type_display(), "en": app.get_type_display()},
-                "summary": {"bn": app.note, "en": app.note},
+                "title": bilingual(app.get_type_display()),
+                "summary": bilingual(app.note),
                 "_kind": "application", "ref_id": app.id,
             })
         for reg in SafarRegistration.objects.select_related("trip"):
@@ -204,8 +207,8 @@ class AdminInboxView(APIView):
                 "status": msg.status,
                 "dateISO": msg.created_at.date().isoformat(),
                 "requester": msg.name, "mobile": msg.mobile,
-                "title": {"bn": "যোগাযোগ বার্তা", "en": "Contact message"},
-                "summary": {"bn": msg.message, "en": msg.message},
+                "title": bilingual("যোগাযোগ বার্তা", "Contact message"),
+                "summary": bilingual(msg.message),
                 "_kind": "contact", "ref_id": msg.id,
             })
         items.sort(key=lambda x: x["dateISO"], reverse=True)
