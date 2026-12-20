@@ -195,7 +195,23 @@ class DonationViewSet(
                 {"detail": "This order is not on the mock provider."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        verify_donation(donation, actor=request.user, success=(outcome == "success"), txn=txn)
+        try:
+            verify_donation(donation, actor=request.user, success=(outcome == "success"), txn=txn)
+        except ValidationError:
+            log_audit(
+                request.user,
+                "finance",
+                {
+                    "bn": "যাচাইকৃত দানের পর বিলম্বিত ব্যর্থতা সংকেত উপেক্ষা করা হয়েছে",
+                    "en": "late failure signal ignored",
+                },
+                target={"bn": donation.transaction_ref, "en": donation.transaction_ref},
+                after={"donation_id": donation.id, "outcome": outcome},
+            )
+            return Response(
+                {"detail": "Donation is already verified; late failure signal ignored."},
+                status=status.HTTP_409_CONFLICT,
+            )
         return Response(DonationSerializer(donation).data)
 
     @action(detail=True, methods=["get"], url_path="receipt-pdf")
@@ -276,6 +292,24 @@ def _find_donation(params: dict) -> Donation | None:
     return donation
 
 
+def _apply_late_failure_guard(donation: Donation, *, actor=None, txn=None, cancelled=False) -> str:
+    try:
+        verify_donation(donation, actor=actor, success=False, cancelled=cancelled, txn=txn)
+    except ValidationError:
+        log_audit(
+            actor,
+            "finance",
+            {
+                "bn": "যাচাইকৃত দানের পর বিলম্বিত ব্যর্থতা সংকেত উপেক্ষা করা হয়েছে",
+                "en": "late failure signal ignored",
+            },
+            target={"bn": donation.transaction_ref, "en": donation.transaction_ref},
+            after={"donation_id": donation.id, "cancelled": cancelled},
+        )
+        return "verified"
+    return "cancelled" if cancelled else "failed"
+
+
 def _verify_from_shurjopay(donation: Donation, sp_order_id: str, actor=None) -> str:
     """Verify with shurjoPay and apply the outcome. Returns final status."""
     from decimal import Decimal, InvalidOperation
@@ -313,15 +347,12 @@ def _verify_from_shurjopay(donation: Donation, sp_order_id: str, actor=None) -> 
                     "received": str(raw_amount),
                 },
             )
-            verify_donation(donation, actor=actor, success=False, txn=txn)
-            return "failed"
+            return _apply_late_failure_guard(donation, actor=actor, txn=txn)
         verify_donation(donation, actor=actor, success=True, txn=txn)
         return "verified"
     if shurjopay.is_cancelled(result):
-        verify_donation(donation, actor=actor, success=False, cancelled=True, txn=txn)
-        return "cancelled"
-    verify_donation(donation, actor=actor, success=False, txn=txn)
-    return "failed"
+        return _apply_late_failure_guard(donation, actor=actor, txn=txn, cancelled=True)
+    return _apply_late_failure_guard(donation, actor=actor, txn=txn)
 
 
 def _params(request) -> dict:
