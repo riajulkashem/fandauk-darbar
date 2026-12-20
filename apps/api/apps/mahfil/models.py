@@ -41,6 +41,9 @@ class MahfilSlot(models.Model):
     mahfil = models.OneToOneField(Mahfil, on_delete=models.CASCADE, related_name="slot")
     code = models.SlugField(max_length=64, unique=True)
 
+    class Meta:
+        ordering = ["id"]
+
     def __str__(self):
         return self.code
 

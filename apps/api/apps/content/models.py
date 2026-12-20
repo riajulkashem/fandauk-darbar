@@ -16,6 +16,9 @@ class Page(models.Model):
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     verify = models.BooleanField(default=False)
 
+    class Meta:
+        ordering = ["id"]
+
     def __str__(self):
         return self.slug
 
@@ -66,6 +69,9 @@ class GalleryAlbum(models.Model):
     title_en = models.CharField(max_length=200)
     year = models.CharField(max_length=8)
     category = models.CharField(max_length=16, choices=Category.choices, db_index=True)
+
+    class Meta:
+        ordering = ["id"]
 
     def __str__(self):
         return self.album_id

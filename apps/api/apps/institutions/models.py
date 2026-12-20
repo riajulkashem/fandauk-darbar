@@ -26,5 +26,8 @@ class Institution(models.Model):
     students_label_bn = models.CharField(max_length=160, blank=True, default="")
     students_label_en = models.CharField(max_length=160, blank=True, default="")
 
+    class Meta:
+        ordering = ["id"]
+
     def __str__(self):
         return self.slug

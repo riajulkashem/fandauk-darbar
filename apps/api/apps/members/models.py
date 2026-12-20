@@ -9,6 +9,9 @@ class ComplexProject(models.Model):
     name_en = models.CharField(max_length=200)
     verify = models.BooleanField(default=False)
 
+    class Meta:
+        ordering = ["id"]
+
     def __str__(self):
         return self.code
 
@@ -39,6 +42,9 @@ class Committee(models.Model):
     name_en = models.CharField(max_length=200)
     term_bn = models.CharField(max_length=120, blank=True, default="")
     term_en = models.CharField(max_length=120, blank=True, default="")
+
+    class Meta:
+        ordering = ["id"]
 
     def __str__(self):
         return self.code

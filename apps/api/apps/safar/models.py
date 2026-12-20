@@ -27,6 +27,9 @@ class SafarTrip(models.Model):
     registered_count = models.PositiveIntegerField(default=0)
     collected = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
+    class Meta:
+        ordering = ["id"]
+
     def __str__(self):
         return self.slug
 
@@ -58,6 +61,9 @@ class SafarExpense(models.Model):
     label_en = models.CharField(max_length=200)
     amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     posted = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["id"]
 
 
 class SafarRegistration(models.Model):

@@ -11,6 +11,9 @@ class Contact(models.Model):
     channels = models.JSONField(default=list, blank=True)
     opted_in = models.BooleanField(default=False)
 
+    class Meta:
+        ordering = ["id"]
+
     def __str__(self):
         return str(self.person)
 
