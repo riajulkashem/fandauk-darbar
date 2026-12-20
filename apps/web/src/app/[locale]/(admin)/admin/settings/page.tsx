@@ -49,6 +49,8 @@ export default async function AdminSettingsPage({
           <PrayerSettingsForm
             methodBn={prayer.methodLabel.bn}
             methodEn={prayer.methodLabel.en}
+            methodCode={prayer.methodCode}
+            madhab={prayer.madhab}
             offset={prayer.hijriOffsetDays}
           />
           <div className="mt-5 border-t border-[var(--adm-line)] pt-4">

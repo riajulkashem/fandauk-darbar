@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALADHAN_METHOD_MAP,
+  aladhanSchoolNumber,
   calculateTimes,
   getQiblaBearing,
   isRamadan,
@@ -81,5 +83,21 @@ describe('resolveCalculationParams', () => {
     expect(def.madhab).toBe('hanafi');
     const custom = resolveCalculationParams('UMM_AL_QURA', 'SHAFI');
     expect(custom.madhab).toBe('shafi');
+  });
+
+  it('changing method or madhab changes computed times', () => {
+    const date = parseISODate('2026-12-13');
+    const karachiHanafi = Object.fromEntries(
+      calculateTimes(BRAHMANBARIA, date, 'KARACHI', 'HANAFI').map((t) => [t.name, t.date.getTime()]),
+    );
+    const isnaShafi = Object.fromEntries(
+      calculateTimes(BRAHMANBARIA, date, 'ISNA', 'SHAFI').map((t) => [t.name, t.date.getTime()]),
+    );
+    expect(karachiHanafi.fajr).not.toBe(isnaShafi.fajr);
+    expect(karachiHanafi.asr).not.toBe(isnaShafi.asr);
+    expect(ALADHAN_METHOD_MAP.KARACHI).toBe(1);
+    expect(ALADHAN_METHOD_MAP.ISNA).toBe(2);
+    expect(aladhanSchoolNumber('HANAFI')).toBe(1);
+    expect(aladhanSchoolNumber('SHAFI')).toBe(0);
   });
 });

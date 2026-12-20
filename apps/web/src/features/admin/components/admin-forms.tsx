@@ -154,10 +154,14 @@ export function LedgerEntryForm({
 export function PrayerSettingsForm({
   methodBn,
   methodEn,
+  methodCode = 'KARACHI',
+  madhab = 'HANAFI',
   offset,
 }: {
   methodBn: string;
   methodEn: string;
+  methodCode?: string;
+  madhab?: string;
   offset: number;
 }) {
   const t = useTranslations('admin');
@@ -170,6 +174,8 @@ export function PrayerSettingsForm({
         const get = values(new FormData(e.currentTarget));
         await submit('/api/v1/islamic-tools/settings/', {
           methodLabel: { bn: get('method_bn'), en: get('method_en') },
+          methodCode: get('method_code') || 'KARACHI',
+          madhab: get('madhab') || 'HANAFI',
           hijriOffsetDays: Number(get('offset') || 0),
         }, 'PATCH');
       }}
@@ -183,7 +189,22 @@ export function PrayerSettingsForm({
       <Field label={t('settings.hijriOffsetLabel')}>
         <input name="offset" type="number" step="1" className="inp" defaultValue={offset} dir="ltr" />
       </Field>
-      <div>
+      <Field label="Method">
+        <select name="method_code" className="inp" defaultValue={methodCode}>
+          <option value="KARACHI">Karachi (18°/18°)</option>
+          <option value="MUSLIM_WORLD_LEAGUE">Muslim World League</option>
+          <option value="EGYPTIAN">Egyptian</option>
+          <option value="UMM_AL_QURA">Umm al-Qura</option>
+          <option value="ISNA">ISNA</option>
+        </select>
+      </Field>
+      <Field label="Madhab">
+        <select name="madhab" className="inp" defaultValue={madhab}>
+          <option value="HANAFI">Hanafi</option>
+          <option value="SHAFI">Shafi</option>
+        </select>
+      </Field>
+      <div className="flex items-end">
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
           {t('actions.save')}
         </button>

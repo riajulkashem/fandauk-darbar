@@ -24,6 +24,18 @@ export type CalculationMethodCode =
 
 export type MadhabCode = 'HANAFI' | 'SHAFI';
 
+export const ALADHAN_METHOD_MAP: Record<CalculationMethodCode, number> = {
+  KARACHI: 1,
+  ISNA: 2,
+  MUSLIM_WORLD_LEAGUE: 3,
+  UMM_AL_QURA: 4,
+  EGYPTIAN: 5,
+};
+
+export function aladhanSchoolNumber(madhab: MadhabCode = 'HANAFI'): number {
+  return madhab === 'SHAFI' ? 0 : 1;
+}
+
 export function resolveCalculationParams(
   methodCode: CalculationMethodCode = 'KARACHI',
   madhab: MadhabCode = 'HANAFI',
