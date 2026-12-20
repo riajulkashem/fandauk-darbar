@@ -9,7 +9,7 @@ closes, or a design decision changes. Detailed history:
 [adr/](adr/).
 
 - **Branch:** `refactor/backend-dry` (backend DRY refactor + audit fixes)
-- **HEAD:** `41dddf4` — see commit table below
+- **HEAD:** `c8f7f08` — see commit table below
 - **Stack:** Next.js frontend (`apps/web`) · Django/DRF API (`apps/api`) ·
   PostgreSQL (SQLite fallback locally) · Celery/Redis · shurjoPay server-side
 
@@ -22,8 +22,8 @@ closes, or a design decision changes. Detailed history:
 | Django admin (`/admin/`) | Implemented — all 34 local models registered (see below) |
 | Backend API | Implemented; models/API/auth/seed complete |
 | Backend refactor | Done on this branch (DRY bases, shared helpers, audit fields) |
-| Tests | ✅ API 68 passed · Ruff clean · no migration drift (2026-12-20) |
-| Frontend (Next.js) | ✅ lint + tsc + 37 Vitest tests pass · Playwright specs exist (not in CI) |
+| Tests | ✅ API 92 passed · Ruff clean · no migration drift (2026-12-20) |
+| Frontend (Next.js) | ✅ lint + tsc + 42 Vitest tests pass · Playwright specs exist (not in CI) |
 | Infra / CI | 🟡 Local Docker (Postgres+Redis), GitHub CI, backup script done; production deployment pending |
 | Payments / messaging providers | Code complete; **go-live blocked on external credentials/keys** |
 | Phase 2 (Hifz student models) | Not started — intentionally absent per PRD |
@@ -169,11 +169,15 @@ closes, or a design decision changes. Detailed history:
 
 - **Tier 1 (`0851290`):** Locked down 4 PII queues (`contact-messages`, `bookings`, `applications`, `registrations`) to `IsEditorOrSuper`; minimal non-PII `by-ref` donation status serializer; `GalleryAlbumViewSet` filters `guardian_consent=True` for public/donor callers; `verify_donation` rejects flipping `VERIFIED` → `FAILED`; shurjoPay verification fails closed on missing/invalid/mismatched `amount`; `LedgerEntryViewSet` immutable (no PUT/PATCH/DELETE) + single `reverse` action (`accounts/0003_ledgerentry_reverses`); Django `/admin/` read-only for financial models + `AuditLog`; `withApiFallback` throws in production + `next.config.ts` build guard + `error.tsx` boundaries; removed `DUAS` template fallback (D-B empty state); removed hardcoded `S-12345/2003` and `"Audited accounts published annually"`.
 - **Tier 2 (`dec6f3d`):** DRF throttling (`login`, `password_reset`, `public_form`, `donation_initiate`); gallery upload validation (JPEG/PNG/WebP ≤10MB, MP4 ≤100MB, magic bytes, generated UUID names); `production.py` hardened (`SECURE_PROXY_SSL_HEADER`, `CSRF_TRUSTED_ORIGINS`, `ALLOWED_HOSTS` fail-fast); `AuditLog` Super Admin only (D-A), paginated, Python-level immutability; `NisabRateViewSet` writes restricted to `IsSuperAdmin`; CSV formula injection escaping (`_csv_safe`).
-- **Tier 3:** Fixed admin Submit/Cancel labels (`actions.save`/`actions.cancel`); fixed messaging channel filter + `delivered` count + Celery `autoretry_for`/backoff; fixed membership approval audit `actor`; paginated `AdminInboxView` & `AdminUsersView`; added `method_code`/`madhab` to `PrayerSetting` (`islamic_tools/0004_prayersetting_madhab_prayersetting_method_code`) & `prayer.ts`; expanded `DISTRICTS` to all 64 Bangladesh districts; fixed `PersonSerializer.total_given` to two-decimal string; moved `WebglBg`/`#aurora`/`#grain` to Home-only lazy `HomeAmbience` (respects reduced motion & low-end devices) + locale-scoped font classes; added `tsc`, Vitest, and `makemigrations --check` to CI.
+- **Tier 3 (`d72f5ab`):** Fixed admin Submit/Cancel labels (`actions.save`/`actions.cancel`); fixed messaging channel filter + `delivered` count + Celery `autoretry_for`/backoff; fixed membership approval audit `actor`; paginated `AdminInboxView` & `AdminUsersView`; added `method_code`/`madhab` to `PrayerSetting` (`islamic_tools/0004_prayersetting_madhab_prayersetting_method_code`) & `prayer.ts`; expanded `DISTRICTS` to all 64 Bangladesh districts; fixed `PersonSerializer.total_given` to two-decimal string; moved `WebglBg`/`#aurora`/`#grain` to Home-only lazy `HomeAmbience` (respects reduced motion & low-end devices) + locale-scoped font classes; added `tsc`, Vitest, and `makemigrations --check` to CI.
+- **Re-audit fixes (P0–P2, 2026-12-20):**
+  - P0: `b64103d` (`DonationViewSet.create` ignores untrusted `person_code` for anon/non-finance roles), `230ad5a` (`SafarTripViewSet`/`SafarTripSerializer` gate `participants` & `expenses` to finance roles; donor sees only own row), `b244335` (catch `ValidationError` on late failure signals for verified donations: 302 callback / 200 IPN / 409 mock_complete + audit log).
+  - P1: `67b3e88` (conditional unique constraint on `(provider, provider_txn_id)` where non-empty, migration `donations/0004_paymenttransaction_uniq_payment_provider_txn_id_nonempty` with data-safe dedupe + deterministic `_find_donation`), `52ce611` (Redis `CACHES` in `production.py` for shared DRF throttling), `f7b78b6` (`GalleryMediaFileView` enforces `guardian_consent` and role; nginx should proxy or use `X-Accel-Redirect`).
+  - P2: `d5669aa` (prayer `methodCode`/`madhab` wired through admin form, repository, and Aladhan URL), `5b45172` (Amiri `preload: false` available on `/bn`; `csvCell` formula neutralization), `9cf9bb1` (`verifyPayment` propagates API errors in API mode), `de5483d` (`LedgerEntrySerializer` exposes read-only `reverses`), `0e8dee3`+`c8f7f08` (pagination controls on admin inbox/users/audit), `02dbb36` (`STATIC_ROOT.mkdir` in dev/test + `collectstatic` deploy note), `04f52f9` (`SECURE_HSTS_PRELOAD` env flag defaulting to `False`).
 
 ### Known limitations (accepted)
 
-- `EMAIL_BACKEND` deprecation warning on Django 6.1 (`MAILERS` migration deferred) and local `staticfiles/` directory warning remain.
+- `EMAIL_BACKEND` deprecation warning on Django 6.1 (`MAILERS` migration deferred; `pytest-django` also emits it when reading `EMAIL_BACKEND`).
 - `DISTRICTS` coordinates should be spot-checked against the Darbar's preferred Bangladesh timetable.
 - `seed_demo.py` (~790 lines) is demo tooling, intentionally verbose.
 - Playwright e2e specs are not wired into CI yet.
