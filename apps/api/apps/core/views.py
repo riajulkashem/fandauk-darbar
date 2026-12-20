@@ -123,7 +123,7 @@ class AdminDashboardView(APIView):
 
         audit_qs = (
             AuditLog.objects.select_related("actor__profile__person")
-            if finance
+            if role == Role.SUPER_ADMIN
             else AuditLog.objects.none()
         )
         mahfils = Mahfil.objects.all()
@@ -258,14 +258,17 @@ class AdminUsersView(APIView):
 
 
 class AdminAuditView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsSuperAdmin]
 
     def get(self, request):
-        role = get_role(request.user)
-        if role not in (Role.SUPER_ADMIN, Role.ACCOUNTANT):
-            return Response({"detail": "Forbidden."}, status=403)
-        qs = AuditLog.objects.select_related("actor__profile__person")[:100]
-        return Response(AuditLogSerializer(qs, many=True).data)
+        from apps.core.pagination import MaxPageSizePagination
+
+        qs = AuditLog.objects.select_related("actor__profile__person")
+        paginator = MaxPageSizePagination()
+        page = paginator.paginate_queryset(qs, request, view=self)
+        return paginator.get_paginated_response(
+            AuditLogSerializer(page, many=True).data
+        )
 
 
 class AdminSettingsView(APIView):

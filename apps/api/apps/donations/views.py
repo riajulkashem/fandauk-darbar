@@ -13,6 +13,7 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
 from apps.core.services import get_setting, log_audit
 from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
@@ -42,6 +43,7 @@ class DonationViewSet(
 ):
     queryset = Donation.objects.select_related("person", "receipt").all()
     serializer_class = DonationSerializer
+    throttle_scope = None
     filterset_fields = ["status", "purpose", "person__code"]
     search_fields = ["transaction_ref", "donor_name_bn", "donor_name_en", "mobile"]
     # retrieve/update/delete fall through to the finance-only default.
@@ -57,7 +59,12 @@ class DonationViewSet(
         "default": [IsFinanceReader],
     }
 
-    @action(detail=True, methods=["post"])
+    @action(
+        detail=True,
+        methods=["post"],
+        throttle_classes=[ScopedRateThrottle],
+        throttle_scope="donation_initiate",
+    )
     def initiate(self, request, pk=None):
         """Start checkout: real shurjoPay secret-pay, or the dev mock page.
 

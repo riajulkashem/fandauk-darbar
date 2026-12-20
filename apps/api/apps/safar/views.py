@@ -6,6 +6,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
 from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
 from apps.users.models import Person
@@ -104,6 +105,12 @@ class SafarRegistrationViewSet(
         "create": [AllowAny],
         "default": [IsEditorOrSuper],
     }
+
+    def get_throttles(self):
+        if getattr(self, "action", None) == "create":
+            self.throttle_scope = "public_form"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
 
     def create(self, request, *args, **kwargs):
         """Accept trip_slug (public forms use slugs) as well as trip id."""

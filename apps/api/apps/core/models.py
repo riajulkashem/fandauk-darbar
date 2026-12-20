@@ -71,8 +71,20 @@ class VerifiableModel(AuditedModel):
         abstract = True
 
 
+class ImmutableAuditQuerySet(models.QuerySet):
+    """Blocks bulk update/delete on AuditLog rows."""
+
+    def update(self, **kwargs):
+        raise ValueError("AuditLog entries are immutable and cannot be updated.")
+
+    def delete(self):
+        raise ValueError("AuditLog entries are immutable and cannot be deleted.")
+
+
 class AuditLog(models.Model):
     """Immutable record of who changed what (PRD quality requirement)."""
+
+    objects = ImmutableAuditQuerySet.as_manager()
 
     KIND_FINANCE = "finance"
     KIND_CONTENT = "content"
@@ -105,6 +117,14 @@ class AuditLog(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValueError("AuditLog entries are immutable and cannot be updated.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("AuditLog entries are immutable and cannot be deleted.")
 
     def __str__(self):
         return f"{self.kind}: {self.action_en[:60]}"

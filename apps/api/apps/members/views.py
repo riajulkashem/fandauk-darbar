@@ -8,6 +8,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
 from apps.core.services import bilingual, log_audit
 from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
@@ -116,6 +117,12 @@ class MembershipApplicationViewSet(
         "create": [AllowAny],
         "default": [IsEditorOrSuper],
     }
+
+    def get_throttles(self):
+        if getattr(self, "action", None) == "create":
+            self.throttle_scope = "public_form"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
 
     @transaction.atomic
     def _approve(self, app):

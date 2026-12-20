@@ -92,6 +92,14 @@ class FundViewSet(viewsets.ReadOnlyModelViewSet):
         return response
 
 
+def _csv_safe(value):
+    """Neutralize spreadsheet formula injection (=, +, -, @, tab, CR)."""
+    s = str(value if value is not None else "")
+    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{s}"
+    return s
+
+
 class LedgerEntryViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
@@ -184,10 +192,16 @@ class LedgerEntryViewSet(
         for e in qs.iterator():
             writer.writerow(
                 [
-                    e.date.isoformat(), e.fund.code, e.kind,
-                    e.category_bn, e.category_en,
-                    e.description_bn, e.description_en,
-                    str(e.amount), e.source_type, e.source_ref,
+                    _csv_safe(e.date.isoformat()),
+                    _csv_safe(e.fund.code),
+                    _csv_safe(e.kind),
+                    _csv_safe(e.category_bn),
+                    _csv_safe(e.category_en),
+                    _csv_safe(e.description_bn),
+                    _csv_safe(e.description_en),
+                    _csv_safe(str(e.amount)),
+                    _csv_safe(e.source_type),
+                    _csv_safe(e.source_ref),
                 ]
             )
         return response

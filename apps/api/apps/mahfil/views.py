@@ -6,6 +6,7 @@ from django.db import transaction
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
+from rest_framework.throttling import ScopedRateThrottle
 
 from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
 from apps.users.permissions import IsEditorOrSuper, ReadOnlyOrEditor
@@ -41,6 +42,12 @@ class BookingRequestViewSet(
         "create": [AllowAny],
         "default": [IsEditorOrSuper],
     }
+
+    def get_throttles(self):
+        if getattr(self, "action", None) == "create":
+            self.throttle_scope = "public_form"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
 
     def perform_create(self, serializer):
         slot_code = self.request.data.get("slot_code") or self.request.data.get("slot")

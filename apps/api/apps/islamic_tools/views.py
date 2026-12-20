@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.viewsets import ActionPermissionMixin
-from apps.users.permissions import IsSuperAdmin, ReadOnlyOrEditor
+from apps.users.permissions import IsSuperAdmin
 
 from .models import NisabRate, PrayerSetting
 from .serializers import NisabRateSerializer
@@ -89,10 +89,15 @@ class PrayerSettingsView(ActionPermissionMixin, APIView):
         return self._update(request)
 
 
-class NisabRateViewSet(viewsets.ModelViewSet):
+class NisabRateViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
     queryset = NisabRate.objects.all()
     serializer_class = NisabRateSerializer
-    permission_classes = [ReadOnlyOrEditor]
+    permission_classes_by_action = {
+        "GET": [AllowAny],
+        "HEAD": [AllowAny],
+        "OPTIONS": [AllowAny],
+        "default": [IsSuperAdmin],
+    }
 
 
 class StaticListView(APIView):

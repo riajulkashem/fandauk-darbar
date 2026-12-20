@@ -118,6 +118,18 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.MaxPageSizePagination",
     "PAGE_SIZE": 20,
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "200/hour",
+        "user": "1000/hour",
+        "login": "10/min",
+        "password_reset": "5/hour",
+        "public_form": "20/hour",
+        "donation_initiate": "15/min",
+    },
 }
 
 SPECTACULAR_SETTINGS = {

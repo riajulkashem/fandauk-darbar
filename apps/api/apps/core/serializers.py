@@ -29,7 +29,7 @@ class AuditedModelSerializer(serializers.ModelSerializer):
 class AuditLogSerializer(serializers.ModelSerializer):
     """Audit row as consumed by the admin dashboard/audit screens."""
 
-    id = serializers.CharField(source="id", read_only=True)
+    id = serializers.CharField(read_only=True)
     atISO = serializers.SerializerMethodField()
     actorId = serializers.SerializerMethodField()
     actorName = serializers.SerializerMethodField()

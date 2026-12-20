@@ -2,6 +2,9 @@
 contact messages (public create, editor review), and composite JSON
 endpoints shaped exactly like the frontend content repository."""
 
+import uuid
+from pathlib import Path
+
 from django.db.models import Prefetch
 from django.http import Http404
 from rest_framework import status, viewsets
@@ -9,7 +12,51 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+
+ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+ALLOWED_VIDEO_EXTS = {".mp4"}
+ALLOWED_VIDEO_TYPES = {"video/mp4"}
+MAX_VIDEO_BYTES = 100 * 1024 * 1024
+
+
+def _validate_upload(upload):
+    """Validate gallery upload extension, MIME type, size, and signature.
+
+    Returns (kind, safe_filename) or raises ValueError with a plain message.
+    """
+    ext = Path(upload.name or "").suffix.lower()
+    ctype = (getattr(upload, "content_type", "") or "").lower().split(";")[0].strip()
+
+    if ext in ALLOWED_IMAGE_EXTS:
+        if ctype not in ALLOWED_IMAGE_TYPES:
+            raise ValueError("Unsupported image content type.")
+        if upload.size > MAX_IMAGE_BYTES:
+            raise ValueError("Image exceeds 10 MB limit.")
+        header = upload.read(16)
+        upload.seek(0)
+        valid_sig = header.startswith(
+            (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")
+        ) or (header[:4] == b"RIFF" and header[8:12] == b"WEBP")
+        if not valid_sig:
+            raise ValueError("File signature does not match an allowed image format.")
+        return "image", f"{uuid.uuid4().hex}{ext}"
+
+    if ext in ALLOWED_VIDEO_EXTS:
+        if ctype not in ALLOWED_VIDEO_TYPES:
+            raise ValueError("Unsupported video content type.")
+        if upload.size > MAX_VIDEO_BYTES:
+            raise ValueError("Video exceeds 100 MB limit.")
+        header = upload.read(16)
+        upload.seek(0)
+        if len(header) < 8 or header[4:8] != b"ftyp":
+            raise ValueError("File signature does not match MP4 format.")
+        return "video", f"{uuid.uuid4().hex}.mp4"
+
+    raise ValueError("Only JPEG, PNG, WebP images and MP4 videos are allowed.")
 
 from apps.core.services import get_setting
 from apps.core.viewsets import ActionPermissionMixin
@@ -76,11 +123,16 @@ class GalleryAlbumViewSet(viewsets.ModelViewSet):
                 {"detail": "No file uploaded (field: file)."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        label_bn = request.data.get("label_bn") or upload.name
-        label_en = request.data.get("label_en") or upload.name
+        try:
+            kind, safe_name = _validate_upload(upload)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        upload.name = safe_name
+        label_bn = request.data.get("label_bn") or safe_name
+        label_en = request.data.get("label_en") or safe_name
         media = GalleryMedia.objects.create(
             album=album,
-            kind=request.data.get("kind") or "image",
+            kind=kind,
             file=upload,
             label_bn=label_bn,
             label_en=label_en,
@@ -104,6 +156,12 @@ class ContactMessageViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
         "create": [AllowAny],
         "default": [IsEditorOrSuper],
     }
+
+    def get_throttles(self):
+        if getattr(self, "action", None) == "create":
+            self.throttle_scope = "public_form"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
 
     @action(detail=True, methods=["post"], url_path="mark-read")
     def mark_read(self, request, pk=None):
