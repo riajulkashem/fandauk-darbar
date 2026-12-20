@@ -1,3 +1,5 @@
+from django.urls import reverse
+from rest_framework import serializers
 
 from apps.core.serializers import AuditedModelSerializer, related_slug
 
@@ -19,12 +21,21 @@ class NoticeSerializer(AuditedModelSerializer):
 
 
 class GalleryMediaSerializer(AuditedModelSerializer):
+    file = serializers.SerializerMethodField()
+
     class Meta:
         model = GalleryMedia
         fields = [
             "id", "kind", "label_bn", "label_en", "duration_label",
             "guardian_consent", "tone", "file",
         ]
+
+    def get_file(self, obj):
+        if not obj.file:
+            return None
+        path = reverse("gallery-media-file", kwargs={"pk": obj.pk})
+        request = self.context.get("request")
+        return request.build_absolute_uri(path) if request else path
 
 
 class GalleryAlbumSerializer(AuditedModelSerializer):

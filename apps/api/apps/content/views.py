@@ -2,11 +2,12 @@
 contact messages (public create, editor review), and composite JSON
 endpoints shaped exactly like the frontend content repository."""
 
+import mimetypes
 import uuid
 from pathlib import Path
 
 from django.db.models import Prefetch
-from django.http import Http404
+from django.http import FileResponse, Http404
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -143,7 +144,41 @@ class GalleryAlbumViewSet(viewsets.ModelViewSet):
         )
         from .serializers import GalleryMediaSerializer
 
-        return Response(GalleryMediaSerializer(media).data, status=status.HTTP_201_CREATED)
+        return Response(
+            GalleryMediaSerializer(media, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class GalleryMediaFileView(APIView):
+    """Serve gallery media files with guardian_consent & role checks.
+
+    Unconsented files return 404 for anonymous and non-editor callers.
+    In production, nginx should NOT serve /media/gallery/ directly —
+    proxy this view (or use X-Accel-Redirect to an ``internal`` location).
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk: int):
+        media = GalleryMedia.objects.filter(pk=pk).first()
+        if media is None or not media.file:
+            raise Http404
+        if not media.guardian_consent and get_role(request.user) not in (
+            Role.SUPER_ADMIN,
+            Role.CONTENT_EDITOR,
+        ):
+            raise Http404
+        content_type, _ = mimetypes.guess_type(media.file.name)
+        try:
+            fh = media.file.open("rb")
+        except FileNotFoundError as exc:
+            raise Http404 from exc
+        resp = FileResponse(fh, content_type=content_type or "application/octet-stream")
+        resp["Cache-Control"] = (
+            "public, max-age=86400" if media.guardian_consent else "private, no-store"
+        )
+        return resp
 
 
 class ContactMessageViewSet(ActionPermissionMixin, viewsets.ModelViewSet):

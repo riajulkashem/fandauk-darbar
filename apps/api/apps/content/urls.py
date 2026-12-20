@@ -7,6 +7,7 @@ from .views import (
     ContactInfoView,
     ContactMessageViewSet,
     GalleryAlbumViewSet,
+    GalleryMediaFileView,
     HistoryView,
     HomeIntroView,
     NoticeViewSet,
@@ -18,6 +19,11 @@ urlpatterns = [
     path("history/", HistoryView.as_view(), name="history"),
     path("contact-info/", ContactInfoView.as_view(), name="contact-info"),
     path("home-intro/", HomeIntroView.as_view(), name="home-intro"),
+    path(
+        "gallery-media/<int:pk>/file/",
+        GalleryMediaFileView.as_view(),
+        name="gallery-media-file",
+    ),
     *router_urls(
         {
             "pages": PageViewSet,
