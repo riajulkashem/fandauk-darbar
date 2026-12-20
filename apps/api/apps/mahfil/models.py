@@ -32,7 +32,7 @@ class Mahfil(VerifiableModel):
     status = models.CharField(max_length=12, choices=Status.choices, db_index=True)
 
     class Meta:
-        ordering = ["date"]
+        ordering = ["date", "id"]
 
     def __str__(self):
         return self.code
@@ -80,4 +80,4 @@ class BookingRequest(AuditedModel):
     )
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-id"]

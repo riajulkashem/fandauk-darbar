@@ -83,4 +83,4 @@ class SafarRegistration(AuditedModel):
     )
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-id"]

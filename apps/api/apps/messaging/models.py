@@ -42,7 +42,7 @@ class Campaign(AuditedModel):
     sent_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-id"]
 
 
 class MessageDelivery(AuditedModel):

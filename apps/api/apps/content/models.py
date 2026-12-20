@@ -104,4 +104,4 @@ class ContactMessage(AuditedModel):
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.NEW, db_index=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-id"]

@@ -85,4 +85,4 @@ class MembershipApplication(AuditedModel):
     )
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-id"]

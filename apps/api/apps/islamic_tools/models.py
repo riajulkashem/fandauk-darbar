@@ -23,7 +23,7 @@ class NisabRate(VerifiableModel):
     verify = models.BooleanField(default=True)
 
     class Meta:
-        ordering = ["-effective_date"]
+        ordering = ["-effective_date", "-id"]
 
     def __str__(self):
         return f"nisab {self.effective_date}"
