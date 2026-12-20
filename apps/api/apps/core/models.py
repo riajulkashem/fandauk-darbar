@@ -62,6 +62,15 @@ class AuditedModel(TimestampedModel):
         super().save(*args, **kwargs)
 
 
+class VerifiableModel(AuditedModel):
+    """AuditedModel with the shared ``verify`` content-check flag."""
+
+    verify = models.BooleanField(default=False)
+
+    class Meta:
+        abstract = True
+
+
 class AuditLog(models.Model):
     """Immutable record of who changed what (PRD quality requirement)."""
 

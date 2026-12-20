@@ -2,10 +2,10 @@
 
 from django.db import models
 
-from apps.core.models import AuditedModel
+from apps.core.models import AuditedModel, VerifiableModel
 
 
-class SafarTrip(AuditedModel):
+class SafarTrip(VerifiableModel):
     class Status(models.TextChoices):
         UPCOMING = "upcoming", "Upcoming"
         PAST = "past", "Past"
@@ -24,7 +24,6 @@ class SafarTrip(AuditedModel):
     note_bn = models.TextField(blank=True, default="")
     note_en = models.TextField(blank=True, default="")
     status = models.CharField(max_length=12, choices=Status.choices, db_index=True)
-    verify = models.BooleanField(default=False)
     expected_count = models.PositiveIntegerField(default=0)
     registered_count = models.PositiveIntegerField(default=0)
     collected = models.DecimalField(max_digits=12, decimal_places=2, default=0)

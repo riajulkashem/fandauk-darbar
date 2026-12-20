@@ -2,10 +2,10 @@
 
 from django.db import models
 
-from apps.core.models import AuditedModel
+from apps.core.models import AuditedModel, VerifiableModel
 
 
-class Mahfil(AuditedModel):
+class Mahfil(VerifiableModel):
     class Type(models.TextChoices):
         ANNUAL = "annual", "Annual"
         MONTHLY = "monthly", "Monthly"
@@ -30,7 +30,6 @@ class Mahfil(AuditedModel):
     venue_en = models.CharField(max_length=200)
     time_label = models.CharField(max_length=80, blank=True, default="")
     status = models.CharField(max_length=12, choices=Status.choices, db_index=True)
-    verify = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["date"]

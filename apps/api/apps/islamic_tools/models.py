@@ -2,7 +2,7 @@
 
 from django.db import models
 
-from apps.core.models import AuditedModel
+from apps.core.models import AuditedModel, VerifiableModel
 
 
 class PrayerSetting(AuditedModel):
@@ -16,7 +16,7 @@ class PrayerSetting(AuditedModel):
         return "PrayerSetting"
 
 
-class NisabRate(AuditedModel):
+class NisabRate(VerifiableModel):
     gold_per_gram = models.DecimalField(max_digits=12, decimal_places=2)
     silver_per_gram = models.DecimalField(max_digits=12, decimal_places=2)
     effective_date = models.DateField(db_index=True)

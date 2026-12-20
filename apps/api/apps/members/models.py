@@ -2,14 +2,13 @@
 
 from django.db import models
 
-from apps.core.models import AuditedModel
+from apps.core.models import AuditedModel, VerifiableModel
 
 
-class ComplexProject(AuditedModel):
+class ComplexProject(VerifiableModel):
     code = models.SlugField(max_length=64, unique=True)
     name_bn = models.CharField(max_length=200)
     name_en = models.CharField(max_length=200)
-    verify = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["id"]

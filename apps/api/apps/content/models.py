@@ -2,10 +2,10 @@
 
 from django.db import models
 
-from apps.core.models import AuditedModel
+from apps.core.models import AuditedModel, VerifiableModel
 
 
-class Page(AuditedModel):
+class Page(VerifiableModel):
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
         PUBLISHED = "published", "Published"
@@ -16,7 +16,6 @@ class Page(AuditedModel):
     body_bn = models.TextField(blank=True, default="")
     body_en = models.TextField(blank=True, default="")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
-    verify = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["id"]
