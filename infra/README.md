@@ -44,7 +44,8 @@ deployment decision still to be made with the hosting provider.
   `SECURE_HSTS_INCLUDE_SUBDOMAINS=True`.
 - `apps/web/.env.local`: `NEXT_PUBLIC_USE_API=1`,
   `NEXT_PUBLIC_API_URL` = public API origin.
-- Run `manage.py migrate` (never `seed_demo` on production data) and
+- Run `manage.py migrate` (never `seed_demo` on production data),
+  `manage.py collectstatic --noinput` (required for WhiteNoise static assets), and
   create staff accounts with `createsuperuser` + role profiles.
 - shurjoPay return/IPN URLs: register
   `{API_PUBLIC_URL}/api/v1/donations/callback/` and `…/ipn/` with the
