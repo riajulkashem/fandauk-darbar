@@ -37,8 +37,9 @@ class LedgerEntrySerializer(AuditedModelSerializer):
             "amount",
             "source_type",
             "source_ref",
+            "reverses",
             "date",
             "recorded_by",
             "recorded_by_email",
         ]
-        read_only_fields = ["recorded_by"]
+        read_only_fields = ["recorded_by", "reverses"]
