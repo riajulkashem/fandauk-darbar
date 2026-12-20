@@ -51,15 +51,22 @@ export function SecHead({
       data-reveal
     >
       <div>
-        <div className="mb-2 flex items-center gap-3">
+        <div className="mb-2.5 flex items-center gap-2.5">
           <span className="chip cat-gold font-enD">{idx}</span>
+          <span
+            className="h-px w-10"
+            style={{
+              background:
+                'linear-gradient(90deg,var(--accent-gold),transparent)',
+            }}
+          />
         </div>
         <h2
-          className={`${dispCls(locale)} text-3xl ${locale === 'bn' ? 'leading-[1.35]' : 'leading-tight'} font-bold sm:text-4xl`}
+          className={`${dispCls(locale)} text-3xl tracking-tight ${locale === 'bn' ? 'leading-[1.35]' : 'leading-tight'} font-bold sm:text-4xl`}
         >
           {title}
         </h2>
-        {sub ? <p className="muted mt-2 max-w-2xl text-[14.5px]">{sub}</p> : null}
+        {sub ? <p className="muted mt-2.5 max-w-2xl text-[14.5px] leading-relaxed">{sub}</p> : null}
       </div>
       {fullPageHref ? (
         <Link
@@ -125,18 +132,25 @@ export function StatCell({
   return (
     <div
       ref={ref}
-      className="glass card-hover relative rounded-2xl p-5 text-center"
+      className="glass card-hover relative flex flex-col items-center justify-center rounded-2xl px-4 py-5 text-center"
     >
       <Corners />
       <div
-        className="gold-grad font-enD text-3xl font-bold sm:text-4xl"
+        className="gold-grad font-enD text-3xl font-bold tabular-nums sm:text-[2.15rem]"
         data-count={value}
         data-suffix={suffix}
       >
         {tNum(locale, display)}
         {suffix}
       </div>
-      <div className="muted mt-1.5 text-[12.5px] font-semibold">{label}</div>
+      <div
+        className="my-2 h-px w-8"
+        style={{
+          background:
+            'linear-gradient(90deg,transparent,var(--accent-gold),transparent)',
+        }}
+      />
+      <div className="muted text-[12px] font-semibold tracking-wide">{label}</div>
     </div>
   );
 }

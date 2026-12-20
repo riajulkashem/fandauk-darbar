@@ -85,7 +85,7 @@ export function HeroSection({
   };
 
   return (
-    <section id="sec-home" className="relative pt-10 pb-8 sm:pt-16">
+    <section id="sec-home" className="relative pt-8 pb-10 sm:pt-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="text-center" data-hero>
           <div
@@ -95,7 +95,7 @@ export function HeroSection({
           >
             بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
           </div>
-          <div className="orn mt-2 mb-6 text-xs">۞</div>
+          <div className="orn mt-2.5 mb-7 text-xs">۞</div>
         </div>
 
         <div className="grid items-center gap-10 lg:grid-cols-[1.25fr_.75fr]">
@@ -194,19 +194,29 @@ export function HeroSection({
             </div>
           </div>
 
-          <div className="hidden flex-col items-center lg:flex" data-hero>
-            <ShamsaSvg size={330} />
-            <div className="glass -mt-4 rounded-2xl px-5 py-3 text-center">
-              <div className="muted text-[11px] font-bold">
+          <div className="relative hidden flex-col items-center lg:flex" data-hero>
+            <div
+              className="pointer-events-none absolute top-4 h-72 w-72 rounded-full blur-3xl"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(212,175,55,0.18), rgba(31,107,74,0.14) 55%, transparent 75%)',
+              }}
+            />
+            <div className="relative">
+              <ShamsaSvg size={330} />
+            </div>
+            <div className="glass card-hover relative -mt-6 min-w-[220px] rounded-2xl px-6 py-3.5 text-center">
+              <Corners />
+              <div className="muted text-[10.5px] font-bold tracking-wider uppercase">
                 {L({ bn: 'আজ', en: 'Today' })}
               </div>
               <div
-                className="mt-0.5 text-[14px] font-bold"
+                className="mt-1 text-[14.5px] font-bold"
                 id="hero-clock"
               >
                 {tFmtDate(locale, todayISO)}
               </div>
-              <div className="gold-text text-[12px] font-semibold">
+              <div className="gold-text mt-0.5 text-[12px] font-semibold">
                 {hjLabel}
               </div>
             </div>
@@ -240,7 +250,7 @@ export function HeroSection({
               return (
                 <div
                   key={r.bn}
-                  className="rounded-xl border p-3 transition-all"
+                  className="card-hover relative flex h-full flex-col justify-between overflow-hidden rounded-xl border p-3.5 transition-all"
                   data-routine={i}
                   style={{
                     borderColor:
@@ -252,21 +262,30 @@ export function HeroSection({
                     background: 'var(--secondary)',
                     boxShadow:
                       st === 'active'
-                        ? '0 0 18px rgba(76,195,138,.15)'
+                        ? '0 0 20px rgba(76,195,138,.18)'
                         : st === 'next'
-                          ? '0 0 14px rgba(212,175,55,.12)'
+                          ? '0 0 16px rgba(212,175,55,.15)'
                           : 'none',
                   }}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="gold-text text-[10.5px] font-bold">
+                  {st ? (
+                    <span
+                      className="inset-x-0 top-0 h-[2px] absolute"
+                      style={{
+                        background:
+                          st === 'active' ? 'var(--ok)' : 'var(--accent-gold)',
+                      }}
+                    />
+                  ) : null}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="gold-text text-[10.5px] font-bold tabular-nums">
                       {L(r.time)}
                     </span>
                     <span className="rstat" data-rstat={i}>
                       {st === 'active' ? (
                         <span className="pulse-dot" />
                       ) : st === 'next' ? (
-                        <span className="gold-text text-[9px] font-bold">
+                        <span className="gold-text text-[9px] font-bold tracking-wider">
                           {L({ bn: 'পরবর্তী', en: 'NEXT' })}
                         </span>
                       ) : (
@@ -274,10 +293,10 @@ export function HeroSection({
                       )}
                     </span>
                   </div>
-                  <div className="mt-1 text-[13.5px] font-bold">
+                  <div className="mt-1.5 text-[13.5px] font-bold">
                     {L({ bn: r.bn, en: r.en })}
                   </div>
-                  <div className="muted mt-0.5 text-[11px]">{L(r.d)}</div>
+                  <div className="muted mt-0.5 text-[11px] leading-snug">{L(r.d)}</div>
                 </div>
               );
             })}
@@ -286,17 +305,18 @@ export function HeroSection({
 
         {/* Rotating Malfuzat quote */}
         <div
-          className="glass-soft relative mt-4 overflow-hidden rounded-2xl px-5 py-4"
+          className="glass-soft relative mt-4 overflow-hidden rounded-2xl border-l-2 px-5 py-4 sm:px-6"
+          style={{ borderLeftColor: 'var(--accent-gold)' }}
           data-hero
         >
           <div className="flex items-start gap-4">
-            <span className="gold-text font-enD mt-1 text-4xl leading-none">
+            <span className="gold-text font-enD mt-0.5 text-4xl leading-none opacity-80">
               “
             </span>
             <div className="min-w-0 flex-1">
               <div
                 id="quote-text"
-                className={`${locale === 'bn' ? 'font-bnD' : 'font-serifE'} text-[16px] leading-relaxed italic sm:text-[18px]`}
+                className={`${locale === 'bn' ? 'font-bnD' : 'font-serifE'} text-[16px] leading-relaxed italic sm:text-[18.5px]`}
               >
                 {L(quote)}
               </div>
@@ -308,14 +328,16 @@ export function HeroSection({
               </div>
             </div>
             <div className="flex flex-none flex-col items-end gap-2">
-              <span className="muted hidden text-[11px] font-bold sm:block">
+              <span className="muted hidden text-[10.5px] font-bold tracking-wider uppercase sm:block">
                 {L({ bn: 'মালফুজাত', en: 'Malfuzat' })}
               </span>
-              <div className="flex gap-1.5">
+              <div className="flex items-center gap-1.5">
                 {QUOTES.map((_, i) => (
                   <button
                     key={i}
-                    className="h-2 w-2 rounded-full transition-all"
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      i === quoteIndex ? 'w-5' : 'w-2 opacity-70 hover:opacity-100'
+                    }`}
                     onClick={() => setQuoteIndex(i)}
                     aria-label={`quote ${i + 1}`}
                     style={{

@@ -185,7 +185,15 @@ export function Header({ locale }: { locale: Locale }) {
   const [loggedIn, setLoggedIn] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [accountPath, setAccountPath] = useState('/login');
+  const [scrolled, setScrolled] = useState(false);
   const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- close menus on navigation
@@ -252,36 +260,43 @@ export function Header({ locale }: { locale: Locale }) {
   return (
     <header id="site-header" className="fixed inset-x-0 top-0 z-50 print:hidden">
       <div
-        className="glass-soft border-b"
-        style={{ borderColor: 'var(--glass-border)' }}
+        className={`glass-soft border-b transition-shadow duration-300 ${
+          scrolled ? 'shadow-[0_8px_32px_rgba(0,0,0,0.32)]' : ''
+        }`}
+        style={{
+          borderColor: scrolled
+            ? 'rgba(212, 175, 55, 0.34)'
+            : 'var(--glass-border)',
+        }}
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:px-6">
+        <div className="mx-auto flex h-[68px] max-w-7xl items-center gap-2 px-3 sm:px-6">
           <Link
             href={withLocale(locale, '/')}
-            className="mr-1 flex flex-none items-center gap-2.5"
+            className="group mr-1 flex flex-none items-center gap-2.5"
             aria-label="home"
           >
             <span
-              className="flex h-10 w-10 flex-none items-center justify-center rounded-xl"
+              className="flex h-10 w-10 flex-none items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-[1.04]"
               style={{
                 background:
                   'linear-gradient(135deg,var(--emerald-deep),var(--secondary))',
                 border: '1px solid var(--accent-gold)',
+                boxShadow: 'inset 0 1px 0 rgba(243,217,139,0.28), 0 4px 14px rgba(0,0,0,0.22)',
                 color: 'var(--accent-champagne)',
               }}
             >
-              <TplIcon name="star" size={22} />
+              <TplIcon name="star" size={21} />
             </span>
             <span className="hidden text-left leading-tight sm:block">
               <span
-                className={`block text-[14px] font-bold ${locale === 'bn' ? 'font-bnD' : ''}`}
+                className={`block text-[14px] font-bold tracking-tight ${locale === 'bn' ? 'font-bnD' : ''}`}
               >
                 {loc(
                   { bn: 'ফান্দাউক দরবার শরীফ', en: 'Fandauk Darbar' },
                   locale,
                 )}
               </span>
-              <span className="muted block text-[10px]">
+              <span className="muted block text-[10px] tracking-wide">
                 {loc(
                   {
                     bn: 'নাসিরনগর, ব্রাহ্মণবাড়িয়া',
@@ -295,7 +310,7 @@ export function Header({ locale }: { locale: Locale }) {
 
           <nav
             ref={navRef}
-            className="hidden flex-1 items-center justify-center gap-0.5 xl:flex"
+            className="hidden flex-1 items-center justify-center gap-1 xl:flex"
             aria-label="primary"
           >
             {NAV.map((item) => {
@@ -346,7 +361,7 @@ export function Header({ locale }: { locale: Locale }) {
                         : 'pointer-events-none invisible translate-y-1 opacity-0'
                     }`}
                   >
-                    <div className="glass w-60 rounded-2xl p-2">
+                    <div className="glass w-60 rounded-2xl p-2 shadow-2xl">
                       {item.children.map((child) => (
                         <Link
                           key={child.key}
@@ -391,14 +406,9 @@ export function Header({ locale }: { locale: Locale }) {
                 size={17}
               />
             </button>
-            {loggedIn && userEmail ? (
-              <span className="hidden max-w-36 truncate text-[12px] font-semibold xl:block">
-                {userEmail}
-              </span>
-            ) : null}
             <Link
               href={withLocale(locale, accountPath)}
-              className="icon-btn"
+              className="icon-btn relative"
               aria-label={
                 loggedIn
                   ? userEmail || 'account'
@@ -411,6 +421,15 @@ export function Header({ locale }: { locale: Locale }) {
               }
             >
               <TplIcon name="user" size={17} />
+              {loggedIn ? (
+                <span
+                  className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full border-2"
+                  style={{
+                    background: 'var(--ok)',
+                    borderColor: 'var(--primary)',
+                  }}
+                />
+              ) : null}
             </Link>
             <button
               className="icon-btn xl:hidden"
@@ -425,7 +444,7 @@ export function Header({ locale }: { locale: Locale }) {
 
         {mobileOpen ? (
           <div
-            className="max-h-[70vh] overflow-y-auto border-t px-4 py-3 xl:hidden"
+            className="max-h-[72vh] overflow-y-auto border-t px-4 py-4 xl:hidden"
             style={{ borderColor: 'var(--glass-border)' }}
           >
             <div className="grid grid-cols-2 gap-1.5">
