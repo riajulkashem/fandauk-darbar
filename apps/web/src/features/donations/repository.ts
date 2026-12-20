@@ -121,16 +121,7 @@ export const donationRepository: DonationRepository = {
   createPayment: (input) =>
     API_ENABLED ? createViaApi(input) : createMockPayment(input),
   verifyPayment: (orderId) =>
-    withApiFallback(
-      async () => {
-        try {
-          return await verifyViaApi(orderId);
-        } catch {
-          return verifyMockPayment(orderId);
-        }
-      },
-      () => verifyMockPayment(orderId),
-    ),
+    API_ENABLED ? verifyViaApi(orderId) : verifyMockPayment(orderId),
   async setOutcome(orderId, outcome) {
     if (API_ENABLED) {
       // Dev mock provider only; failures propagate so the gateway can
