@@ -66,17 +66,28 @@ class CommitteeViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
 
     def list(self, request, *args, **kwargs):
         role = get_role(request.user)
-        if role == Role.DONOR_MEMBER:
-            person = get_person(request.user)
-            out = []
-            for c in self.get_queryset():
-                data = CommitteeSerializer(c).data
-                data["members"] = [
-                    m for m in data["members"] if person and m["person"] == person.id
-                ]
-                out.append(data)
-            return Response(out)
-        return super().list(request, *args, **kwargs)
+        if role != Role.DONOR_MEMBER:
+            return super().list(request, *args, **kwargs)
+        # Donors get the same paginated shape as every other list;
+        # only their own membership rows stay visible inside it.
+        person = get_person(request.user)
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        if page is None:
+            serializer = self.get_serializer(queryset, many=True)
+            rows = serializer.data
+        else:
+            serializer = self.get_serializer(page, many=True)
+            rows = serializer.data
+        for row in rows:
+            row["members"] = [
+                m
+                for m in row["members"]
+                if person is not None and m["person"] == person.id
+            ]
+        if page is None:
+            return Response(rows)
+        return self.get_paginated_response(rows)
 
 
 class CommitteeMembershipViewSet(viewsets.ModelViewSet):

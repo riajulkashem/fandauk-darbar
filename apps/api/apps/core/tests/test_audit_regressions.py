@@ -14,7 +14,7 @@ from apps.activities.models import Activity
 from apps.content.models import ContactMessage, Page
 from apps.core.context import reset_current_user, set_current_user
 from apps.donations.models import Donation
-from apps.members.models import Membership
+from apps.members.models import Committee, CommitteeMembership, Membership
 from apps.users.models import Person, Profile, Role
 
 PASSWORD = "test12345"
@@ -208,3 +208,68 @@ def test_person_directory_total_given(make_user):
     # String formatting of a Sum is DB-dependent ("500" vs "500.00");
     # the numeric value is the contract.
     assert float(row["total_given"]) == 500
+
+
+@pytest.mark.django_db
+def test_committee_donor_list_is_paginated_and_scoped(make_user):
+    donor_person = Person.objects.create(
+        code="p-donor", name_bn="n", name_en="n", mobile="01700000003"
+    )
+    other_person = Person.objects.create(
+        code="p-other2", name_bn="n", name_en="n", mobile="01700000004"
+    )
+    owned = Committee.objects.create(code="c-owned", name_bn="n", name_en="n")
+    CommitteeMembership.objects.create(
+        committee=owned, person=donor_person, role_bn="r", role_en="r"
+    )
+    CommitteeMembership.objects.create(
+        committee=owned, person=other_person, role_bn="r", role_en="r"
+    )
+    foreign = Committee.objects.create(code="c-foreign", name_bn="n", name_en="n")
+    CommitteeMembership.objects.create(
+        committee=foreign, person=other_person, role_bn="r", role_en="r"
+    )
+
+    donor = make_user("don@test.local", Role.DONOR_MEMBER, donor_person)
+    resp = client_for(donor).get("/api/v1/members/committees/")
+    assert resp.status_code == 200
+    payload = resp.json()
+    # Same paginated shape as non-donor lists (no bare-list bypass).
+    assert set(payload) >= {"count", "next", "previous", "results"}
+    assert payload["count"] == 1
+    row = payload["results"][0]
+    assert row["code"] == "c-owned"
+    assert [m["person"] for m in row["members"]] == [donor_person.id]
+
+    accountant = make_user("acc@test.local", Role.ACCOUNTANT)
+    resp = client_for(accountant).get("/api/v1/members/committees/")
+    assert resp.json()["count"] == 2
+
+
+@pytest.mark.django_db
+def test_all_local_models_registered_in_admin(db):
+    from django.apps import apps
+    from django.contrib import admin
+    from django.test import RequestFactory
+
+    from apps.content.models import Page
+    from apps.core.models import AuditLog
+    from apps.donations.models import ReceiptCounter
+
+    admin.autodiscover()
+    missing = []
+    for app_config in apps.get_app_configs():
+        if not app_config.name.startswith("apps."):
+            continue
+        for model in app_config.get_models():
+            if not admin.site.is_registered(model):
+                missing.append(f"{model._meta.app_label}.{model.__name__}")
+    assert missing == []
+
+    page_admin = admin.site._registry[Page]
+    assert "created_by" in page_admin.readonly_fields
+    audit_admin = admin.site._registry[AuditLog]
+    assert audit_admin.has_add_permission(RequestFactory().get("/")) is False
+    assert audit_admin.has_delete_permission(RequestFactory().get("/")) is False
+    counter_admin = admin.site._registry[ReceiptCounter]
+    assert "last_number" in counter_admin.readonly_fields

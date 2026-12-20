@@ -93,3 +93,21 @@ class Receipt(AuditedModel):
 
     def __str__(self):
         return self.number
+
+
+class ReceiptCounter(AuditedModel):
+    """Per-year receipt sequence, incremented under row lock.
+
+    ``count()+1`` on Receipt raced under concurrent verification
+    (two transactions read the same count and collide on the unique
+    number). The counter row is locked with ``select_for_update``
+    inside the verification transaction, so numbers are unique by
+    construction. Seeded from the highest existing receipt number
+    for the year when the row is first created.
+    """
+
+    year = models.PositiveIntegerField(unique=True)
+    last_number = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return f"DRB-{self.year}-counter@{self.last_number}"

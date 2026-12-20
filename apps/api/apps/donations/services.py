@@ -3,14 +3,14 @@
 import secrets
 
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.accounts.models import LedgerEntry
 from apps.accounts.services import post_entry
 from apps.core.services import log_audit
 
-from .models import Donation, PaymentTransaction, Receipt
+from .models import Donation, PaymentTransaction, Receipt, ReceiptCounter
 
 DEFAULT_BANK_DETAILS = {
     "bankName": {"bn": "[ব্যাংকের নাম যাচাই প্রয়োজন]", "en": "[Bank name to be verified]"},
@@ -37,10 +37,36 @@ def new_transaction_ref() -> str:
     return f"TXN-{timezone.now():%Y%m%d}-{secrets.token_hex(4).upper()}"
 
 
+def _max_existing_receipt_number(year: int) -> int:
+    prefix = f"DRB-{year}-"
+    highest = 0
+    for number in Receipt.objects.filter(
+        number__startswith=prefix
+    ).values_list("number", flat=True):
+        try:
+            highest = max(highest, int(str(number).rsplit("-", 1)[-1]))
+        except ValueError:
+            continue
+    return highest
+
+
+@transaction.atomic
 def next_receipt_number() -> str:
+    """Next DRB-<year>-NNNNNN, allocated under the counter row lock.
+
+    Callers run inside ``verify_donation``'s transaction, so the lock
+    is held until the receipt row itself commits: concurrent
+    verifications serialize here instead of colliding on Receipt's
+    unique number.
+    """
     year = timezone.localdate().year
-    count = Receipt.objects.filter(number__startswith=f"DRB-{year}-").count()
-    return f"DRB-{year}-{(count + 1):06d}"
+    counter, _created = ReceiptCounter.objects.get_or_create(
+        year=year, defaults={"last_number": _max_existing_receipt_number(year)}
+    )
+    counter = ReceiptCounter.objects.select_for_update().get(pk=counter.pk)
+    counter.last_number += 1
+    counter.save(update_fields=["last_number"])
+    return f"DRB-{year}-{counter.last_number:06d}"
 
 
 @transaction.atomic
@@ -88,9 +114,16 @@ def verify_donation(
 
     donation.status = Donation.Status.VERIFIED
     donation.save(update_fields=["status"])
-    receipt, _ = Receipt.objects.get_or_create(
-        donation=donation, defaults={"number": next_receipt_number()}
-    )
+    receipt = Receipt.objects.filter(donation=donation).first()
+    if receipt is None:
+        try:
+            with transaction.atomic():
+                receipt = Receipt.objects.create(
+                    donation=donation, number=next_receipt_number()
+                )
+        except IntegrityError:
+            # Concurrent verification of the same donation won the race.
+            receipt = Receipt.objects.get(donation=donation)
     already_posted = LedgerEntry.objects.filter(
         source_type=LedgerEntry.Source.DONATION, source_ref=receipt.number
     ).exists()
