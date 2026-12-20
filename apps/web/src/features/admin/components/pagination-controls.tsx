@@ -20,7 +20,7 @@ export function PaginationControls({
 
   const prev = Math.max(1, page - 1);
   const next = Math.min(totalPages, page + 1);
-  const href = (p: number) => `${withLocale(basePath, locale)}?page=${p}`;
+  const href = (p: number) => `${withLocale(locale, basePath)}?page=${p}`;
 
   return (
     <nav
