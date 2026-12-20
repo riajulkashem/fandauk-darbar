@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.services import get_setting
+from apps.core.viewsets import ActionPermissionMixin
 from apps.users.permissions import ReadOnlyOrEditor
 
 from .models import ContactMessage, GalleryAlbum, GalleryMedia, Notice, Page
@@ -82,16 +83,16 @@ class GalleryAlbumViewSet(viewsets.ModelViewSet):
         return Response(GalleryMediaSerializer(media).data, status=status.HTTP_201_CREATED)
 
 
-class ContactMessageViewSet(viewsets.ModelViewSet):
+class ContactMessageViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
     queryset = ContactMessage.objects.all()
     serializer_class = ContactMessageSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
     filterset_fields = ["status"]
-
-    def get_permissions(self):
-        if self.request.method == "POST":
-            return [AllowAny()]
-        return [ReadOnlyOrEditor()]
+    # POST is the public create (and mark-read, as before).
+    permission_classes_by_action = {
+        "POST": [AllowAny],
+        "default": [ReadOnlyOrEditor],
+    }
 
     @action(detail=True, methods=["post"], url_path="mark-read")
     def mark_read(self, request, pk=None):

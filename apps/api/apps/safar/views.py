@@ -5,23 +5,22 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
 from apps.users.permissions import IsFinanceReader, ReadOnlyOrEditor, get_person, get_role
 
 from .models import SafarRegistration, SafarTrip
 from .serializers import SafarRegistrationSerializer, SafarTripSerializer
 
 
-class SafarTripViewSet(viewsets.ModelViewSet):
+class SafarTripViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
     queryset = SafarTrip.objects.prefetch_related("participants__person", "expenses").all()
     serializer_class = SafarTripSerializer
-    permission_classes = [ReadOnlyOrEditor]
     lookup_field = "slug"
     filterset_fields = ["status"]
-
-    def get_permissions(self):
-        if self.action == "add_participant":
-            return [IsFinanceReader()]
-        return super().get_permissions()
+    permission_classes_by_action = {
+        "add_participant": [IsFinanceReader],
+        "default": [ReadOnlyOrEditor],
+    }
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
@@ -94,18 +93,19 @@ class SafarTripViewSet(viewsets.ModelViewSet):
         return super().retrieve(request, *args, **kwargs)
 
 
-class SafarRegistrationViewSet(viewsets.ModelViewSet):
+class SafarRegistrationViewSet(
+    ActionPermissionMixin, StatusActionMixin, viewsets.ModelViewSet
+):
     """Public registration request; editor/super review."""
 
     queryset = SafarRegistration.objects.select_related("trip").all()
     serializer_class = SafarRegistrationSerializer
     filterset_fields = ["status", "trip__slug"]
     http_method_names = ["get", "post", "patch", "head", "options"]
-
-    def get_permissions(self):
-        if self.action == "create":
-            return [AllowAny()]
-        return [ReadOnlyOrEditor()]
+    permission_classes_by_action = {
+        "create": [AllowAny],
+        "default": [ReadOnlyOrEditor],
+    }
 
     def create(self, request, *args, **kwargs):
         """Accept trip_slug (public forms use slugs) as well as trip id."""
@@ -128,10 +128,7 @@ class SafarRegistrationViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def approve(self, request, pk=None):
-        reg = self.get_object()
-        reg.status = SafarRegistration.Status.APPROVED
-        reg.save(update_fields=["status"])
-        return Response(SafarRegistrationSerializer(reg).data)
+        return self.status_action(SafarRegistration.Status.APPROVED)
 
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):

@@ -9,10 +9,11 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.services import get_setting
+from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
 from apps.users.models import Person
 from apps.users.permissions import IsFinanceReader, get_person
 
@@ -29,23 +30,25 @@ from .services import (
 PURPOSES = ["orphanage", "hafizi", "alia", "complex", "mahfil", "general"]
 
 
-class DonationViewSet(viewsets.ModelViewSet):
+class DonationViewSet(
+    ActionPermissionMixin, StatusActionMixin, viewsets.ModelViewSet
+):
     queryset = Donation.objects.select_related("person", "receipt").all()
     serializer_class = DonationSerializer
     filterset_fields = ["status", "purpose", "person__code"]
     search_fields = ["transaction_ref", "donor_name_bn", "donor_name_en", "mobile"]
-
-    def get_permissions(self):
-        if self.action == "receipt_pdf":
-            from rest_framework.permissions import IsAuthenticated
-
-            return [IsAuthenticated()]
-        if self.action in ("list", "verify", "reject"):
-            return [IsFinanceReader()]
-        if self.action in ("create", "by_ref", "mock_complete", "initiate"):
-            return [AllowAny()]
-        # retrieve/update/delete: staff finance only
-        return [IsFinanceReader()]
+    # retrieve/update/delete fall through to the finance-only default.
+    permission_classes_by_action = {
+        "receipt_pdf": [IsAuthenticated],
+        "list": [IsFinanceReader],
+        "verify": [IsFinanceReader],
+        "reject": [IsFinanceReader],
+        "create": [AllowAny],
+        "by_ref": [AllowAny],
+        "mock_complete": [AllowAny],
+        "initiate": [AllowAny],
+        "default": [IsFinanceReader],
+    }
 
     @action(detail=True, methods=["post"])
     def initiate(self, request, pk=None):
@@ -202,17 +205,20 @@ class DonationViewSet(viewsets.ModelViewSet):
         response["Content-Disposition"] = f'attachment; filename="receipt-{receipt.number}.pdf"'
         return response
 
+    def perform_status_change(self, donation, new_status):
+        verify_donation(
+            donation,
+            actor=self.request.user,
+            success=new_status == Donation.Status.VERIFIED,
+        )
+
     @action(detail=True, methods=["post"])
     def verify(self, request, pk=None):
-        donation = self.get_object()
-        verify_donation(donation, actor=request.user, success=True)
-        return Response(DonationSerializer(donation).data)
+        return self.status_action(Donation.Status.VERIFIED)
 
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
-        donation = self.get_object()
-        verify_donation(donation, actor=request.user, success=False)
-        return Response(DonationSerializer(donation).data)
+        return self.status_action(Donation.Status.FAILED)
 
 
 from rest_framework.views import APIView

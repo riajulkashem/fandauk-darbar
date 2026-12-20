@@ -10,6 +10,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.viewsets import ActionPermissionMixin
 from apps.users.permissions import IsSuperAdmin, ReadOnlyOrEditor
 
 from .models import NisabRate, PrayerSetting
@@ -53,13 +54,13 @@ def prayer_payload() -> dict:
     }
 
 
-class PrayerSettingsView(APIView):
+class PrayerSettingsView(ActionPermissionMixin, APIView):
     """GET public; PATCH/PUT super admin only (singleton row)."""
 
-    def get_permissions(self):
-        if self.request.method == "GET":
-            return [AllowAny()]
-        return [IsSuperAdmin()]
+    permission_classes_by_action = {
+        "GET": [AllowAny],
+        "default": [IsSuperAdmin],
+    }
 
     def get(self, request):
         return Response(prayer_payload())

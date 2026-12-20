@@ -7,31 +7,26 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from apps.accounts.models import LedgerEntry
+from apps.core.viewsets import ActionPermissionMixin
 from apps.users.permissions import IsFinanceReader, ReadOnlyOrEditor
 
 from .models import Institution
 from .serializers import InstitutionSerializer
 
 
-class InstitutionViewSet(viewsets.ModelViewSet):
+class InstitutionViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
     queryset = Institution.objects.all()
     serializer_class = InstitutionSerializer
     lookup_field = "slug"
-
-    def get_permissions(self):
-        # getattr: DRF calls get_authenticators() during
-        # initialize_request, before ViewSetMixin sets self.action —
-        # touching self.action there raises AttributeError (500).
-        if getattr(self, "action", None) == "finance":
-            return [IsFinanceReader()]
-        if self.request.method == "GET":
-            return [AllowAny()]
-        return [ReadOnlyOrEditor()]
-
     # No get_authenticators override: default authenticators do not
     # force login (anonymous passes through), and permissions above
     # decide access. Returning [] here previously also made every
     # write anonymous, so editors could never create/update.
+    permission_classes_by_action = {
+        "finance": [IsFinanceReader],
+        "GET": [AllowAny],
+        "default": [ReadOnlyOrEditor],
+    }
 
     @action(detail=True, methods=["get"])
     def finance(self, request, slug=None):

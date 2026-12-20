@@ -10,6 +10,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.services import log_audit
+from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
 from apps.users.models import Person, Role
 from apps.users.permissions import IsFinanceReader, ReadOnlyOrEditor, get_person, get_role
 
@@ -42,17 +43,16 @@ class MembershipViewSet(viewsets.ModelViewSet):
     filterset_fields = ["kind", "person__code", "project__code"]
 
 
-class CommitteeViewSet(viewsets.ModelViewSet):
+class CommitteeViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
     """Committees: finance roles see all; donors see only their own rows."""
 
     queryset = Committee.objects.prefetch_related("members__person").all()
     serializer_class = CommitteeSerializer
     filterset_fields = ["code"]
-
-    def get_permissions(self):
-        if self.request.method == "GET":
-            return [IsAuthenticated()]
-        return [ReadOnlyOrEditor()]
+    permission_classes_by_action = {
+        "GET": [IsAuthenticated],
+        "default": [ReadOnlyOrEditor],
+    }
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -89,18 +89,19 @@ class CommitteeMembershipViewSet(viewsets.ModelViewSet):
         return CommitteeMembershipSerializer
 
 
-class MembershipApplicationViewSet(viewsets.ModelViewSet):
+class MembershipApplicationViewSet(
+    ActionPermissionMixin, StatusActionMixin, viewsets.ModelViewSet
+):
     """Public apply; editor/super review (approve creates person+membership)."""
 
     queryset = MembershipApplication.objects.prefetch_related("projects").all()
     serializer_class = MembershipApplicationSerializer
     filterset_fields = ["status", "type"]
     http_method_names = ["get", "post", "patch", "head", "options"]
-
-    def get_permissions(self):
-        if self.action == "create":
-            return [AllowAny()]
-        return [ReadOnlyOrEditor()]
+    permission_classes_by_action = {
+        "create": [AllowAny],
+        "default": [ReadOnlyOrEditor],
+    }
 
     @transaction.atomic
     def _approve(self, app):
@@ -135,16 +136,17 @@ class MembershipApplicationViewSet(viewsets.ModelViewSet):
         )
         return person
 
+    def perform_status_change(self, app, new_status):
+        if new_status == MembershipApplication.Status.APPROVED:
+            if app.status != MembershipApplication.Status.APPROVED:
+                self._approve(app)
+        else:
+            super().perform_status_change(app, new_status)
+
     @action(detail=True, methods=["post"])
     def approve(self, request, pk=None):
-        app = self.get_object()
-        if app.status != MembershipApplication.Status.APPROVED:
-            self._approve(app)
-        return Response(MembershipApplicationSerializer(app).data)
+        return self.status_action(MembershipApplication.Status.APPROVED)
 
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
-        app = self.get_object()
-        app.status = MembershipApplication.Status.REJECTED
-        app.save(update_fields=["status"])
-        return Response(MembershipApplicationSerializer(app).data)
+        return self.status_action(MembershipApplication.Status.REJECTED)
