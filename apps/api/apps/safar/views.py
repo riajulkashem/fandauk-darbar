@@ -9,7 +9,13 @@ from rest_framework.response import Response
 
 from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
 from apps.users.models import Person
-from apps.users.permissions import IsFinanceReader, ReadOnlyOrEditor, get_person, get_role
+from apps.users.permissions import (
+    IsEditorOrSuper,
+    IsFinanceReader,
+    ReadOnlyOrEditor,
+    get_person,
+    get_role,
+)
 
 from .models import SafarParticipant, SafarRegistration, SafarTrip
 from .serializers import (
@@ -96,7 +102,7 @@ class SafarRegistrationViewSet(
     http_method_names = ["get", "post", "patch", "head", "options"]
     permission_classes_by_action = {
         "create": [AllowAny],
-        "default": [ReadOnlyOrEditor],
+        "default": [IsEditorOrSuper],
     }
 
     def create(self, request, *args, **kwargs):

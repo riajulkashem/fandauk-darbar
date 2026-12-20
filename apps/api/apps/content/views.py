@@ -2,6 +2,7 @@
 contact messages (public create, editor review), and composite JSON
 endpoints shaped exactly like the frontend content repository."""
 
+from django.db.models import Prefetch
 from django.http import Http404
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -12,7 +13,8 @@ from rest_framework.views import APIView
 
 from apps.core.services import get_setting
 from apps.core.viewsets import ActionPermissionMixin
-from apps.users.permissions import ReadOnlyOrEditor
+from apps.users.models import Role
+from apps.users.permissions import IsEditorOrSuper, ReadOnlyOrEditor, get_role
 
 from .models import ContactMessage, GalleryAlbum, GalleryMedia, Notice, Page
 from .serializers import (
@@ -45,6 +47,15 @@ class GalleryAlbumViewSet(viewsets.ModelViewSet):
     permission_classes = [ReadOnlyOrEditor]
     lookup_field = "album_id"
     filterset_fields = ["category", "year"]
+
+    def get_queryset(self):
+        role = get_role(getattr(self.request, "user", None))
+        media_qs = GalleryMedia.objects.all()
+        if role not in (Role.SUPER_ADMIN, Role.CONTENT_EDITOR):
+            media_qs = media_qs.filter(guardian_consent=True)
+        return GalleryAlbum.objects.prefetch_related(
+            Prefetch("media", queryset=media_qs)
+        ).all()
 
     @action(
         detail=True,
@@ -88,10 +99,10 @@ class ContactMessageViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
     serializer_class = ContactMessageSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
     filterset_fields = ["status"]
-    # Public create only; review actions (e.g. mark-read) need editor.
+    # Public create only; list/retrieve/review actions require editor/super.
     permission_classes_by_action = {
         "create": [AllowAny],
-        "default": [ReadOnlyOrEditor],
+        "default": [IsEditorOrSuper],
     }
 
     @action(detail=True, methods=["post"], url_path="mark-read")

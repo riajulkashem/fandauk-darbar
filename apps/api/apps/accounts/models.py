@@ -53,6 +53,13 @@ class LedgerEntry(AuditedModel):
         blank=True,
         related_name="recorded_entries",
     )
+    reverses = models.OneToOneField(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="reversed_by",
+    )
 
     class Meta:
         ordering = ["-date", "-id"]

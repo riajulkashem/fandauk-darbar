@@ -8,7 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 
 from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
-from apps.users.permissions import ReadOnlyOrEditor
+from apps.users.permissions import IsEditorOrSuper, ReadOnlyOrEditor
 
 from .models import BookingRequest, Mahfil, MahfilSlot
 from .serializers import BookingRequestSerializer, MahfilSerializer, MahfilSlotSerializer
@@ -39,7 +39,7 @@ class BookingRequestViewSet(
     http_method_names = ["get", "post", "patch", "head", "options"]
     permission_classes_by_action = {
         "create": [AllowAny],
-        "default": [ReadOnlyOrEditor],
+        "default": [IsEditorOrSuper],
     }
 
     def perform_create(self, serializer):

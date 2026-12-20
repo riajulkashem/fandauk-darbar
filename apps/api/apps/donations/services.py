@@ -3,6 +3,7 @@
 import secrets
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -79,8 +80,13 @@ def verify_donation(
     + audit log. On failure: status failed, nothing posted. On
     cancelled (customer aborted at the gateway): status cancelled.
     """
-    if donation.status == Donation.Status.VERIFIED and success:
-        return donation
+    if donation.status == Donation.Status.VERIFIED:
+        if success:
+            return donation
+        raise ValidationError(
+            "Cannot mark a verified donation as failed or cancelled; "
+            "post a reversal entry in the ledger instead."
+        )
 
     now = timezone.now()
     txn = txn or donation.transactions.order_by("-initiated_at").first()

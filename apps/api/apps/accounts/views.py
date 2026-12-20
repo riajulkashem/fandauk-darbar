@@ -3,9 +3,10 @@
 import csv
 from decimal import Decimal, InvalidOperation
 
+from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.utils.dateparse import parse_date
-from rest_framework import status, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
@@ -91,8 +92,13 @@ class FundViewSet(viewsets.ReadOnlyModelViewSet):
         return response
 
 
-class LedgerEntryViewSet(viewsets.ModelViewSet):
-    """Private ledger: accountant + super admin only, writes audit-logged."""
+class LedgerEntryViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Immutable private ledger: create/list/retrieve + reversal only."""
 
     queryset = LedgerEntry.objects.select_related(
         "fund", "recorded_by", "recorded_by__profile__person"
@@ -101,6 +107,61 @@ class LedgerEntryViewSet(viewsets.ModelViewSet):
     permission_classes = [IsFinanceReader]
     filterset_fields = ["kind", "source_type", "source_ref", "fund__code", "date"]
     search_fields = ["category_bn", "category_en", "description_bn", "description_en"]
+
+    @action(detail=True, methods=["post"])
+    def reverse(self, request, pk=None):
+        """Post an offsetting reversal entry for an existing ledger row."""
+        original = self.get_object()
+        reason = str(request.data.get("reason") or "").strip()
+        if not reason:
+            return Response(
+                {"detail": "A reason is required to reverse a ledger entry."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if original.reverses_id is not None:
+            return Response(
+                {"detail": "Cannot reverse a reversal entry."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if hasattr(original, "reversed_by"):
+            return Response(
+                {"detail": "This ledger entry has already been reversed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        opposite_kind = (
+            LedgerEntry.Kind.EXPENSE
+            if original.kind == LedgerEntry.Kind.INCOME
+            else LedgerEntry.Kind.INCOME
+        )
+        try:
+            with transaction.atomic():
+                reversal = post_entry(
+                    fund_code=original.fund.code,
+                    kind=opposite_kind,
+                    amount=original.amount,
+                    category={
+                        "bn": f"সংশোধনী বিপরীত এন্ট্রি — {original.category_bn}",
+                        "en": f"Reversal — {original.category_en}",
+                    },
+                    description={
+                        "bn": f"এন্ট্রি #{original.id} বাতিল: {reason}",
+                        "en": f"Reversal of entry #{original.id}: {reason}",
+                    },
+                    source_type=LedgerEntry.Source.MANUAL,
+                    source_ref=f"REV-{original.id}",
+                    recorded_by=request.user,
+                    audit=True,
+                )
+                reversal.reverses = original
+                reversal.save(update_fields=["reverses"])
+        except IntegrityError:
+            return Response(
+                {"detail": "This ledger entry has already been reversed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            LedgerEntrySerializer(reversal).data, status=status.HTTP_201_CREATED
+        )
 
     @action(detail=False, methods=["get"])
     def export(self, request):

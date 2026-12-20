@@ -5,6 +5,7 @@ Only `services.verify_donation` may move a donation out of pending.
 """
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import HttpResponse, HttpResponseRedirect
 from django.utils import timezone
@@ -13,7 +14,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from apps.core.services import get_setting
+from apps.core.services import get_setting, log_audit
 from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
 from apps.users.models import Person
 from apps.users.permissions import IsFinanceReader, get_person, get_role
@@ -21,7 +22,11 @@ from apps.users.permissions import IsFinanceReader, get_person, get_role
 from . import shurjopay
 from .models import Donation, PaymentTransaction
 from .pdf import build_pdf, receipt_lines
-from .serializers import DonationCreateSerializer, DonationSerializer
+from .serializers import (
+    DonationCreateSerializer,
+    DonationSerializer,
+    PublicDonationStatusSerializer,
+)
 from .services import (
     DEFAULT_BANK_DETAILS,
     mock_provider_enabled,
@@ -148,12 +153,16 @@ class DonationViewSet(
 
     @action(detail=False, methods=["get"], url_path="by-ref")
     def by_ref(self, request):
-        """Public order lookup by transaction ref (the frontend order id)."""
+        """Public order lookup by transaction ref (minimal non-PII payload)."""
         ref = request.query_params.get("ref", "")
-        donation = Donation.objects.filter(transaction_ref=ref).first()
+        donation = (
+            Donation.objects.select_related("receipt")
+            .filter(transaction_ref=ref)
+            .first()
+        )
         if donation is None:
             return Response({"detail": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
-        return Response(DonationSerializer(donation).data)
+        return Response(PublicDonationStatusSerializer(donation).data)
 
     @action(detail=False, methods=["post"], url_path="mock-complete")
     def mock_complete(self, request):
@@ -202,11 +211,16 @@ class DonationViewSet(
         return response
 
     def perform_status_change(self, donation, new_status):
-        verify_donation(
-            donation,
-            actor=self.request.user,
-            success=new_status == Donation.Status.VERIFIED,
-        )
+        try:
+            verify_donation(
+                donation,
+                actor=self.request.user,
+                success=new_status == Donation.Status.VERIFIED,
+            )
+        except ValidationError as exc:
+            from rest_framework.exceptions import ValidationError as DRFValidationError
+
+            raise DRFValidationError({"detail": exc.messages[0]}) from exc
 
     @action(detail=True, methods=["post"])
     def verify(self, request, pk=None):
@@ -265,11 +279,28 @@ def _verify_from_shurjopay(donation: Donation, sp_order_id: str, actor=None) -> 
         txn.payload = {**txn.payload, "verification": result}
         txn.save(update_fields=["payload"])
     if shurjopay.is_success(result):
+        raw_amount = result.get("amount")
         try:
-            paid_amount = Decimal(str(result.get("amount", "")))
+            paid_amount = (
+                Decimal(str(raw_amount)) if raw_amount not in (None, "") else None
+            )
         except (InvalidOperation, ValueError):
             paid_amount = None
-        if paid_amount is not None and paid_amount != donation.amount:
+        if paid_amount is None or paid_amount != donation.amount:
+            log_audit(
+                actor,
+                "finance",
+                {
+                    "bn": "shurjoPay টাকার অংক মিলেনি বা পাওয়া যায়নি — দান ব্যর্থ",
+                    "en": "shurjoPay amount missing or mismatched — donation failed",
+                },
+                target={"bn": donation.transaction_ref, "en": donation.transaction_ref},
+                after={
+                    "donation_id": donation.id,
+                    "expected": str(donation.amount),
+                    "received": str(raw_amount),
+                },
+            )
             verify_donation(donation, actor=actor, success=False, txn=txn)
             return "failed"
         verify_donation(donation, actor=actor, success=True, txn=txn)

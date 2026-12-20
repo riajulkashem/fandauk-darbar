@@ -486,24 +486,6 @@ export function DonationForm({
             en: 'Proceed to Payment',
           })}
         </button>
-        <div className="muted mt-4 flex items-center justify-center gap-4 text-[10.5px]">
-          <span className="inline-flex items-center gap-1">
-            <TplIcon name="check" size={12} />{' '}
-            {L({
-              bn: 'নিবন্ধিত ফাউন্ডেশন S-12345/2003',
-              en: 'Registered foundation S-12345/2003',
-            })}
-          </span>
-        </div>
-        <div className="muted mt-1.5 flex items-center justify-center gap-1.5 text-[10.5px]">
-          <TplIcon name="info" size={12} />
-          <span>
-            {L({
-              bn: 'বার্ষিক নিরীক্ষিত হিসাব প্রকাশিত হয়',
-              en: 'Audited accounts published annually',
-            })}
-          </span>
-        </div>
       </div>
     </form>
   );

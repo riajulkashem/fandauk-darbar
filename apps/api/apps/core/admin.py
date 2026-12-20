@@ -17,12 +17,6 @@ class AuditedModelAdmin(admin.ModelAdmin):
     readonly_fields = ["created_at", "updated_at", "created_by", "updated_by"]
 
 
-class ReceiptCounterAdmin(AuditedModelAdmin):
-    """The sequence only moves forward via next_receipt_number()."""
-
-    readonly_fields = AuditedModelAdmin.readonly_fields + ["year", "last_number"]
-
-
 class ImmutableModelAdmin(admin.ModelAdmin):
     """Append/change/delete disabled; every field read-only."""
 
@@ -39,16 +33,31 @@ class ImmutableModelAdmin(admin.ModelAdmin):
         return False
 
 
+class ReceiptCounterAdmin(ImmutableModelAdmin):
+    """The sequence only moves forward via next_receipt_number()."""
+
+    readonly_fields = AuditedModelAdmin.readonly_fields + ["year", "last_number"]
+
+
+READ_ONLY_MODELS = {
+    ("core", "auditlog"),
+    ("donations", "donation"),
+    ("donations", "paymenttransaction"),
+    ("donations", "receipt"),
+    ("accounts", "ledgerentry"),
+}
+
 for app_config in apps.get_app_configs():
     if not app_config.name.startswith("apps."):
         continue
     for model in app_config.get_models():
         if admin.site.is_registered(model):
             continue
-        if issubclass(model, AuditLog):
-            admin.site.register(model, ImmutableModelAdmin)
-        elif model._meta.app_label == "donations" and model._meta.model_name == "receiptcounter":
+        key = (model._meta.app_label, model._meta.model_name)
+        if key == ("donations", "receiptcounter"):
             admin.site.register(model, ReceiptCounterAdmin)
+        elif issubclass(model, AuditLog) or key in READ_ONLY_MODELS:
+            admin.site.register(model, ImmutableModelAdmin)
         elif issubclass(model, AuditedModel):
             admin.site.register(model, AuditedModelAdmin)
         else:

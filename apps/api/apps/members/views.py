@@ -12,7 +12,13 @@ from rest_framework.response import Response
 from apps.core.services import bilingual, log_audit
 from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
 from apps.users.models import Person, Role
-from apps.users.permissions import IsFinanceReader, ReadOnlyOrEditor, get_person, get_role
+from apps.users.permissions import (
+    IsEditorOrSuper,
+    IsFinanceReader,
+    ReadOnlyOrEditor,
+    get_person,
+    get_role,
+)
 
 from .models import (
     Committee,
@@ -108,7 +114,7 @@ class MembershipApplicationViewSet(
     http_method_names = ["get", "post", "patch", "head", "options"]
     permission_classes_by_action = {
         "create": [AllowAny],
-        "default": [ReadOnlyOrEditor],
+        "default": [IsEditorOrSuper],
     }
 
     @transaction.atomic
