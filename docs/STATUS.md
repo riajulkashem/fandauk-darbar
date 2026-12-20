@@ -1,0 +1,148 @@
+# Project Status & Reference — 2026-12-20
+
+Living reference for what is implemented, what is pending, and where
+things live. Update this file whenever a feature lands, a pending item
+closes, or a design decision changes. Detailed history:
+[PRD](PRD.md) · [architecture](architecture.md) ·
+[data-model](data-model.md) ·
+[audit-prd-implementation](audit-prd-implementation.md) · ADRs in
+[adr/](adr/).
+
+- **Branch:** `refactor/backend-dry` (backend DRY refactor + audit fixes)
+- **HEAD:** `41dddf4` — see commit table below
+- **Stack:** Next.js frontend (`apps/web`) · Django/DRF API (`apps/api`) ·
+  PostgreSQL (SQLite fallback locally) · Celery/Redis · shurjoPay server-side
+
+## TL;DR
+
+| Area | Status |
+| --- | --- |
+| Public website | Implemented (API-mode wired; About/History sections still template data) |
+| Admin panel (custom Next.js UI) | Implemented; edit forms wired in the completion pass |
+| Django admin (`/admin/`) | Implemented — all 34 local models registered (see below) |
+| Backend API | Implemented; models/API/auth/seed complete |
+| Backend refactor | Done on this branch (DRY bases, shared helpers, audit fields) |
+| Tests | ✅ 47 passed · Ruff clean · no migration drift (2026-12-20) |
+| Payments / messaging providers | Code complete; **go-live blocked on external credentials/keys** |
+| Phase 2 (Hifz student models) | Not started — intentionally absent per PRD |
+
+## 1. Implemented
+
+### Product features
+
+- **Public site:** info pages, mahfil calendar + booking requests, gallery
+  (consent-gated media), notices, institutions, activities + safar
+  registration, membership application, contact form, donor login with
+  row-scoped `/donor/*` endpoints. Bangla default + English (`/en`).
+- **Admin panel:** role-scoped dashboard/inbox/users/audit/settings,
+  content CRUD, mahfil confirm/reject, membership/safar/contact review
+  queues, ledger entry create + CSV export, members/committees, safar
+  participants/payments, institutions finance aggregates, campaign
+  composer → send (mock dispatch), gallery upload, prayer/nisab settings.
+- **Donations:** purposes end-to-end; server-side state machine
+  (pending → verified → receipt + ledger posting, idempotent);
+  shurjoPay direct API client (get_token → secret-pay → verification on
+  callback/IPN, amount-checked) activates with env credentials; dev mock
+  gateway only when `DEBUG` and unconfigured; PDF receipts + monthly
+  accounts PDF (stdlib builder, Latin-1 — Bangla bodies stay HTML).
+- **Accounts:** single ledger, fund summaries and monthly series always
+  computed from entries (`apps/accounts/services.py`), never stored.
+- **Islamic tools:** prayer times/Sehri/Iftar (adhan, admin method +
+  Hijri offset), Qibla, zakat/nisab, tasbih, districts/dhikrs. Duas list
+  intentionally empty pending scholar-approved source (decision D8).
+- **Messaging:** contacts + campaigns + deliveries with consent gating;
+  Celery dispatch is a mock provider locally.
+- **Ops:** `scripts/backup.sh` (`make backup`, 30-day retention);
+  `seed_demo` management command for demo data.
+
+### Backend refactor & fixes on this branch
+
+| Commit | What |
+| --- | --- |
+| `e89e52c` | Deterministic `ordering = ["id"]` on previously unordered paginated models |
+| `da2b317` | Shared helpers: `get_person/get_profile/actor_display_name`, `get_setting()`, `bilingual()`, `AuditLogSerializer`, `related_slug()`; `DEFAULT_BANK_DETAILS` deduplicated |
+| `8b2f47e` | `ActionPermissionMixin` (declarative `permission_classes_by_action`) + `StatusActionMixin` replace 7 `get_permissions` chains and 5 hand-rolled status actions |
+| `f195b56` | `fund_totals()/income_expense()` services, shurjoPay webhook base view, auth payload/password helpers, inline imports hoisted, 3 dead serializers removed |
+| `d7b78bb` | `router_urls()` helper for all 11 app `urls.py` (URLconf verified identical, 212 routes) |
+| `99eac9b` | `TimestampedModel`/`AuditedModel` abstract bases + current-user `contextvar` + middleware |
+| `9204263` | `AuditedModel` on 32 models (except immutable `AuditLog`); `AuditedModelSerializer` hides actor FKs from API |
+| `7adc0be` | `VerifiableModel` for the shared `verify` flag (5 models) |
+| `94ea29a` | Audit-round fixes: donor since-label precedence bug, mark-read was public, Person-directory N+1, ledger-create 500s→400s, admin-users omission, atomic campaign send / me-patch |
+| `74fbf7a` | `id` tie-breakers on date/timestamp orderings (8 models) |
+| `41dddf4` | Donor committee list now paginated like all lists; race-proof `ReceiptCounter` (locked per-year sequence replacing `count()+1`); full Django admin registration |
+
+### Key invariants (do not break)
+
+- A donation counts as paid **only** after server-side verification;
+  `verify_donation` is the only path out of `pending`.
+- Receipt numbers come from `ReceiptCounter` under row lock — never
+  reintroduce `count()+1`.
+- Audit actor fields (`created_by/updated_by`) are written server-side
+  from `apps.core.context`; serializers exclude them (cannot be spoofed
+  via API input). `bulk_create()`/`QuerySet.update()` bypass `save()`:
+  timestamps populate, by-fields stay null — by design.
+- Bilingual `*_bn/*_en` model fields stay **explicit** (decision: schema
+  declaration, not logic duplication). API responses preserved during
+  the refactor except two deliberate changes: contact `mark-read` now
+  requires editor, donor committee list now returns the paginated shape.
+- Mock payment gateway can never activate in production
+  (`DEBUG=False` ⇒ 503 when shurjoPay is unconfigured).
+
+## 2. Pending
+
+### Blocked on external input
+
+- **shurjoPay go-live:** real merchant credentials + sandbox/live
+  verification of the direct-API flow.
+- **SMS/WhatsApp providers:** real provider keys + integration
+  (dispatch is mocked locally).
+- **Real bank details / office info:** still `[যাচাই প্রয়োজন]`
+  placeholders pending Darbar confirmation.
+- **Duas/Quran source:** intentionally empty until scholars approve (D8).
+
+### Product / feature gaps
+
+- Public **About/History** sections still render template data;
+  composite API endpoints exist but section shapes differ.
+- **Phase 2 Hifz** student/memorization/certification models —
+  absent by plan (PRD).
+- Bangla PDF receipts need a Bengali font subset (currently HTML view).
+
+### Ops / deployment
+
+- Deployment configuration and **scheduling** of backups not set up
+  (script exists; cron/scheduler open). Assume `SECURE_PROXY_SSL_HEADER`
+  handling should be confirmed for the production proxy.
+- Fresh Lighthouse / performance measurement outstanding.
+- Dev-only noise: missing `staticfiles/` warning locally;
+  `EMAIL_BACKEND` deprecation warning on Django 6.1 (pre-existing).
+
+### Known limitations (accepted)
+
+- `PersonSerializer.total_given` string format is DB-dependent
+  (`500` vs `500.00`); numeric value is the contract.
+- `seed_demo.py` (~790 lines) is demo tooling, intentionally verbose.
+
+## 3. Deploy checklist for this branch
+
+1. `git checkout main` after merging `refactor/backend-dry`.
+2. `python manage.py migrate` — includes audit-field columns (12 apps),
+   `donations/0003_receiptcounter`, and ordering-options migrations.
+3. Restart API + Celery workers (middleware + contextvar are process-level).
+4. Smoke-check key endpoints and `/admin/` login.
+
+## 4. Reference map
+
+| Need | Where |
+| --- | --- |
+| Audit base classes | `apps/api/apps/core/models.py` (`TimestampedModel`, `AuditedModel`, `VerifiableModel`) |
+| Current-user context + middleware | `apps/core/context.py`, `apps/core/middleware.py` (wired in `config/settings/base.py`) |
+| Shared viewset mixins | `apps/core/viewsets.py` (`ActionPermissionMixin`, `StatusActionMixin`) |
+| Shared serializers | `apps/core/serializers.py` (`AuditedModelSerializer`, `AuditLogSerializer`, `related_slug`) |
+| Routing helper | `apps/core/routing.py` (`router_urls`) |
+| Permissions/roles | `apps/users/permissions.py` |
+| Ledger totals/posting | `apps/accounts/services.py` |
+| Donation verification/receipts | `apps/donations/services.py`, `apps/donations/shurjopay.py` |
+| Django admin registration | `apps/core/admin.py` (centralized; per-app `admin.py` are pointers) |
+| Run tests / lint | `cd apps/api && .venv/bin/python -m pytest apps/ -q` · `.venv/bin/python -m ruff check apps config` |
+| Demo data | `python manage.py seed_demo` |
