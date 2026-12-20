@@ -12,26 +12,21 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from apps.core.services import get_setting
 from apps.users.models import Person
-from apps.users.permissions import IsFinanceReader
+from apps.users.permissions import IsFinanceReader, get_person
 
 from . import shurjopay
 from .models import Donation, PaymentTransaction
 from .serializers import DonationCreateSerializer, DonationSerializer
-from .services import mock_provider_enabled, new_transaction_ref, verify_donation
+from .services import (
+    DEFAULT_BANK_DETAILS,
+    mock_provider_enabled,
+    new_transaction_ref,
+    verify_donation,
+)
 
 PURPOSES = ["orphanage", "hafizi", "alia", "complex", "mahfil", "general"]
-
-DEFAULT_BANK_DETAILS = {
-    "bankName": {"bn": "[ব্যাংকের নাম যাচাই প্রয়োজন]", "en": "[Bank name to be verified]"},
-    "accountName": {
-        "bn": "[হিসাবের নাম যাচাই প্রয়োজন]",
-        "en": "[Account name to be verified]",
-    },
-    "accountNo": "[0000 0000 0000]",
-    "branch": {"bn": "[শাখা যাচাই প্রয়োজন]", "en": "[Branch to be verified]"},
-    "verify": True,
-}
 
 
 class DonationViewSet(viewsets.ModelViewSet):
@@ -188,11 +183,11 @@ class DonationViewSet(viewsets.ModelViewSet):
 
         donation = self.get_object()
         role = get_role(request.user)
-        profile = getattr(request.user, "profile", None)
+        person = get_person(request.user)
         is_owner = (
-            profile is not None
+            person is not None
             and donation.person_id is not None
-            and profile.person_id == donation.person_id
+            and person.id == donation.person_id
         )
         if role not in ("super_admin", "accountant") and not is_owner:
             return Response({"detail": "Forbidden."}, status=status.HTTP_403_FORBIDDEN)
@@ -236,10 +231,7 @@ class BankDetailsView(APIView):
     authentication_classes = []
 
     def get(self, request):
-        from apps.core.models import SiteSetting
-
-        setting = SiteSetting.objects.filter(key="bank_details").first()
-        return Response(setting.value if setting and setting.value else DEFAULT_BANK_DETAILS)
+        return Response(get_setting("bank_details", DEFAULT_BANK_DETAILS))
 
 
 # ----------------------------------------------------------------------

@@ -12,6 +12,17 @@ from apps.core.services import log_audit
 
 from .models import Donation, PaymentTransaction, Receipt
 
+DEFAULT_BANK_DETAILS = {
+    "bankName": {"bn": "[ব্যাংকের নাম যাচাই প্রয়োজন]", "en": "[Bank name to be verified]"},
+    "accountName": {
+        "bn": "[হিসাবের নাম যাচাই প্রয়োজন]",
+        "en": "[Account name to be verified]",
+    },
+    "accountNo": "[0000 0000 0000]",
+    "branch": {"bn": "[শাখা যাচাই প্রয়োজন]", "en": "[Branch to be verified]"},
+    "verify": True,
+}
+
 PURPOSE_CATEGORY = {
     "orphanage": {"bn": "এতিমখানা দান", "en": "Orphanage donation"},
     "hafizi": {"bn": "হাফিজিয়া মাদ্রাসা দান", "en": "Hafizi Madrasa donation"},

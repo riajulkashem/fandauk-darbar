@@ -5,7 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from apps.users.permissions import IsFinanceReader, ReadOnlyOrEditor, get_role
+from apps.users.permissions import IsFinanceReader, ReadOnlyOrEditor, get_person, get_role
 
 from .models import SafarRegistration, SafarTrip
 from .serializers import SafarRegistrationSerializer, SafarTripSerializer
@@ -26,7 +26,7 @@ class SafarTripViewSet(viewsets.ModelViewSet):
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
         ctx["role"] = get_role(self.request.user) if self.request else None
-        ctx["profile"] = getattr(self.request.user, "profile", None) if self.request else None
+        ctx["person"] = get_person(self.request.user) if self.request else None
         return ctx
 
     def get_queryset(self):

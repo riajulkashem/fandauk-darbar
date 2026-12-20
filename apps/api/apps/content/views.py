@@ -10,7 +10,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.models import SiteSetting
+from apps.core.services import get_setting
 from apps.users.permissions import ReadOnlyOrEditor
 
 from .models import ContactMessage, GalleryAlbum, GalleryMedia, Notice, Page
@@ -101,11 +101,6 @@ class ContactMessageViewSet(viewsets.ModelViewSet):
         return Response(ContactMessageSerializer(msg).data)
 
 
-def _setting(key, default):
-    row = SiteSetting.objects.filter(key=key).first()
-    return row.value if row and row.value else default
-
-
 class CompositeView(APIView):
     """Public composite payloads seeded from the frontend content shape."""
 
@@ -115,7 +110,7 @@ class CompositeView(APIView):
     default: object = {}
 
     def get(self, request, slug=None):
-        value = _setting(self.setting_key, self.default)
+        value = get_setting(self.setting_key, self.default)
         if slug is not None:
             for item in value if isinstance(value, list) else []:
                 if item.get("slug") == slug:

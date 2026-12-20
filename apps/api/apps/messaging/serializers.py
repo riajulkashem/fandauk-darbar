@@ -1,10 +1,12 @@
 from rest_framework import serializers
 
+from apps.core.serializers import related_slug
+
 from .models import Campaign, Contact
 
 
 class ContactSerializer(serializers.ModelSerializer):
-    person_code = serializers.SlugField(source="person.code", read_only=True, default=None)
+    person_code = related_slug("person.code")
     name_bn = serializers.CharField(source="person.name_bn", read_only=True, default="")
     name_en = serializers.CharField(source="person.name_en", read_only=True, default="")
     mobile = serializers.CharField(source="person.mobile", read_only=True, default="")

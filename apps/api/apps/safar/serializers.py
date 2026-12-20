@@ -1,10 +1,12 @@
 from rest_framework import serializers
 
+from apps.core.serializers import related_slug
+
 from .models import SafarExpense, SafarParticipant, SafarRegistration, SafarTrip
 
 
 class SafarParticipantSerializer(serializers.ModelSerializer):
-    person_code = serializers.SlugField(source="person.code", read_only=True, default=None)
+    person_code = related_slug("person.code")
     payment_status = serializers.SerializerMethodField()
 
     class Meta:
@@ -43,14 +45,13 @@ class SafarTripSerializer(serializers.ModelSerializer):
         role = self.context.get("role")
         qs = obj.participants.select_related("person").all()
         if role == "donor_member":
-            profile = self.context.get("profile")
-            person = getattr(profile, "person", None)
+            person = self.context.get("person")
             qs = qs.filter(person=person) if person else qs.none()
         return SafarParticipantSerializer(qs, many=True, context=self.context).data
 
 
 class SafarRegistrationSerializer(serializers.ModelSerializer):
-    trip_slug = serializers.SlugField(source="trip.slug", read_only=True, default=None)
+    trip_slug = related_slug("trip.slug")
 
     class Meta:
         model = SafarRegistration

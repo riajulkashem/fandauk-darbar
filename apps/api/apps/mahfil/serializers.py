@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.core.serializers import related_slug
+
 from .models import BookingRequest, Mahfil, MahfilSlot
 
 
@@ -10,7 +12,7 @@ class MahfilSlotSerializer(serializers.ModelSerializer):
 
 
 class MahfilSerializer(serializers.ModelSerializer):
-    slot_code = serializers.SlugField(source="slot.code", read_only=True, default=None)
+    slot_code = related_slug("slot.code")
 
     class Meta:
         model = Mahfil
@@ -18,8 +20,8 @@ class MahfilSerializer(serializers.ModelSerializer):
 
 
 class BookingRequestSerializer(serializers.ModelSerializer):
-    mahfil_code = serializers.SlugField(source="mahfil.code", read_only=True, default=None)
-    slot_code = serializers.SlugField(source="slot.code", read_only=True, default=None)
+    mahfil_code = related_slug("mahfil.code")
+    slot_code = related_slug("slot.code")
 
     class Meta:
         model = BookingRequest

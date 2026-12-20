@@ -25,7 +25,7 @@ from apps.donations.serializers import DonationSerializer
 
 from .authentication import TOKEN_COOKIE_NAME
 from .models import Person
-from .permissions import IsFinanceReader, get_role
+from .permissions import IsFinanceReader, get_person, get_profile, get_role
 from .serializers import PersonSerializer, ProfileSerializer
 
 
@@ -124,13 +124,13 @@ class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        profile = request.user.profile if hasattr(request.user, "profile") else None
+        profile = get_profile(request.user)
         return Response(
             {
                 "email": request.user.email,
                 "role": get_role(request.user),
                 "profile": ProfileSerializer(profile).data if profile else {},
-                "person": _person_payload(profile.person if profile else None),
+                "person": _person_payload(get_person(request.user)),
             }
         )
 
@@ -146,7 +146,7 @@ class MeView(APIView):
 
         person_fields = {k: v for k, v in data.items() if k != "email"}
         if person_fields:
-            profile = getattr(user, "profile", None)
+            profile = get_profile(user)
             person = profile.person if profile else None
             if person is None:
                 person = Person(code=f"user-{user.pk}")
@@ -158,13 +158,13 @@ class MeView(APIView):
             if profile is not None and profile.person_id != person.pk:
                 profile.save(update_fields=["person"])
 
-        profile = user.profile if hasattr(user, "profile") else None
+        profile = get_profile(user)
         return Response(
             {
                 "email": user.email,
                 "role": get_role(user),
                 "profile": ProfileSerializer(profile).data if profile else {},
-                "person": _person_payload(profile.person if profile else None),
+                "person": _person_payload(get_person(user)),
             }
         )
 
@@ -295,13 +295,12 @@ class DonorMeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        profile = getattr(request.user, "profile", None)
-        if not profile or not profile.person:
+        person = get_person(request.user)
+        if person is None:
             return Response(
                 {"detail": "No donor profile for this account."},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        person = profile.person
         data = PersonSerializer(person).data
         data["memberships"] = [
             {
@@ -322,11 +321,11 @@ class DonorDonationsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        profile = getattr(request.user, "profile", None)
-        if not profile or not profile.person:
+        person = get_person(request.user)
+        if person is None:
             return Response([])
         qs = Donation.objects.filter(
-            person=profile.person, status=Donation.Status.VERIFIED
+            person=person, status=Donation.Status.VERIFIED
         ).select_related("receipt")
         return Response(DonationSerializer(qs, many=True).data)
 
@@ -335,8 +334,8 @@ class DonorMembershipsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        profile = getattr(request.user, "profile", None)
-        if not profile or not profile.person:
+        person = get_person(request.user)
+        if person is None:
             return Response([])
         return Response(
             [
@@ -348,6 +347,6 @@ class DonorMembershipsView(APIView):
                     "since_en": m.since_en,
                     "status": m.status,
                 }
-                for m in profile.person.memberships.all()
+                for m in person.memberships.all()
             ]
         )

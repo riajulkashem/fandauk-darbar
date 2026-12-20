@@ -1,5 +1,8 @@
 from rest_framework import serializers
 
+from apps.core.serializers import related_slug
+from apps.users.permissions import actor_display_name
+
 from .models import Fund, LedgerEntry
 
 
@@ -13,17 +16,11 @@ class LedgerEntrySerializer(serializers.ModelSerializer):
     recorded_by_email = serializers.EmailField(
         source="recorded_by.email", read_only=True, default=None
     )
-    fund_code = serializers.SlugField(source="fund.code", read_only=True)
+    fund_code = related_slug("fund.code")
     recorded_by_name = serializers.SerializerMethodField()
 
     def get_recorded_by_name(self, obj):
-        user = obj.recorded_by
-        if user is None:
-            return {"bn": "", "en": ""}
-        profile = getattr(user, "profile", None)
-        if profile and profile.person:
-            return {"bn": profile.person.name_bn, "en": profile.person.name_en}
-        return {"bn": user.email, "en": user.email}
+        return actor_display_name(obj.recorded_by)
 
     class Meta:
         model = LedgerEntry

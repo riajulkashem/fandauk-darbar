@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.core.serializers import related_slug
+
 from .models import ContactMessage, GalleryAlbum, GalleryMedia, Notice, Page
 
 
@@ -10,7 +12,7 @@ class PageSerializer(serializers.ModelSerializer):
 
 
 class NoticeSerializer(serializers.ModelSerializer):
-    institution_slug = serializers.SlugField(source="institution.slug", read_only=True, default=None)
+    institution_slug = related_slug("institution.slug")
 
     class Meta:
         model = Notice

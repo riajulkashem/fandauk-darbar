@@ -16,14 +16,17 @@ from rest_framework.views import APIView
 from apps.accounts.models import Fund, LedgerEntry
 from apps.content.models import ContactMessage
 from apps.donations.models import Donation
+from apps.donations.services import DEFAULT_BANK_DETAILS
 from apps.islamic_tools.views import prayer_payload
 from apps.mahfil.models import BookingRequest, Mahfil
 from apps.members.models import MembershipApplication
 from apps.safar.models import SafarRegistration
 from apps.users.models import Role
-from apps.users.permissions import IsSuperAdmin, get_role
+from apps.users.permissions import IsSuperAdmin, get_person, get_role
 
 from .models import AuditLog, SiteSetting
+from .serializers import AuditLogSerializer
+from .services import bilingual, get_setting
 
 
 @require_GET
@@ -92,9 +95,9 @@ class AdminDashboardView(APIView):
 
         pending_qs = Donation.objects.filter(status=Donation.Status.PENDING)
         own_qs = Donation.objects.none()
-        profile = getattr(request.user, "profile", None)
-        if role == Role.DONOR_MEMBER and profile and profile.person:
-            own_qs = Donation.objects.filter(person=profile.person, status="verified")
+        person = get_person(request.user)
+        if role == Role.DONOR_MEMBER and person:
+            own_qs = Donation.objects.filter(person=person, status="verified")
 
         recent_ledger = []
         if finance:
@@ -106,8 +109,8 @@ class AdminDashboardView(APIView):
                         "fund": e.fund.code,
                         "fund_code": e.fund.code,
                         "kind": e.kind,
-                        "category": {"bn": e.category_bn, "en": e.category_en},
-                        "description": {"bn": e.description_bn, "en": e.description_en},
+                        "category": bilingual(e.category_bn, e.category_en),
+                        "description": bilingual(e.description_bn, e.description_en),
                         "amount": _money(e.amount),
                         "sourceType": e.source_type,
                         "sourceRef": e.source_ref,
@@ -115,33 +118,11 @@ class AdminDashboardView(APIView):
                     }
                 )
 
-        def audit_rows(qs):
-            out = []
-            for a in qs.select_related("actor", "actor__profile", "actor__profile__person"):
-                actor_name = {"bn": "", "en": ""}
-                if a.actor is not None:
-                    profile = getattr(a.actor, "profile", None)
-                    if profile and profile.person:
-                        actor_name = {
-                            "bn": profile.person.name_bn,
-                            "en": profile.person.name_en,
-                        }
-                    else:
-                        actor_name = {"bn": a.actor.email, "en": a.actor.email}
-                out.append(
-                    {
-                        "id": str(a.id),
-                        "atISO": a.created_at.isoformat(),
-                        "actorId": str(a.actor_id or ""),
-                        "actorName": actor_name,
-                        "action": {"bn": a.action_bn, "en": a.action_en},
-                        "target": {"bn": a.target_bn, "en": a.target_en},
-                        "kind": a.kind,
-                    }
-                )
-            return out
-
-        audit_qs = AuditLog.objects.all() if finance else AuditLog.objects.none()
+        audit_qs = (
+            AuditLog.objects.select_related("actor__profile__person")
+            if finance
+            else AuditLog.objects.none()
+        )
         mahfils = Mahfil.objects.all()
 
         return Response(
@@ -177,8 +158,10 @@ class AdminDashboardView(APIView):
                 "myTotalGiven": _money(own_qs.aggregate(s=Sum("amount"))["s"]) if role == Role.DONOR_MEMBER else 0,
                 "myDonationCount": own_qs.count(),
                 "recentLedger": recent_ledger,
-                "recentAudit": audit_rows(audit_qs[:5]),
-                "recentFinanceAudit": audit_rows(audit_qs.filter(kind="finance")[:5]),
+                "recentAudit": AuditLogSerializer(audit_qs[:5], many=True).data,
+                "recentFinanceAudit": AuditLogSerializer(
+                    audit_qs.filter(kind="finance")[:5], many=True
+                ).data,
             }
         )
 
@@ -271,24 +254,8 @@ class AdminAuditView(APIView):
         role = get_role(request.user)
         if role not in (Role.SUPER_ADMIN, Role.ACCOUNTANT):
             return Response({"detail": "Forbidden."}, status=403)
-        out = []
-        for a in AuditLog.objects.select_related("actor")[:100]:
-            out.append(
-                {
-                    "id": str(a.id),
-                    "atISO": a.created_at.isoformat(),
-                    "actorId": str(a.actor_id or ""),
-                    "actorName": (
-                        {"bn": a.actor.profile.person.name_bn, "en": a.actor.profile.person.name_en}
-                        if a.actor and hasattr(a.actor, "profile") and a.actor.profile.person
-                        else {"bn": a.actor.email if a.actor else "", "en": a.actor.email if a.actor else ""}
-                    ),
-                    "action": {"bn": a.action_bn, "en": a.action_en},
-                    "target": {"bn": a.target_bn, "en": a.target_en},
-                    "kind": a.kind,
-                }
-            )
-        return Response(out)
+        qs = AuditLog.objects.select_related("actor__profile__person")[:100]
+        return Response(AuditLogSerializer(qs, many=True).data)
 
 
 class AdminSettingsView(APIView):
@@ -309,25 +276,12 @@ class AdminSettingsView(APIView):
         return self.get(request)
 
     def get(self, request):
-        def setting(key, default):
-            row = SiteSetting.objects.filter(key=key).first()
-            return row.value if row and row.value else default
-
         return Response(
             {
                 "prayer": prayer_payload(),
-                "bankDetails": setting(
-                    "bank_details",
-                    {
-                        "bankName": {"bn": "[ব্যাংকের নাম যাচাই প্রয়োজন]", "en": "[Bank name to be verified]"},
-                        "accountName": {"bn": "[হিসাবের নাম যাচাই প্রয়োজন]", "en": "[Account name to be verified]"},
-                        "accountNo": "[0000 0000 0000]",
-                        "branch": {"bn": "[শাখা যাচাই প্রয়োজন]", "en": "[Branch to be verified]"},
-                        "verify": True,
-                    },
-                ),
-                "publishTotals": bool(setting("publish_totals", False)),
-                "officeNote": setting(
+                "bankDetails": get_setting("bank_details", DEFAULT_BANK_DETAILS),
+                "publishTotals": bool(get_setting("publish_totals", False)),
+                "officeNote": get_setting(
                     "office_note",
                     {"bn": "[কার্যালয়ের সময় ও ফোন যাচাই প্রয়োজন]", "en": "[Office hours & phone to be verified]"},
                 ),

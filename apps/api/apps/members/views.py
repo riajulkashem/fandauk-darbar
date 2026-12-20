@@ -11,7 +11,7 @@ from rest_framework.response import Response
 
 from apps.core.services import log_audit
 from apps.users.models import Person, Role
-from apps.users.permissions import IsFinanceReader, ReadOnlyOrEditor, get_role
+from apps.users.permissions import IsFinanceReader, ReadOnlyOrEditor, get_person, get_role
 
 from .models import (
     Committee,
@@ -58,16 +58,15 @@ class CommitteeViewSet(viewsets.ModelViewSet):
         qs = super().get_queryset()
         role = get_role(self.request.user)
         if role == Role.DONOR_MEMBER:
-            profile = getattr(self.request.user, "profile", None)
-            if profile and profile.person:
-                qs = qs.filter(members__person=profile.person).distinct()
+            person = get_person(self.request.user)
+            if person:
+                qs = qs.filter(members__person=person).distinct()
         return qs
 
     def list(self, request, *args, **kwargs):
         role = get_role(request.user)
         if role == Role.DONOR_MEMBER:
-            profile = getattr(request.user, "profile", None)
-            person = profile.person if profile else None
+            person = get_person(request.user)
             out = []
             for c in self.get_queryset():
                 data = CommitteeSerializer(c).data
