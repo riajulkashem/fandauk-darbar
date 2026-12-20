@@ -34,7 +34,8 @@ deployment decision still to be made with the hosting provider.
 ## Production environment checklist
 
 - `apps/api/.env`: real `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`,
-  PostgreSQL `DATABASE_URL`, real `SHURJOPAY_*` merchant credentials
+  PostgreSQL `DATABASE_URL`, `REDIS_URL` (used for Celery and shared DRF
+  throttle cache across workers in production), real `SHURJOPAY_*` merchant credentials
   (production base URL) — credentials present = real gateway, no mock flag,
   `SITE_FRONTEND_URL`/`API_PUBLIC_URL` set to the public origins,
   `CORS_ALLOWED_ORIGINS` restricted to the web origin,
