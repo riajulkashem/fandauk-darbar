@@ -65,6 +65,7 @@ const arabicFont = Amiri({
   weight: ['400', '700'],
   variable: '--font-amiri',
   display: 'swap',
+  preload: false,
 });
 
 export function generateStaticParams() {
@@ -116,7 +117,7 @@ export default async function LocaleLayout({
   const fontVars =
     locale === 'en'
       ? `${bodyFont.variable} ${displayFont.variable} ${enBodyFont.variable} ${enDisplayFont.variable} ${serifEnFont.variable} ${arabicFont.variable}`
-      : `${bodyFont.variable} ${displayFont.variable}`;
+      : `${bodyFont.variable} ${displayFont.variable} ${arabicFont.variable}`;
 
   return (
     <html

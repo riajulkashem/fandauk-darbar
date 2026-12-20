@@ -26,6 +26,14 @@ export interface AccountRecord extends TicketData {
 
 const FUND_KEYS = Object.keys(FUNDS) as FundKey[];
 
+export function csvCell(value: unknown): string {
+  let s = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
 function downloadCsv(records: AccountRecord[], locale: Locale) {
   const headers =
     locale === 'bn'
@@ -42,11 +50,7 @@ function downloadCsv(records: AccountRecord[], locale: Locale) {
       statusLabel(d.status, locale),
     ]),
   ];
-  const csv = rows
-    .map((r) =>
-      r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(','),
-    )
-    .join('\n');
+  const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
   const blob = new Blob(['\ufeff' + csv], {
     type: 'text/csv;charset=utf-8',
   });
