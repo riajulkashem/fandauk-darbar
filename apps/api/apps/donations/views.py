@@ -126,8 +126,13 @@ class DonationViewSet(
         serializer.is_valid(raise_exception=True)
         d = serializer.validated_data
         person = None
-        if d.get("person_code") and not d["anonymous"]:
-            person = Person.objects.filter(code=d["person_code"]).first()
+        if not d["anonymous"]:
+            if request.user.is_authenticated:
+                if get_role(request.user) in ("super_admin", "accountant"):
+                    if d.get("person_code"):
+                        person = Person.objects.filter(code=d["person_code"]).first()
+                else:
+                    person = get_person(request.user)
         with transaction.atomic():
             donation = Donation.objects.create(
                 person=None if d["anonymous"] else person,
