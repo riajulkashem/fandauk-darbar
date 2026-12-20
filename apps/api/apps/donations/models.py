@@ -80,6 +80,15 @@ class PaymentTransaction(AuditedModel):
     initiated_at = models.DateTimeField(auto_now_add=True)
     verified_at = models.DateTimeField(null=True, blank=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "provider_txn_id"],
+                condition=~models.Q(provider_txn_id=""),
+                name="uniq_payment_provider_txn_id_nonempty",
+            )
+        ]
+
     def __str__(self):
         return f"{self.provider} {self.provider_txn_id} [{self.status}]"
 

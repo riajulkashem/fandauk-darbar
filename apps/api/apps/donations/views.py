@@ -126,13 +126,12 @@ class DonationViewSet(
         serializer.is_valid(raise_exception=True)
         d = serializer.validated_data
         person = None
-        if not d["anonymous"]:
-            if request.user.is_authenticated:
-                if get_role(request.user) in ("super_admin", "accountant"):
-                    if d.get("person_code"):
-                        person = Person.objects.filter(code=d["person_code"]).first()
-                else:
-                    person = get_person(request.user)
+        if not d["anonymous"] and request.user.is_authenticated:
+            if get_role(request.user) in ("super_admin", "accountant"):
+                if d.get("person_code"):
+                    person = Person.objects.filter(code=d["person_code"]).first()
+            else:
+                person = get_person(request.user)
         with transaction.atomic():
             donation = Donation.objects.create(
                 person=None if d["anonymous"] else person,
@@ -285,9 +284,18 @@ class BankDetailsView(APIView):
 def _find_donation(params: dict) -> Donation | None:
     ref = params.get("ref") or params.get("customer_order_id") or ""
     sp_id = params.get("sp_order_id") or params.get("order_id") or ""
-    donation = Donation.objects.filter(transaction_ref=ref).first() if ref else None
+    donation = (
+        Donation.objects.filter(transaction_ref=ref).order_by("id").first()
+        if ref
+        else None
+    )
     if donation is None and sp_id:
-        txn = PaymentTransaction.objects.filter(provider_txn_id=sp_id).first()
+        txn = (
+            PaymentTransaction.objects.filter(provider_txn_id=sp_id)
+            .order_by("id")
+            .select_related("donation")
+            .first()
+        )
         donation = txn.donation if txn else None
     return donation
 
