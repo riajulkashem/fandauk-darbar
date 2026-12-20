@@ -8,7 +8,6 @@ import {
   Plus_Jakarta_Sans,
   Tiro_Bangla,
 } from 'next/font/google';
-import { WebglBg } from '@/components/template/webgl-bg';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -114,26 +113,23 @@ export default async function LocaleLayout({
 
   const messages = await getMessages();
 
+  const fontVars =
+    locale === 'en'
+      ? `${bodyFont.variable} ${displayFont.variable} ${enBodyFont.variable} ${enDisplayFont.variable} ${serifEnFont.variable} ${arabicFont.variable}`
+      : `${bodyFont.variable} ${displayFont.variable}`;
+
   return (
     <html
       lang={locale}
       data-theme="dark"
       suppressHydrationWarning
-      className={`${bodyFont.variable} ${displayFont.variable} ${enBodyFont.variable} ${enDisplayFont.variable} ${serifEnFont.variable} ${arabicFont.variable}`}
+      className={fontVars}
     >
       <body className="antialiased">
         {/* Template boot (fds-theme from localStorage, before paint). */}
         <Script id="fds-boot" strategy="beforeInteractive">
           {`(function(){try{var t=localStorage.getItem('fds-theme')||'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`}
         </Script>
-        {/* Template ambience (reference-template.html #aurora/#grain/#webgl-bg). */}
-        <div id="aurora" aria-hidden="true">
-          <div className="a1" />
-          <div className="a2" />
-          <div className="a3" />
-        </div>
-        <WebglBg />
-        <div id="grain" aria-hidden="true" />
         <NextIntlClientProvider locale={locale} messages={messages}>
           {children}
         </NextIntlClientProvider>

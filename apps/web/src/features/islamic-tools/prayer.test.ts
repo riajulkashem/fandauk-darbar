@@ -5,6 +5,7 @@ import {
   isRamadan,
   parseISODate,
   pickNextPrayer,
+  resolveCalculationParams,
 } from './prayer';
 import type { DistrictOption } from './types';
 
@@ -71,5 +72,14 @@ describe('getQiblaBearing + isRamadan', () => {
   it('detects Ramadan via Umm al-Qura month 9', () => {
     expect(isRamadan(parseISODate('2026-03-01'))).toBe(true);
     expect(isRamadan(parseISODate('2026-12-13'))).toBe(false);
+  });
+});
+
+describe('resolveCalculationParams', () => {
+  it('defaults to Karachi/Hanafi and maps Shafi/UmmAlQura', () => {
+    const def = resolveCalculationParams();
+    expect(def.madhab).toBe('hanafi');
+    const custom = resolveCalculationParams('UMM_AL_QURA', 'SHAFI');
+    expect(custom.madhab).toBe('shafi');
   });
 });

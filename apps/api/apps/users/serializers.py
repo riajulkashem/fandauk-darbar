@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db.models import Sum
 from rest_framework import serializers
 
@@ -39,9 +41,10 @@ class PersonSerializer(AuditedModelSerializer):
         # Viewset annotates total_given; fall back to aggregate for
         # standalone serializer use (single-object contexts).
         if hasattr(obj, "total_given"):
-            return str(obj.total_given or 0)
-        total = obj.donations.filter(status="verified").aggregate(s=Sum("amount"))["s"]
-        return str(total or 0)
+            val = obj.total_given or 0
+        else:
+            val = obj.donations.filter(status="verified").aggregate(s=Sum("amount"))["s"] or 0
+        return f"{Decimal(str(val)):.2f}"
 
 
 class ProfileSerializer(AuditedModelSerializer):

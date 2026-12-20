@@ -162,7 +162,7 @@ def test_admin_users_includes_profile_less_superuser(make_user):
     )
     resp = client_for(admin).get("/api/v1/admin/users/")
     assert resp.status_code == 200
-    rows = {r["email"]: r for r in resp.data}
+    rows = {r["email"]: r for r in resp.data["results"]}
     assert rows["boss@test.local"]["role"] == "super_admin"
     assert rows["boss@test.local"]["person_id"] is None
 

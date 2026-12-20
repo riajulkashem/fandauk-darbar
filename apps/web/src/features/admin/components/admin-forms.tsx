@@ -142,7 +142,7 @@ export function LedgerEntryForm({
           {t('actions.addEntryDemo')}
         </button>
         <button type="button" className="btn-line !px-4 !py-2 !text-[13px]" onClick={() => setOpen(false)}>
-          {t('actions.reject')}
+          {t('actions.cancel')}
         </button>
       </div>
     </form>
@@ -185,7 +185,7 @@ export function PrayerSettingsForm({
       </Field>
       <div>
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>
@@ -217,7 +217,7 @@ export function NisabForm() {
       </Field>
       <div className="flex items-end">
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>
@@ -247,7 +247,7 @@ export function PublishTotalsForm({ initial }: { initial: boolean }) {
         {t('settings.publishTotals')}
       </label>
       <button type="submit" className="btn-soft !px-3 !py-1.5 !text-[12px]" disabled={busy}>
-        {t('actions.saved')}
+        {t('actions.save')}
       </button>
     </form>
   );
@@ -303,7 +303,7 @@ export function NoticeCreateForm() {
       </label>
       <div>
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>
@@ -343,7 +343,7 @@ export function PageCreateForm() {
       <BnEnFields bnLabel="বিবরণ (বাংলা)" enLabel="Body (English)" prefix="body" />
       <div>
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>
@@ -453,10 +453,10 @@ export function MahfilCreateForm() {
       </Field>
       <div className="flex items-end gap-2">
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
         <button type="button" className="btn-line !px-4 !py-2 !text-[13px]" onClick={() => setOpen(false)}>
-          {t('actions.reject')}
+          {t('actions.cancel')}
         </button>
       </div>
     </form>
@@ -597,7 +597,7 @@ export function GalleryUploadForm({
           {t('status.consentYes')}
         </label>
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>
@@ -670,7 +670,7 @@ export function PersonCreateForm() {
       </Field>
       <div className="flex items-end">
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>
@@ -734,7 +734,7 @@ export function MembershipCreateForm({
       </Field>
       <div className="flex items-end">
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>
@@ -809,7 +809,7 @@ export function ParticipantCreateForm({
       </Field>
       <div>
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>

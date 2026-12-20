@@ -212,7 +212,11 @@ class AdminInboxView(APIView):
                 "_kind": "contact", "ref_id": msg.id,
             })
         items.sort(key=lambda x: x["dateISO"], reverse=True)
-        return Response(items)
+        from apps.core.pagination import MaxPageSizePagination
+
+        paginator = MaxPageSizePagination()
+        page = paginator.paginate_queryset(items, request, view=self)
+        return paginator.get_paginated_response(page)
 
 
 class AdminUsersView(APIView):
@@ -254,7 +258,11 @@ class AdminUsersView(APIView):
                     "person_code": person_code,
                 }
             )
-        return Response(out)
+        from apps.core.pagination import MaxPageSizePagination
+
+        paginator = MaxPageSizePagination()
+        page = paginator.paginate_queryset(out, request, view=self)
+        return paginator.get_paginated_response(page)
 
 
 class AdminAuditView(APIView):

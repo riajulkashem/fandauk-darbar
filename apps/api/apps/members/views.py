@@ -150,7 +150,7 @@ class MembershipApplicationViewSet(
         app.status = MembershipApplication.Status.APPROVED
         app.save(update_fields=["status"])
         log_audit(
-            None,
+            getattr(self.request, "user", None),
             "content",
             {"bn": "সদস্যপদ আবেদন অনুমোদন করা হয়েছে", "en": "Membership application approved"},
             target=bilingual(app.name),

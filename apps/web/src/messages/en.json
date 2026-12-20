@@ -211,6 +211,8 @@
       "view": "View",
       "demoSubmitNote": "Not saved in demo mode.",
       "saved": "Saved",
+      "save": "Save",
+      "cancel": "Cancel",
       "requestFailed": "Could not save — please try again"
     },
     "done": {
