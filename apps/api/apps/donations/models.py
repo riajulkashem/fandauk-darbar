@@ -7,8 +7,10 @@ ledger entry posted. Provider credentials live in settings/env only.
 
 from django.db import models
 
+from apps.core.models import AuditedModel
 
-class Donation(models.Model):
+
+class Donation(AuditedModel):
     class Purpose(models.TextChoices):
         ORPHANAGE = "orphanage", "Orphanage"
         HAFIZI = "hafizi", "Hafizi Madrasa"
@@ -45,7 +47,6 @@ class Donation(models.Model):
     )
     transaction_ref = models.CharField(max_length=64, unique=True, db_index=True)
     date = models.DateField(db_index=True)
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-date", "-id"]
@@ -54,7 +55,7 @@ class Donation(models.Model):
         return f"{self.purpose} ৳{self.amount} [{self.status}] {self.transaction_ref}"
 
 
-class PaymentTransaction(models.Model):
+class PaymentTransaction(AuditedModel):
     class Provider(models.TextChoices):
         SHURJOPAY = "shurjopay", "shurjoPay"
         MOCK = "mock", "Mock gateway (dev only)"
@@ -83,7 +84,7 @@ class PaymentTransaction(models.Model):
         return f"{self.provider} {self.provider_txn_id} [{self.status}]"
 
 
-class Receipt(models.Model):
+class Receipt(AuditedModel):
     donation = models.OneToOneField(
         Donation, on_delete=models.CASCADE, related_name="receipt"
     )

@@ -1,9 +1,10 @@
-from rest_framework import serializers
+
+from apps.core.serializers import AuditedModelSerializer
 
 from .models import Institution
 
 
-class InstitutionSerializer(serializers.ModelSerializer):
+class InstitutionSerializer(AuditedModelSerializer):
     class Meta:
         model = Institution
         fields = "__all__"

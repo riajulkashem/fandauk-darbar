@@ -1,11 +1,11 @@
 from rest_framework import serializers
 
-from apps.core.serializers import related_slug
+from apps.core.serializers import AuditedModelSerializer, related_slug
 
 from .models import Campaign, Contact
 
 
-class ContactSerializer(serializers.ModelSerializer):
+class ContactSerializer(AuditedModelSerializer):
     person_code = related_slug("person.code")
     name_bn = serializers.CharField(source="person.name_bn", read_only=True, default="")
     name_en = serializers.CharField(source="person.name_en", read_only=True, default="")
@@ -21,7 +21,7 @@ class ContactSerializer(serializers.ModelSerializer):
         ]
 
 
-class CampaignSerializer(serializers.ModelSerializer):
+class CampaignSerializer(AuditedModelSerializer):
     class Meta:
         model = Campaign
         fields = "__all__"

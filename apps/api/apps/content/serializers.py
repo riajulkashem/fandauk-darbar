@@ -1,17 +1,16 @@
-from rest_framework import serializers
 
-from apps.core.serializers import related_slug
+from apps.core.serializers import AuditedModelSerializer, related_slug
 
 from .models import ContactMessage, GalleryAlbum, GalleryMedia, Notice, Page
 
 
-class PageSerializer(serializers.ModelSerializer):
+class PageSerializer(AuditedModelSerializer):
     class Meta:
         model = Page
         fields = "__all__"
 
 
-class NoticeSerializer(serializers.ModelSerializer):
+class NoticeSerializer(AuditedModelSerializer):
     institution_slug = related_slug("institution.slug")
 
     class Meta:
@@ -19,7 +18,7 @@ class NoticeSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class GalleryMediaSerializer(serializers.ModelSerializer):
+class GalleryMediaSerializer(AuditedModelSerializer):
     class Meta:
         model = GalleryMedia
         fields = [
@@ -28,7 +27,7 @@ class GalleryMediaSerializer(serializers.ModelSerializer):
         ]
 
 
-class GalleryAlbumSerializer(serializers.ModelSerializer):
+class GalleryAlbumSerializer(AuditedModelSerializer):
     media = GalleryMediaSerializer(many=True, read_only=True)
 
     class Meta:
@@ -36,7 +35,7 @@ class GalleryAlbumSerializer(serializers.ModelSerializer):
         fields = ["id", "album_id", "title_bn", "title_en", "year", "category", "media"]
 
 
-class ContactMessageSerializer(serializers.ModelSerializer):
+class ContactMessageSerializer(AuditedModelSerializer):
     class Meta:
         model = ContactMessage
         fields = "__all__"

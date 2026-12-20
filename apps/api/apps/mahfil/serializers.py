@@ -1,17 +1,16 @@
-from rest_framework import serializers
 
-from apps.core.serializers import related_slug
+from apps.core.serializers import AuditedModelSerializer, related_slug
 
 from .models import BookingRequest, Mahfil, MahfilSlot
 
 
-class MahfilSlotSerializer(serializers.ModelSerializer):
+class MahfilSlotSerializer(AuditedModelSerializer):
     class Meta:
         model = MahfilSlot
         fields = ["id", "code", "mahfil"]
 
 
-class MahfilSerializer(serializers.ModelSerializer):
+class MahfilSerializer(AuditedModelSerializer):
     slot_code = related_slug("slot.code")
 
     class Meta:
@@ -19,7 +18,7 @@ class MahfilSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class BookingRequestSerializer(serializers.ModelSerializer):
+class BookingRequestSerializer(AuditedModelSerializer):
     mahfil_code = related_slug("mahfil.code")
     slot_code = related_slug("slot.code")
 

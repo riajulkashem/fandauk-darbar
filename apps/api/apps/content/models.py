@@ -2,8 +2,10 @@
 
 from django.db import models
 
+from apps.core.models import AuditedModel
 
-class Page(models.Model):
+
+class Page(AuditedModel):
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
         PUBLISHED = "published", "Published"
@@ -23,7 +25,7 @@ class Page(models.Model):
         return self.slug
 
 
-class Notice(models.Model):
+class Notice(AuditedModel):
     class Category(models.TextChoices):
         MAHFIL = "mahfil", "Mahfil"
         MADRASA = "madrasa", "Madrasa"
@@ -57,7 +59,7 @@ class Notice(models.Model):
         return self.slug
 
 
-class GalleryAlbum(models.Model):
+class GalleryAlbum(AuditedModel):
     class Category(models.TextChoices):
         MAHFIL = "mahfil", "Mahfil"
         SAFAR = "safar", "Safar"
@@ -77,7 +79,7 @@ class GalleryAlbum(models.Model):
         return self.album_id
 
 
-class GalleryMedia(models.Model):
+class GalleryMedia(AuditedModel):
     album = models.ForeignKey(GalleryAlbum, on_delete=models.CASCADE, related_name="media")
     file = models.FileField(upload_to="gallery/%Y/%m/", blank=True, default="")
     kind = models.CharField(max_length=8, choices=[("image", "Image"), ("video", "Video")])
@@ -91,7 +93,7 @@ class GalleryMedia(models.Model):
         ordering = ["id"]
 
 
-class ContactMessage(models.Model):
+class ContactMessage(AuditedModel):
     class Status(models.TextChoices):
         NEW = "new", "New"
         READ = "read", "Read"
@@ -101,7 +103,6 @@ class ContactMessage(models.Model):
     mobile = models.CharField(max_length=20)
     message = models.TextField()
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.NEW, db_index=True)
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]

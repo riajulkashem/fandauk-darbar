@@ -12,6 +12,20 @@ def related_slug(source):
     return serializers.SlugField(source=source, read_only=True, default=None)
 
 
+# Actor FKs from AuditedModel: written server-side from the current
+# request (apps.core.context), never accepted from API input and not
+# part of the response contract. Timestamps stay exposed as before.
+AUDIT_ACTOR_FIELDS = ["created_by", "updated_by"]
+
+
+class AuditedModelSerializer(serializers.ModelSerializer):
+    """ModelSerializer for AuditedModel models, minus the actor fields."""
+
+    def get_field_names(self, declared_fields, info):
+        fields = super().get_field_names(declared_fields, info)
+        return [name for name in fields if name not in AUDIT_ACTOR_FIELDS]
+
+
 class AuditLogSerializer(serializers.ModelSerializer):
     """Audit row as consumed by the admin dashboard/audit screens."""
 

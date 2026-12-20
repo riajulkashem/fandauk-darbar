@@ -101,13 +101,12 @@ class AuditLog(models.Model):
         return f"{self.kind}: {self.action_en[:60]}"
 
 
-class SiteSetting(models.Model):
+class SiteSetting(AuditedModel):
     """Key/value settings edited by the super admin."""
 
     key = models.CharField(max_length=64, unique=True)
     value = models.JSONField(default=dict)
     description = models.TextField(blank=True, default="")
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.key

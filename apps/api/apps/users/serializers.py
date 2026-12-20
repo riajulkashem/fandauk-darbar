@@ -1,10 +1,12 @@
 from django.db.models import Sum
 from rest_framework import serializers
 
+from apps.core.serializers import AuditedModelSerializer
+
 from .models import Person, Profile
 
 
-class PersonSerializer(serializers.ModelSerializer):
+class PersonSerializer(AuditedModelSerializer):
     memberships = serializers.SerializerMethodField()
     total_given = serializers.SerializerMethodField()
 
@@ -38,7 +40,7 @@ class PersonSerializer(serializers.ModelSerializer):
         return str(total or 0)
 
 
-class ProfileSerializer(serializers.ModelSerializer):
+class ProfileSerializer(AuditedModelSerializer):
     person_id = serializers.IntegerField(source="person.id", read_only=True, default=None)
     email = serializers.EmailField(source="user.email", read_only=True)
     name_bn = serializers.CharField(source="person.name_bn", read_only=True, default="")

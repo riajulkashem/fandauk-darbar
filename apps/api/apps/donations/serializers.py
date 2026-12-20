@@ -1,9 +1,11 @@
 from rest_framework import serializers
 
+from apps.core.serializers import AuditedModelSerializer
+
 from .models import Donation
 
 
-class DonationSerializer(serializers.ModelSerializer):
+class DonationSerializer(AuditedModelSerializer):
     receipt_no = serializers.CharField(source="receipt.number", read_only=True, default=None)
     person_code = serializers.CharField(source="person.code", read_only=True, default=None)
 

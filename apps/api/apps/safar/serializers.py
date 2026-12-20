@@ -1,11 +1,11 @@
 from rest_framework import serializers
 
-from apps.core.serializers import related_slug
+from apps.core.serializers import AuditedModelSerializer, related_slug
 
 from .models import SafarExpense, SafarParticipant, SafarRegistration, SafarTrip
 
 
-class SafarParticipantSerializer(serializers.ModelSerializer):
+class SafarParticipantSerializer(AuditedModelSerializer):
     person_code = related_slug("person.code")
     payment_status = serializers.SerializerMethodField()
 
@@ -27,13 +27,13 @@ class SafarParticipantSerializer(serializers.ModelSerializer):
         return data
 
 
-class SafarExpenseSerializer(serializers.ModelSerializer):
+class SafarExpenseSerializer(AuditedModelSerializer):
     class Meta:
         model = SafarExpense
         fields = "__all__"
 
 
-class SafarTripSerializer(serializers.ModelSerializer):
+class SafarTripSerializer(AuditedModelSerializer):
     participants = serializers.SerializerMethodField()
     expenses = SafarExpenseSerializer(many=True, read_only=True)
 
@@ -50,7 +50,7 @@ class SafarTripSerializer(serializers.ModelSerializer):
         return SafarParticipantSerializer(qs, many=True, context=self.context).data
 
 
-class SafarRegistrationSerializer(serializers.ModelSerializer):
+class SafarRegistrationSerializer(AuditedModelSerializer):
     trip_slug = related_slug("trip.slug")
 
     class Meta:

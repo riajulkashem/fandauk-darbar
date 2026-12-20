@@ -1,9 +1,10 @@
-from rest_framework import serializers
+
+from apps.core.serializers import AuditedModelSerializer
 
 from .models import Activity
 
 
-class ActivitySerializer(serializers.ModelSerializer):
+class ActivitySerializer(AuditedModelSerializer):
     class Meta:
         model = Activity
         fields = "__all__"

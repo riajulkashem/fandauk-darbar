@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.core.serializers import related_slug
+from apps.core.serializers import AuditedModelSerializer, related_slug
 
 from .models import (
     Committee,
@@ -11,13 +11,13 @@ from .models import (
 )
 
 
-class ComplexProjectSerializer(serializers.ModelSerializer):
+class ComplexProjectSerializer(AuditedModelSerializer):
     class Meta:
         model = ComplexProject
         fields = "__all__"
 
 
-class MembershipSerializer(serializers.ModelSerializer):
+class MembershipSerializer(AuditedModelSerializer):
     project_code = related_slug("project.code")
 
     class Meta:
@@ -25,7 +25,7 @@ class MembershipSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class CommitteeMembershipSerializer(serializers.ModelSerializer):
+class CommitteeMembershipSerializer(AuditedModelSerializer):
     person_code = related_slug("person.code")
 
     class Meta:
@@ -33,7 +33,7 @@ class CommitteeMembershipSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class CommitteeSerializer(serializers.ModelSerializer):
+class CommitteeSerializer(AuditedModelSerializer):
     members = CommitteeMembershipSerializer(many=True, read_only=True)
 
     class Meta:
@@ -41,7 +41,7 @@ class CommitteeSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class MembershipApplicationSerializer(serializers.ModelSerializer):
+class MembershipApplicationSerializer(AuditedModelSerializer):
     project_codes = serializers.SlugRelatedField(
         source="projects", many=True, read_only=True, slug_field="code"
     )

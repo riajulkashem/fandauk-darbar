@@ -2,8 +2,10 @@
 
 from django.db import models
 
+from apps.core.models import AuditedModel
 
-class Contact(models.Model):
+
+class Contact(AuditedModel):
     person = models.OneToOneField(
         "users.Person", on_delete=models.CASCADE, related_name="contact"
     )
@@ -18,7 +20,7 @@ class Contact(models.Model):
         return str(self.person)
 
 
-class Campaign(models.Model):
+class Campaign(AuditedModel):
     class Channel(models.TextChoices):
         SMS = "sms", "SMS"
         WHATSAPP = "whatsapp", "WhatsApp"
@@ -38,13 +40,12 @@ class Campaign(models.Model):
     delivered = models.PositiveIntegerField(null=True, blank=True)
     body = models.TextField(blank=True, default="")
     sent_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]
 
 
-class MessageDelivery(models.Model):
+class MessageDelivery(AuditedModel):
     class Status(models.TextChoices):
         QUEUED = "queued", "Queued"
         SENT = "sent", "Sent"
@@ -60,4 +61,3 @@ class MessageDelivery(models.Model):
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.QUEUED, db_index=True
     )
-    created_at = models.DateTimeField(auto_now_add=True)

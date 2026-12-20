@@ -8,15 +8,16 @@ slug shared with the frontend demo dataset (e.g. ``demo-donor``).
 from django.conf import settings
 from django.db import models
 
+from apps.core.models import AuditedModel
 
-class Person(models.Model):
+
+class Person(AuditedModel):
     code = models.SlugField(max_length=64, unique=True)
     name_bn = models.CharField(max_length=160)
     name_en = models.CharField(max_length=160)
     mobile = models.CharField(max_length=20)
     village_bn = models.CharField(max_length=160, blank=True, default="")
     village_en = models.CharField(max_length=160, blank=True, default="")
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["code"]
@@ -32,7 +33,7 @@ class Role(models.TextChoices):
     SUPER_ADMIN = "super_admin", "Super admin"
 
 
-class Profile(models.Model):
+class Profile(AuditedModel):
     """Role + person link for a Django auth user (ADR 0002)."""
 
     user = models.OneToOneField(

@@ -2,8 +2,10 @@
 
 from django.db import models
 
+from apps.core.models import AuditedModel
 
-class Mahfil(models.Model):
+
+class Mahfil(AuditedModel):
     class Type(models.TextChoices):
         ANNUAL = "annual", "Annual"
         MONTHLY = "monthly", "Monthly"
@@ -37,7 +39,7 @@ class Mahfil(models.Model):
         return self.code
 
 
-class MahfilSlot(models.Model):
+class MahfilSlot(AuditedModel):
     mahfil = models.OneToOneField(Mahfil, on_delete=models.CASCADE, related_name="slot")
     code = models.SlugField(max_length=64, unique=True)
 
@@ -48,7 +50,7 @@ class MahfilSlot(models.Model):
         return self.code
 
 
-class BookingRequest(models.Model):
+class BookingRequest(AuditedModel):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
         CONFIRMED = "confirmed", "Confirmed"
@@ -77,7 +79,6 @@ class BookingRequest(models.Model):
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True
     )
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]

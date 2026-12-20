@@ -2,8 +2,10 @@
 
 from django.db import models
 
+from apps.core.models import AuditedModel
 
-class SafarTrip(models.Model):
+
+class SafarTrip(AuditedModel):
     class Status(models.TextChoices):
         UPCOMING = "upcoming", "Upcoming"
         PAST = "past", "Past"
@@ -34,7 +36,7 @@ class SafarTrip(models.Model):
         return self.slug
 
 
-class SafarParticipant(models.Model):
+class SafarParticipant(AuditedModel):
     trip = models.ForeignKey(SafarTrip, on_delete=models.CASCADE, related_name="participants")
     person = models.ForeignKey(
         "users.Person", on_delete=models.CASCADE, related_name="safar_participations"
@@ -55,7 +57,7 @@ class SafarParticipant(models.Model):
         return "unpaid"
 
 
-class SafarExpense(models.Model):
+class SafarExpense(AuditedModel):
     trip = models.ForeignKey(SafarTrip, on_delete=models.CASCADE, related_name="expenses")
     label_bn = models.CharField(max_length=200)
     label_en = models.CharField(max_length=200)
@@ -66,7 +68,7 @@ class SafarExpense(models.Model):
         ordering = ["id"]
 
 
-class SafarRegistration(models.Model):
+class SafarRegistration(AuditedModel):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
         APPROVED = "approved", "Approved"
@@ -80,7 +82,6 @@ class SafarRegistration(models.Model):
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True
     )
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]

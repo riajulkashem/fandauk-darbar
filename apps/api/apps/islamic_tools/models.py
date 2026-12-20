@@ -2,8 +2,10 @@
 
 from django.db import models
 
+from apps.core.models import AuditedModel
 
-class PrayerSetting(models.Model):
+
+class PrayerSetting(AuditedModel):
     """Singleton row (pk=1): admin-set calculation method + Hijri offset."""
 
     method_label_bn = models.CharField(max_length=200)
@@ -14,7 +16,7 @@ class PrayerSetting(models.Model):
         return "PrayerSetting"
 
 
-class NisabRate(models.Model):
+class NisabRate(AuditedModel):
     gold_per_gram = models.DecimalField(max_digits=12, decimal_places=2)
     silver_per_gram = models.DecimalField(max_digits=12, decimal_places=2)
     effective_date = models.DateField(db_index=True)

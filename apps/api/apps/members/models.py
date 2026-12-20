@@ -2,8 +2,10 @@
 
 from django.db import models
 
+from apps.core.models import AuditedModel
 
-class ComplexProject(models.Model):
+
+class ComplexProject(AuditedModel):
     code = models.SlugField(max_length=64, unique=True)
     name_bn = models.CharField(max_length=200)
     name_en = models.CharField(max_length=200)
@@ -16,7 +18,7 @@ class ComplexProject(models.Model):
         return self.code
 
 
-class Membership(models.Model):
+class Membership(AuditedModel):
     class Kind(models.TextChoices):
         LIFETIME = "lifetime", "Lifetime donor member"
         DONOR = "donor", "Donor member"
@@ -36,7 +38,7 @@ class Membership(models.Model):
         ordering = ["person_id", "id"]
 
 
-class Committee(models.Model):
+class Committee(AuditedModel):
     code = models.SlugField(max_length=64, unique=True)
     name_bn = models.CharField(max_length=200)
     name_en = models.CharField(max_length=200)
@@ -50,7 +52,7 @@ class Committee(models.Model):
         return self.code
 
 
-class CommitteeMembership(models.Model):
+class CommitteeMembership(AuditedModel):
     committee = models.ForeignKey(Committee, on_delete=models.CASCADE, related_name="members")
     person = models.ForeignKey(
         "users.Person", on_delete=models.CASCADE, related_name="committee_roles"
@@ -62,7 +64,7 @@ class CommitteeMembership(models.Model):
         ordering = ["id"]
 
 
-class MembershipApplication(models.Model):
+class MembershipApplication(AuditedModel):
     class Type(models.TextChoices):
         LIFETIME = "lifetime", "Lifetime donor member"
         COMPLEX = "complex", "Complex member"
@@ -82,7 +84,6 @@ class MembershipApplication(models.Model):
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True
     )
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]

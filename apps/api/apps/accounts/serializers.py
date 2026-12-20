@@ -1,18 +1,18 @@
 from rest_framework import serializers
 
-from apps.core.serializers import related_slug
+from apps.core.serializers import AuditedModelSerializer, related_slug
 from apps.users.permissions import actor_display_name
 
 from .models import Fund, LedgerEntry
 
 
-class FundSerializer(serializers.ModelSerializer):
+class FundSerializer(AuditedModelSerializer):
     class Meta:
         model = Fund
         fields = ["id", "code", "name_bn", "name_en", "sort_order"]
 
 
-class LedgerEntrySerializer(serializers.ModelSerializer):
+class LedgerEntrySerializer(AuditedModelSerializer):
     recorded_by_email = serializers.EmailField(
         source="recorded_by.email", read_only=True, default=None
     )
