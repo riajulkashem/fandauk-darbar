@@ -32,10 +32,14 @@ class PersonSerializer(AuditedModelSerializer):
                 "since_bn": m.since_bn,
                 "since_en": m.since_en,
             }
-            for m in obj.memberships.select_related("project").all()
+            for m in obj.memberships.all()
         ]
 
     def get_total_given(self, obj):
+        # Viewset annotates total_given; fall back to aggregate for
+        # standalone serializer use (single-object contexts).
+        if hasattr(obj, "total_given"):
+            return str(obj.total_given or 0)
         total = obj.donations.filter(status="verified").aggregate(s=Sum("amount"))["s"]
         return str(total or 0)
 

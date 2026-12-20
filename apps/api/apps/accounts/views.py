@@ -1,9 +1,10 @@
 """Accounts API: funds with computed summaries + the ledger (finance only)."""
 
 import csv
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.http import HttpResponse
+from django.utils.dateparse import parse_date
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -93,7 +94,9 @@ class FundViewSet(viewsets.ReadOnlyModelViewSet):
 class LedgerEntryViewSet(viewsets.ModelViewSet):
     """Private ledger: accountant + super admin only, writes audit-logged."""
 
-    queryset = LedgerEntry.objects.select_related("fund", "recorded_by").all()
+    queryset = LedgerEntry.objects.select_related(
+        "fund", "recorded_by", "recorded_by__profile__person"
+    ).all()
     serializer_class = LedgerEntrySerializer
     permission_classes = [IsFinanceReader]
     filterset_fields = ["kind", "source_type", "source_ref", "fund__code", "date"]
@@ -129,13 +132,33 @@ class LedgerEntryViewSet(viewsets.ModelViewSet):
         return response
 
     def create(self, request, *args, **kwargs):
+        # Validate here so bad fund/amount/date/kind is a 400, not a 500
+        # from post_entry (post_entry itself stays the single write path).
+        kind = request.data.get("kind", LedgerEntry.Kind.EXPENSE)
+        if kind not in LedgerEntry.Kind.values:
+            return Response({"detail": "Invalid kind."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            amount = Decimal(str(request.data.get("amount")))
+        except InvalidOperation:
+            return Response({"detail": "Invalid amount."}, status=status.HTTP_400_BAD_REQUEST)
+        if amount <= 0:
+            return Response({"detail": "Invalid amount."}, status=status.HTTP_400_BAD_REQUEST)
         fund_code = request.data.get("fund_code") or request.data.get("fund")
-        if isinstance(fund_code, int):
-            fund_code = Fund.objects.values_list("code", flat=True).get(id=fund_code)
+        try:
+            if isinstance(fund_code, int):
+                fund_code = Fund.objects.values_list("code", flat=True).get(id=fund_code)
+        except Fund.DoesNotExist:
+            fund_code = None
+        if not fund_code or not Fund.objects.filter(code=fund_code).exists():
+            return Response({"detail": "Unknown fund."}, status=status.HTTP_400_BAD_REQUEST)
+        date_raw = request.data.get("date") or None
+        date = parse_date(date_raw) if isinstance(date_raw, str) else date_raw
+        if date_raw is not None and date is None:
+            return Response({"detail": "Invalid date."}, status=status.HTTP_400_BAD_REQUEST)
         entry = post_entry(
             fund_code=fund_code,
-            kind=request.data.get("kind", LedgerEntry.Kind.EXPENSE),
-            amount=request.data.get("amount"),
+            kind=kind,
+            amount=amount,
             category={
                 "bn": request.data.get("category_bn", ""),
                 "en": request.data.get("category_en", ""),
@@ -147,7 +170,7 @@ class LedgerEntryViewSet(viewsets.ModelViewSet):
             source_type=request.data.get("source_type", LedgerEntry.Source.MANUAL),
             source_ref=request.data.get("source_ref", ""),
             recorded_by=request.user,
-            date=request.data.get("date") or None,
+            date=date,
         )
         return Response(
             LedgerEntrySerializer(entry).data, status=status.HTTP_201_CREATED

@@ -88,9 +88,9 @@ class ContactMessageViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
     serializer_class = ContactMessageSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
     filterset_fields = ["status"]
-    # POST is the public create (and mark-read, as before).
+    # Public create only; review actions (e.g. mark-read) need editor.
     permission_classes_by_action = {
-        "POST": [AllowAny],
+        "create": [AllowAny],
         "default": [ReadOnlyOrEditor],
     }
 

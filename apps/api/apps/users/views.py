@@ -10,6 +10,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
+from django.db import transaction
+from django.db.models import Q, Sum
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import serializers, status, viewsets
@@ -136,6 +138,7 @@ class MeView(APIView):
     def get(self, request):
         return Response(_me_payload(request.user))
 
+    @transaction.atomic
     def patch(self, request):
         serializer = MeUpdateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -285,11 +288,26 @@ class PasswordResetConfirmView(APIView):
 class PersonViewSet(viewsets.ModelViewSet):
     """Members directory — finance roles only (private records)."""
 
-    queryset = Person.objects.all()
     serializer_class = PersonSerializer
     permission_classes = [IsFinanceReader]
     filterset_fields = ["code"]
     search_fields = ["name_bn", "name_en", "mobile"]
+
+    def get_queryset(self):
+        # Serializer reads memberships + total_given per person;
+        # prefetch/annotate here to keep the list at constant queries.
+        # Explicit order_by: annotate() drops Meta ordering, which
+        # would reintroduce UnorderedObjectListWarning on pagination.
+        return (
+            Person.objects.prefetch_related("memberships__project")
+            .annotate(
+                total_given=Sum(
+                    "donations__amount",
+                    filter=Q(donations__status=Donation.Status.VERIFIED),
+                )
+            )
+            .order_by("code")
+        )
 
 
 class DonorMeView(APIView):
@@ -310,8 +328,8 @@ class DonorMeView(APIView):
                 "id": m.id,
                 "kind": m.kind,
                 "project_code": m.project.code if m.project else None,
-                "since_bn": m.since_bn or f"{m.since_year} থেকে" if m.since_year else "",
-                "since_en": m.since_en or f"Since {m.since_year}" if m.since_year else "",
+                "since_bn": m.since_bn or (f"{m.since_year} থেকে" if m.since_year else ""),
+                "since_en": m.since_en or (f"Since {m.since_year}" if m.since_year else ""),
             }
             for m in person.memberships.all()
         ]

@@ -23,7 +23,7 @@ from apps.mahfil.models import BookingRequest, Mahfil
 from apps.members.models import MembershipApplication
 from apps.safar.models import SafarRegistration
 from apps.users.models import Role
-from apps.users.permissions import IsSuperAdmin, get_person, get_role
+from apps.users.permissions import IsSuperAdmin, get_person, get_profile, get_role
 
 from .models import AuditLog, SiteSetting
 from .serializers import AuditLogSerializer
@@ -228,23 +228,30 @@ class AdminUsersView(APIView):
         )
         out = []
         for u in profiles:
-            if not hasattr(u, "profile"):
-                continue
-            d = ProfileSerializer(u.profile).data
+            profile = get_profile(u)
+            if profile:
+                d = ProfileSerializer(profile).data
+                name = {"bn": d["name_bn"], "en": d["name_en"]}
+                role = d["role"]
+                person_id = d["person_id"]
+                person_code = profile.person.code if profile.person else None
+            else:
+                # e.g. createsuperuser accounts have no Profile yet;
+                # list them with their resolved role instead of dropping.
+                name = {"bn": u.email, "en": u.email}
+                role = get_role(u)
+                person_id = None
+                person_code = None
             out.append(
                 {
                     "id": str(u.id),
-                    "name": {"bn": d["name_bn"], "en": d["name_en"]},
+                    "name": name,
                     "email": u.email,
-                    "role": d["role"],
+                    "role": role,
                     "status": "active" if u.is_active else "inactive",
                     "lastLoginISO": (u.last_login or u.date_joined).isoformat(),
-                    "person_id": d["person_id"],
-                    "person_code": (
-                        u.profile.person.code
-                        if hasattr(u, "profile") and u.profile.person
-                        else None
-                    ),
+                    "person_id": person_id,
+                    "person_code": person_code,
                 }
             )
         return Response(out)

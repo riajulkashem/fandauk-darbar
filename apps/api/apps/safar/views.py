@@ -35,13 +35,6 @@ class SafarTripViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
         ctx["person"] = get_person(self.request.user) if self.request else None
         return ctx
 
-    def get_queryset(self):
-        qs = super().get_queryset()
-        # Public (anonymous) reads: trip info only, no participants.
-        if not self.request or not self.request.user.is_authenticated:
-            return qs
-        return qs
-
     def list(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             # Strip participant/expenses payloads for anonymous/public reads

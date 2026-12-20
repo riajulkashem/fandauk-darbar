@@ -34,10 +34,9 @@ def is_configured() -> bool:
 # ----------------------------------------------------------------------
 # Transport (monkeypatched in tests)
 # ----------------------------------------------------------------------
-def post_json(url: str, payload: dict, token: str | None = None) -> dict:
-    data = json.dumps(payload).encode("utf-8")
+def _post(url: str, data: bytes, content_type: str, token: str | None = None):
     req = urllib.request.Request(url, data=data, method="POST")
-    req.add_header("Content-Type", "application/json")
+    req.add_header("Content-Type", content_type)
     req.add_header("Accept", "application/json")
     if token:
         req.add_header("Authorization", f"Bearer {token}")
@@ -46,6 +45,10 @@ def post_json(url: str, payload: dict, token: str | None = None) -> dict:
             return json.loads(resp.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         raise ShurjoPayError(f"shurjoPay request failed: {exc}") from exc
+
+
+def post_json(url: str, payload: dict, token: str | None = None) -> dict:
+    return _post(url, json.dumps(payload).encode("utf-8"), "application/json", token)
 
 
 def post_multipart(url: str, fields: dict, token: str | None = None) -> dict:
@@ -57,16 +60,12 @@ def post_multipart(url: str, fields: dict, token: str | None = None) -> dict:
             f'Content-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode()
         )
     chunks.append(f"--{boundary}--\r\n".encode())
-    req = urllib.request.Request(url, data=b"".join(chunks), method="POST")
-    req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
-    req.add_header("Accept", "application/json")
-    if token:
-        req.add_header("Authorization", f"Bearer {token}")
-    try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        raise ShurjoPayError(f"shurjoPay request failed: {exc}") from exc
+    return _post(
+        url,
+        b"".join(chunks),
+        f"multipart/form-data; boundary={boundary}",
+        token,
+    )
 
 
 # ----------------------------------------------------------------------
@@ -95,7 +94,7 @@ def get_token(force: bool = False) -> dict:
         expires_in = int(resp.get("expires_in") or 900)
     except (TypeError, ValueError):
         expires_in = 900
-    ttl = max(60, min(expires_in, 600)) if expires_in > 600 else max(60, expires_in)
+    ttl = min(max(expires_in, 60), 600)
     _token_cache.update(
         token=resp["token"],
         store_id=str(resp.get("store_id", "")),
