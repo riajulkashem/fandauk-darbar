@@ -2,6 +2,16 @@ import type { Locale } from '@/i18n/routing';
 
 export type NoticeCategory = 'mahfil' | 'madrasa' | 'meeting' | 'general';
 
+/** A CMS page (Page model) served at /{slug} — published only. */
+export interface CmsPage {
+  slug: string;
+  title: Record<Locale, string>;
+  /** Rich-text HTML (sanitized server-side) or legacy plain text. */
+  body: Record<Locale, string>;
+  status: 'published' | 'draft';
+  updatedAt?: string;
+}
+
 export interface Notice {
   id: string;
   slug: string;

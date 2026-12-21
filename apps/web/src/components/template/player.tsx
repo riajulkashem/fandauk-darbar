@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Locale } from '@/i18n/routing';
 import { AUDIO_TRACKS } from '@/lib/template-data';
 import { loc } from '@/lib/template';
+import { AppSelect } from '@/components/ui/app-select';
 import { TplIcon } from './tpl-icon';
 import { fdsToast } from './toast';
 
@@ -322,18 +323,18 @@ export function Player({ locale }: { locale: Locale }) {
               <TplIcon name="next" size={15} />
             </button>
           </div>
-          <select
-            className="inp hidden flex-none !w-auto !py-1.5 !text-[12px] md:block"
-            value={index}
-            onChange={(e) => setTrack(Number(e.target.value))}
-            aria-label="track"
-          >
-            {AUDIO_TRACKS.map((t, i) => (
-              <option key={i} value={i}>
-                {loc(t.t, locale)}
-              </option>
-            ))}
-          </select>
+          <AppSelect
+            className="hidden flex-none !w-auto md:block"
+            size="sm"
+            value={String(index)}
+            onChange={(v) => setTrack(Number(v))}
+            ariaLabel="track"
+            isSearchable={false}
+            options={AUDIO_TRACKS.map((t, i) => ({
+              value: String(i),
+              label: loc(t.t, locale),
+            }))}
+          />
           <div className="hidden w-28 flex-none items-center gap-2 sm:flex">
             <TplIcon name="wave" size={15} className="muted" />
             <input

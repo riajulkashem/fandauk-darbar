@@ -1,1 +1,1 @@
-"""Admin registrations for Activities arrive with backend phase 3."""
+# Admin registrations are centralized in apps.core.admin (autodiscover loop).

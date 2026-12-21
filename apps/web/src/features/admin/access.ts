@@ -37,7 +37,6 @@ const MODULES_BY_ROLE: Record<AdminRole, AdminModule[]> = {
     'members',
     'safar',
     'institutions',
-    'audit',
     'profile',
   ],
   content_editor: [

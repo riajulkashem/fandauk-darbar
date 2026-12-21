@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Locale } from '@/i18n/routing';
 import { pickLocalized, withLocale } from '@/lib/utils';
+import { RichText } from '@/components/ui/rich-text';
 import type { Notice } from '../types';
 
 /** One announcement row — reused on Home (M1) and the notices page (M2). */
@@ -30,9 +31,7 @@ export function NoticeRow({
           {pickLocalized(notice.title, locale)}
         </Link>
       </h3>
-      <p className="mt-1 max-w-3xl text-text/70">
-        {pickLocalized(notice.body, locale)}
-      </p>
+      <RichText html={pickLocalized(notice.body, locale)} className="mt-1 max-w-3xl text-text/70 [&_p]:mb-2" />
     </article>
   );
 }

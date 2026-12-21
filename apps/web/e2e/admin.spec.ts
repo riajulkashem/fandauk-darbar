@@ -18,7 +18,14 @@ async function switchRole(
   page: import('@playwright/test').Page,
   value: string,
 ) {
-  await page.getByLabel('ডেমো ভূমিকা').selectOption(value);
+  // react-select: open the menu, then pick the option by its Bangla label.
+  const labels: Record<string, string> = {
+    super_admin: 'সুপার অ্যাডমিন',
+    accountant: 'হিসাবরক্ষক',
+    content_editor: 'কনটেন্ট সম্পাদক',
+  };
+  await page.getByLabel('ডেমো ভূমিকা').click();
+  await page.getByRole('option', { name: labels[value] }).click();
   // role cookie refresh re-renders server components; give it a moment
   await page.waitForTimeout(800);
 }

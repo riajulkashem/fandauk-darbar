@@ -6,9 +6,10 @@ from django.db import transaction
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
-from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
-from apps.users.permissions import ReadOnlyOrEditor
+from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
+from apps.users.permissions import IsEditorOrSuper, ReadOnlyOrEditor
 
 from .models import BookingRequest, Mahfil, MahfilSlot
 from .serializers import BookingRequestSerializer, MahfilSerializer, MahfilSlotSerializer
@@ -28,18 +29,25 @@ class MahfilSlotViewSet(viewsets.ModelViewSet):
     permission_classes = [ReadOnlyOrEditor]
 
 
-class BookingRequestViewSet(viewsets.ModelViewSet):
+class BookingRequestViewSet(
+    ActionPermissionMixin, StatusActionMixin, viewsets.ModelViewSet
+):
     """Public create; list/update and confirm/reject need editor or super."""
 
     queryset = BookingRequest.objects.select_related("mahfil", "slot").all()
     serializer_class = BookingRequestSerializer
     filterset_fields = ["status", "mahfil__code"]
     http_method_names = ["get", "post", "patch", "head", "options"]
+    permission_classes_by_action = {
+        "create": [AllowAny],
+        "default": [IsEditorOrSuper],
+    }
 
-    def get_permissions(self):
-        if self.action == "create":
-            return [AllowAny()]
-        return [ReadOnlyOrEditor()]
+    def get_throttles(self):
+        if getattr(self, "action", None) == "create":
+            self.throttle_scope = "public_form"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
 
     def perform_create(self, serializer):
         slot_code = self.request.data.get("slot_code") or self.request.data.get("slot")
@@ -58,7 +66,7 @@ class BookingRequestViewSet(viewsets.ModelViewSet):
         return booking
 
     @transaction.atomic
-    def _set_status(self, booking, new_status):
+    def perform_status_change(self, booking, new_status):
         booking.status = new_status
         booking.save(update_fields=["status"])
         if booking.mahfil:
@@ -72,12 +80,8 @@ class BookingRequestViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def confirm(self, request, pk=None):
-        booking = self.get_object()
-        self._set_status(booking, BookingRequest.Status.CONFIRMED)
-        return Response(BookingRequestSerializer(booking).data)
+        return self.status_action(BookingRequest.Status.CONFIRMED)
 
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
-        booking = self.get_object()
-        self._set_status(booking, BookingRequest.Status.REJECTED)
-        return Response(BookingRequestSerializer(booking).data)
+        return self.status_action(BookingRequest.Status.REJECTED)

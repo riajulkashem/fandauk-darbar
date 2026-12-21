@@ -2,8 +2,10 @@
 
 from django.db import models
 
+from apps.core.models import AuditedModel, VerifiableModel
 
-class Page(models.Model):
+
+class Page(VerifiableModel):
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
         PUBLISHED = "published", "Published"
@@ -14,13 +16,15 @@ class Page(models.Model):
     body_bn = models.TextField(blank=True, default="")
     body_en = models.TextField(blank=True, default="")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
-    verify = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["id"]
 
     def __str__(self):
         return self.slug
 
 
-class Notice(models.Model):
+class Notice(AuditedModel):
     class Category(models.TextChoices):
         MAHFIL = "mahfil", "Mahfil"
         MADRASA = "madrasa", "Madrasa"
@@ -54,7 +58,7 @@ class Notice(models.Model):
         return self.slug
 
 
-class GalleryAlbum(models.Model):
+class GalleryAlbum(AuditedModel):
     class Category(models.TextChoices):
         MAHFIL = "mahfil", "Mahfil"
         SAFAR = "safar", "Safar"
@@ -67,11 +71,14 @@ class GalleryAlbum(models.Model):
     year = models.CharField(max_length=8)
     category = models.CharField(max_length=16, choices=Category.choices, db_index=True)
 
+    class Meta:
+        ordering = ["id"]
+
     def __str__(self):
         return self.album_id
 
 
-class GalleryMedia(models.Model):
+class GalleryMedia(AuditedModel):
     album = models.ForeignKey(GalleryAlbum, on_delete=models.CASCADE, related_name="media")
     file = models.FileField(upload_to="gallery/%Y/%m/", blank=True, default="")
     kind = models.CharField(max_length=8, choices=[("image", "Image"), ("video", "Video")])
@@ -85,7 +92,7 @@ class GalleryMedia(models.Model):
         ordering = ["id"]
 
 
-class ContactMessage(models.Model):
+class ContactMessage(AuditedModel):
     class Status(models.TextChoices):
         NEW = "new", "New"
         READ = "read", "Read"
@@ -95,7 +102,6 @@ class ContactMessage(models.Model):
     mobile = models.CharField(max_length=20)
     message = models.TextField()
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.NEW, db_index=True)
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-id"]

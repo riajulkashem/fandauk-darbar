@@ -2,6 +2,8 @@ import type { Locale } from '@/i18n/routing';
 
 export interface Institution {
   slug: string;
+  /** API mode: backend primary key (notice institution FK). */
+  pk?: number;
   name: Record<Locale, string>;
   summary: Record<Locale, string>;
   /** Longer overview paragraphs for the detail page. */

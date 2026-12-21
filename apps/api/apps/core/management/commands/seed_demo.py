@@ -780,14 +780,11 @@ class Command(BaseCommand):
              ("সদস্যপদ আবেদন অনুমোদন করা হয়েছে", "Membership application approved"),
              ("মোঃ ইমরান হোসেন (নমুনা)", "Md. Imran Hossain (Demo)"), "2026-11-28T11:26:00"),
         ]
-        for email, kind, action, target, at in entries:
+        for email, kind, action, target, _at in entries:
             if AuditLog.objects.filter(action_bn=action[0], actor=users[email]).exists():
                 continue
-            row = AuditLog.objects.create(
+            AuditLog.objects.create(
                 actor=users[email], kind=kind,
                 action_bn=action[0], action_en=action[1],
                 target_bn=target[0], target_en=target[1],
-            )
-            AuditLog.objects.filter(id=row.id).update(
-                created_at=timezone.make_aware(timezone.datetime.fromisoformat(at))
             )

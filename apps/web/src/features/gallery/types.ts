@@ -13,6 +13,8 @@ export interface GalleryMedia {
   /** True only when guardian consent was given (PRD) — orphans/students. */
   guardianConsent: boolean;
   tone: MediaTone;
+  /** API mode: served file URL (admin thumbnails / public gallery). */
+  fileUrl?: string;
 }
 
 export interface Album {

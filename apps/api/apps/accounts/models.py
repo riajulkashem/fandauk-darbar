@@ -7,8 +7,10 @@ Totals are computed by aggregation, never stored or hand-adjusted.
 from django.conf import settings
 from django.db import models
 
+from apps.core.models import AuditedModel
 
-class Fund(models.Model):
+
+class Fund(AuditedModel):
     """Money buckets. Codes mirror donation purposes plus ``safar``."""
 
     code = models.SlugField(max_length=32, unique=True)
@@ -23,7 +25,7 @@ class Fund(models.Model):
         return self.code
 
 
-class LedgerEntry(models.Model):
+class LedgerEntry(AuditedModel):
     class Kind(models.TextChoices):
         INCOME = "income", "Income"
         EXPENSE = "expense", "Expense"
@@ -51,7 +53,13 @@ class LedgerEntry(models.Model):
         blank=True,
         related_name="recorded_entries",
     )
-    created_at = models.DateTimeField(auto_now_add=True)
+    reverses = models.OneToOneField(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="reversed_by",
+    )
 
     class Meta:
         ordering = ["-date", "-id"]

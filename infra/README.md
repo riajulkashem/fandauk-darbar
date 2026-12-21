@@ -34,13 +34,18 @@ deployment decision still to be made with the hosting provider.
 ## Production environment checklist
 
 - `apps/api/.env`: real `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`,
-  PostgreSQL `DATABASE_URL`, real `SHURJOPAY_*` merchant credentials
+  PostgreSQL `DATABASE_URL`, `REDIS_URL` (used for Celery and shared DRF
+  throttle cache across workers in production), real `SHURJOPAY_*` merchant credentials
   (production base URL) — credentials present = real gateway, no mock flag,
   `SITE_FRONTEND_URL`/`API_PUBLIC_URL` set to the public origins,
-  `CORS_ALLOWED_ORIGINS` restricted to the web origin.
+  `CORS_ALLOWED_ORIGINS` restricted to the web origin,
+  `DJANGO_ALLOWED_HOSTS` set to explicit production hostnames (no `localhost` or `*`),
+  `CSRF_TRUSTED_ORIGINS` set to explicit HTTPS origins (comma-separated),
+  `SECURE_HSTS_INCLUDE_SUBDOMAINS=True`.
 - `apps/web/.env.local`: `NEXT_PUBLIC_USE_API=1`,
   `NEXT_PUBLIC_API_URL` = public API origin.
-- Run `manage.py migrate` (never `seed_demo` on production data) and
+- Run `manage.py migrate` (never `seed_demo` on production data),
+  `manage.py collectstatic --noinput` (required for WhiteNoise static assets), and
   create staff accounts with `createsuperuser` + role profiles.
 - shurjoPay return/IPN URLs: register
   `{API_PUBLIC_URL}/api/v1/donations/callback/` and `…/ipn/` with the

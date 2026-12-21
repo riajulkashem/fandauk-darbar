@@ -15,13 +15,51 @@ import type { DistrictOption, PrayerName, PrayerTime } from './types';
 
 export type TimedPrayer = { name: PrayerName; date: Date };
 
+export type CalculationMethodCode =
+  | 'KARACHI'
+  | 'MUSLIM_WORLD_LEAGUE'
+  | 'EGYPTIAN'
+  | 'UMM_AL_QURA'
+  | 'ISNA';
+
+export type MadhabCode = 'HANAFI' | 'SHAFI';
+
+export const ALADHAN_METHOD_MAP: Record<CalculationMethodCode, number> = {
+  KARACHI: 1,
+  ISNA: 2,
+  MUSLIM_WORLD_LEAGUE: 3,
+  UMM_AL_QURA: 4,
+  EGYPTIAN: 5,
+};
+
+export function aladhanSchoolNumber(madhab: MadhabCode = 'HANAFI'): number {
+  return madhab === 'SHAFI' ? 0 : 1;
+}
+
+export function resolveCalculationParams(
+  methodCode: CalculationMethodCode = 'KARACHI',
+  madhab: MadhabCode = 'HANAFI',
+) {
+  const map = {
+    KARACHI: CalculationMethod.Karachi,
+    MUSLIM_WORLD_LEAGUE: CalculationMethod.MuslimWorldLeague,
+    EGYPTIAN: CalculationMethod.Egyptian,
+    UMM_AL_QURA: CalculationMethod.UmmAlQura,
+    ISNA: CalculationMethod.NorthAmerica,
+  };
+  const params = (map[methodCode] ?? CalculationMethod.Karachi)();
+  params.madhab = madhab === 'SHAFI' ? Madhab.Shafi : Madhab.Hanafi;
+  return params;
+}
+
 export function calculateTimes(
   district: DistrictOption,
   date: Date,
+  methodCode: CalculationMethodCode = 'KARACHI',
+  madhab: MadhabCode = 'HANAFI',
 ): TimedPrayer[] {
   const coordinates = new Coordinates(district.latitude, district.longitude);
-  const parameters = CalculationMethod.Karachi();
-  parameters.madhab = Madhab.Hanafi;
+  const parameters = resolveCalculationParams(methodCode, madhab);
   const times = new PrayerTimes(coordinates, date, parameters);
   return [
     { name: 'fajr', date: times.fajr },

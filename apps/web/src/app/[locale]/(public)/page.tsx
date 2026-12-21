@@ -1,4 +1,5 @@
 import { HeroSection } from '@/components/template/sections/hero';
+import { HomeAmbience } from '@/components/template/home-ambience';
 import { AboutSection } from '@/components/template/sections/about';
 import { HistorySection } from '@/components/template/sections/history';
 import { MahfilSection } from '@/components/template/sections/mahfil';
@@ -69,6 +70,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
 
   return (
     <>
+      <HomeAmbience />
       <HeroSection locale={locale} todayISO={todayDhakaISO()} />
       <AboutSection locale={locale} pirs={tplPirs} />
       <HistorySection locale={locale} entries={tplTimeline} />

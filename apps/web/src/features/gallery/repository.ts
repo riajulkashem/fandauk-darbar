@@ -16,6 +16,7 @@ interface ApiMedia {
   duration_label: string;
   guardian_consent: boolean;
   tone: string;
+  file: string | null;
 }
 
 interface ApiAlbum {
@@ -39,6 +40,7 @@ const mapAlbum = (a: ApiAlbum): Album => ({
     durationLabel: m.duration_label || undefined,
     guardianConsent: m.guardian_consent,
     tone: m.tone as MediaTone,
+    fileUrl: m.file ?? undefined,
   })),
 });
 

@@ -91,6 +91,42 @@ function personById(id: string): Person | undefined {
   return demoPersons.find((p) => p.id === id);
 }
 
+export interface PagedResult<T> {
+  items: T[];
+  count: number;
+  page: number;
+  pageSize: number;
+}
+
+function parsePage<T, R>(
+  data: unknown,
+  page: number,
+  pageSize: number,
+  map: (row: T) => R,
+): PagedResult<R> {
+  const obj = data as { count?: number; results?: T[] } | null;
+  if (obj && typeof obj === 'object' && Array.isArray(obj.results)) {
+    return {
+      items: obj.results.map(map),
+      count: typeof obj.count === 'number' ? obj.count : obj.results.length,
+      page,
+      pageSize,
+    };
+  }
+  const rows = asList<T>(data);
+  return { items: rows.map(map), count: rows.length, page, pageSize };
+}
+
+function sliceMock<T>(rows: T[], page: number, pageSize: number): PagedResult<T> {
+  const start = (Math.max(1, page) - 1) * pageSize;
+  return {
+    items: rows.slice(start, start + pageSize),
+    count: rows.length,
+    page: Math.max(1, page),
+    pageSize,
+  };
+}
+
 export interface MonthlyFlow {
   /** YYYY-MM */
   month: string;
@@ -771,6 +807,21 @@ export const adminRepository = {
   albums: (role: AdminRole) => mockAdminRepository.albums(role),
   contactInfo: (role: AdminRole) => mockAdminRepository.contactInfo(role),
 
+  /**
+   * CMS composites (home intro / about / history) from the public seams.
+   * No outer withApiFallback: contentRepository already falls back to
+   * mock (and logs) once — nesting doubled the log lines and, in
+   * production, re-ran the failing request.
+   */
+  homeIntro: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.homeIntro() : null,
+
+  aboutContent: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.about() : null,
+
+  historyEntries: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.history() : [],
+
   contentPages: (role: AdminRole) =>
     withApiFallback(async () => {
       if (!canViewModule(role, 'content')) return [];
@@ -779,16 +830,55 @@ export const adminRepository = {
         slug: string;
         title_bn: string;
         title_en: string;
+        body_bn?: string;
+        body_en?: string;
         status: string;
         verify: boolean;
+        updated_at?: string;
       }>(data).map((p) => ({
         id: p.slug,
         title: { bn: p.title_bn, en: p.title_en },
         slug: `/${p.slug}`,
         status: (p.status === 'published' ? 'published' : 'draft') as ContentPageRow['status'],
         verify: p.verify || undefined,
+        body: { bn: p.body_bn ?? '', en: p.body_en ?? '' },
+        updatedAt: p.updated_at,
       }));
     }, async () => mockAdminRepository.contentPages(role)),
+
+  inboxPaged: (role: AdminRole, page = 1, pageSize = 20): Promise<PagedResult<InboxItem>> =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'inbox')) return { items: [], count: 0, page, pageSize };
+      const data = await apiJson<unknown>(
+        `/api/v1/admin/inbox/?page=${page}&page_size=${pageSize}`,
+      );
+      return parsePage<
+        {
+          id: string;
+          kind: InboxItem['kind'];
+          title: { bn: string; en: string };
+          requester: string;
+          mobile?: string;
+          summary: { bn: string; en: string };
+          dateISO: string;
+          status: InboxItem['status'];
+          _kind: InboxItem['rawKind'];
+          ref_id: number;
+        },
+        InboxItem
+      >(data, page, pageSize, (i) => ({
+        id: String(i.ref_id),
+        kind: i.kind,
+        title: i.title,
+        requester: { bn: i.requester, en: i.requester },
+        mobile: i.mobile,
+        summary: i.summary,
+        dateISO: i.dateISO,
+        status: i.status,
+        refId: String(i.ref_id),
+        rawKind: i._kind,
+      }));
+    }, async () => sliceMock(await mockAdminRepository.inbox(role), page, pageSize)),
 
   inbox: (role: AdminRole) =>
     withApiFallback(async () => {
@@ -884,6 +974,34 @@ export const adminRepository = {
       }));
     }, async () => mockAdminRepository.campaigns(role)),
 
+  usersPaged: (role: AdminRole, page = 1, pageSize = 20): Promise<PagedResult<StaffUser>> =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'users')) return { items: [], count: 0, page, pageSize };
+      const data = await apiJson<unknown>(
+        `/api/v1/admin/users/?page=${page}&page_size=${pageSize}`,
+      );
+      return parsePage<
+        {
+          id: string;
+          name: { bn: string; en: string };
+          email: string;
+          role: StaffUser['role'];
+          status: StaffUser['status'];
+          lastLoginISO: string;
+          person_code: string | null;
+        },
+        StaffUser
+      >(data, page, pageSize, (u) => ({
+        id: u.id,
+        personId: u.person_code ?? undefined,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        status: u.status,
+        lastLoginISO: u.lastLoginISO,
+      }));
+    }, async () => sliceMock(await mockAdminRepository.users(role), page, pageSize)),
+
   users: (role: AdminRole) =>
     withApiFallback(async () => {
       if (!canViewModule(role, 'users')) return [];
@@ -906,6 +1024,15 @@ export const adminRepository = {
         lastLoginISO: u.lastLoginISO,
       }));
     }, async () => mockAdminRepository.users(role)),
+
+  auditPaged: (role: AdminRole, page = 1, pageSize = 20): Promise<PagedResult<AuditEntry>> =>
+    withApiFallback(async () => {
+      if (!canViewModule(role, 'audit')) return { items: [], count: 0, page, pageSize };
+      const data = await apiJson<unknown>(
+        `/api/v1/admin/audit/?page=${page}&page_size=${pageSize}`,
+      );
+      return parsePage<AuditEntry, AuditEntry>(data, page, pageSize, (a) => a);
+    }, async () => sliceMock(await mockAdminRepository.audit(role), page, pageSize)),
 
   audit: (role: AdminRole) =>
     withApiFallback(async () => {

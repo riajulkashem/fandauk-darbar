@@ -42,6 +42,8 @@ export interface NisabRates {
 /** Admin-configurable tool settings (mock now, API later — plan §6). */
 export interface PrayerSettings {
   methodLabel: Record<Locale, string>;
+  methodCode?: 'KARACHI' | 'MUSLIM_WORLD_LEAGUE' | 'EGYPTIAN' | 'UMM_AL_QURA' | 'ISNA';
+  madhab?: 'HANAFI' | 'SHAFI';
   hijriOffsetDays: number;
   nisab: NisabRates;
 }

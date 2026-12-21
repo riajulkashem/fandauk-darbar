@@ -100,30 +100,32 @@ export function Footer({ locale, contact }: { locale: Locale; contact?: ContactI
       : cleanPath;
 
   const linkCls =
-    'block py-1 text-[12.5px] muted transition-all hover:translate-x-0.5 hover:text-[var(--accent-champagne)]';
+    'group flex items-center gap-1.5 py-1.5 text-[12.5px] muted transition-all duration-200 hover:translate-x-1 hover:text-[var(--accent-champagne)]';
 
   return (
     <footer id="site-footer" className="print:hidden">
       <div
-        className="glass-soft mt-8 border-t"
+        className="glass-soft mt-10 border-t"
         style={{ borderColor: 'var(--glass-border)' }}
       >
         <div className="hairline" />
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.3fr]">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.55fr_1fr_1fr_1fr_1.35fr]">
           {/* Brand */}
           <div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
               <span
-                className="flex h-10 w-10 items-center justify-center rounded-xl"
+                className="flex h-11 w-11 items-center justify-center rounded-xl"
                 style={{
-                  background: 'var(--secondary)',
+                  background:
+                    'linear-gradient(135deg,var(--emerald-deep),var(--secondary))',
                   border: '1px solid var(--accent-gold)',
+                  boxShadow: 'inset 0 1px 0 rgba(243,217,139,0.24)',
                   color: 'var(--accent-champagne)',
                 }}
               >
                 <TplIcon name="star" size={20} />
               </span>
-              <div className="text-[15px] font-bold">
+              <div className={`text-[15.5px] font-bold tracking-tight ${locale === 'bn' ? 'font-bnD' : ''}`}>
                 {loc(
                   {
                     bn: 'ফান্দাউক দরবার শরীফ',
@@ -133,7 +135,7 @@ export function Footer({ locale, contact }: { locale: Locale; contact?: ContactI
                 )}
               </div>
             </div>
-            <p className="muted mt-3 text-[12.5px] leading-relaxed">
+            <p className="muted mt-3.5 text-[12.5px] leading-relaxed">
               {loc(
                 {
                   bn: 'ফান্দাউক, নাসিরনগর, ব্রাহ্মণবাড়িয়া, বাংলাদেশ। শরীয়ত, মারেফত ও মানবতার সেবায় নিবেদিত ঐতিহ্যবাহী মারকায।',
@@ -142,7 +144,14 @@ export function Footer({ locale, contact }: { locale: Locale; contact?: ContactI
                 locale,
               )}
             </p>
-            <div className="gold-text font-ar mt-4 text-lg" dir="rtl">
+            <div
+              className="gold-text font-ar mt-5 rounded-xl border-r-2 px-3.5 py-2.5 text-lg leading-loose"
+              dir="rtl"
+              style={{
+                background: 'var(--secondary)',
+                borderColor: 'var(--accent-gold)',
+              }}
+            >
               أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ
             </div>
           </div>
@@ -150,8 +159,8 @@ export function Footer({ locale, contact }: { locale: Locale; contact?: ContactI
           {/* Grouped links (merged navbar categories) */}
           {GROUPS.map((group) => (
             <nav key={group.title.en} aria-label={loc(group.title, locale)}>
-              <h2 className="gold-text mb-4 flex items-center gap-2 text-[12px] font-bold">
-                <TplIcon name="star" size={12} />
+              <h2 className={`gold-text mb-4 flex items-center gap-2 text-[12px] font-bold ${locale === 'en' ? 'uppercase tracking-wider' : ''}`}>
+                <TplIcon name="star" size={11} />
                 {loc(group.title, locale)}
               </h2>
               {group.links.map(([path, label]) => (
@@ -160,6 +169,10 @@ export function Footer({ locale, contact }: { locale: Locale; contact?: ContactI
                   href={withLocale(locale, path)}
                   className={linkCls}
                 >
+                  <span
+                    className="h-1 w-1 rounded-full opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+                    style={{ background: 'var(--accent-gold)' }}
+                  />
                   {loc(label, locale)}
                 </Link>
               ))}
@@ -168,17 +181,21 @@ export function Footer({ locale, contact }: { locale: Locale; contact?: ContactI
 
           {/* Contact */}
           <div>
-            <h2 className="gold-text mb-4 flex items-center gap-2 text-[12px] font-bold">
-              <TplIcon name="pin" size={12} />
+            <h2 className={`gold-text mb-4 flex items-center gap-2 text-[12px] font-bold ${locale === 'en' ? 'uppercase tracking-wider' : ''}`}>
+              <TplIcon name="pin" size={11} />
               {loc({ bn: 'যোগাযোগ', en: 'Contact' }, locale)}
             </h2>
-            <div className="space-y-2.5 text-[12.5px]">
-              <p className="muted flex items-start gap-2 leading-relaxed">
-                <TplIcon
-                  name="pin"
-                  size={14}
-                  className="gold-text mt-0.5 flex-none"
-                />
+            <div className="space-y-3 text-[12.5px]">
+              <p className="muted flex items-start gap-2.5 leading-relaxed">
+                <span
+                  className="gold-text mt-0.5 flex h-7 w-7 flex-none items-center justify-center rounded-lg border"
+                  style={{
+                    background: 'var(--secondary)',
+                    borderColor: 'var(--glass-border)',
+                  }}
+                >
+                  <TplIcon name="pin" size={13} />
+                </span>
                 <span>
                   {loc(
                     {
@@ -190,21 +207,45 @@ export function Footer({ locale, contact }: { locale: Locale; contact?: ContactI
                 </span>
               </p>
               {(contact?.phones ?? ['+880 1711-234567']).map((phone) => (
-                <p key={phone} className="flex items-center gap-2">
-                  <TplIcon name="phone" size={14} className="gold-text flex-none" />
+                <p key={phone} className="flex items-center gap-2.5">
+                  <span
+                    className="gold-text flex h-7 w-7 flex-none items-center justify-center rounded-lg border"
+                    style={{
+                      background: 'var(--secondary)',
+                      borderColor: 'var(--glass-border)',
+                    }}
+                  >
+                    <TplIcon name="phone" size={13} />
+                  </span>
                   <span className="font-bold" dir="ltr">
                     {clean(phone)}
                   </span>
                 </p>
               ))}
-              <p className="flex items-center gap-2">
-                <TplIcon name="mail" size={14} className="gold-text flex-none" />
+              <p className="flex items-center gap-2.5">
+                <span
+                  className="gold-text flex h-7 w-7 flex-none items-center justify-center rounded-lg border"
+                  style={{
+                    background: 'var(--secondary)',
+                    borderColor: 'var(--glass-border)',
+                  }}
+                >
+                  <TplIcon name="mail" size={13} />
+                </span>
                 <span className="font-bold">
                   {contact ? clean(loc(contact.email, locale)) : 'info@fandaukdarbar.org'}
                 </span>
               </p>
-              <p className="muted flex items-center gap-2">
-                <TplIcon name="clock" size={14} className="gold-text flex-none" />
+              <p className="muted flex items-center gap-2.5">
+                <span
+                  className="gold-text flex h-7 w-7 flex-none items-center justify-center rounded-lg border"
+                  style={{
+                    background: 'var(--secondary)',
+                    borderColor: 'var(--glass-border)',
+                  }}
+                >
+                  <TplIcon name="clock" size={13} />
+                </span>
                 <span>
                   {contact
                     ? clean(loc(contact.officeHours, locale))

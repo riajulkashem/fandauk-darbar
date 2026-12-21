@@ -55,6 +55,15 @@ export function WebglBg() {
     const reduced = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches;
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const lowEnd =
+      (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) ||
+      (typeof nav.hardwareConcurrency === 'number' &&
+        nav.hardwareConcurrency <= 4);
+    if (reduced || lowEnd) {
+      canvas.style.display = 'none';
+      return;
+    }
     let disposed = false;
     let raf = 0;
 

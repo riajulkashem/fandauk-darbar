@@ -5,7 +5,7 @@
  * phase 3 wires it to the API through the activities repository.
  */
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import {
   fieldInputClass,
 } from '@/components/ui/form-field';
 import { cn } from '@/lib/utils';
+import { AppSelect } from '@/components/ui/app-select';
 import { API_ENABLED, apiJson } from '@/lib/api';
 import {
   safarRegistrationSchema,
@@ -38,6 +39,7 @@ export function SafarRegistrationForm({
   const [submitError, setSubmitError] = useState(false);
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -119,12 +121,20 @@ export function SafarRegistrationForm({
         </FormField>
 
         <FormField label={t('trip')} htmlFor="safar-trip" error={errorText(errors.trip?.message)}>
-          <select id="safar-trip" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.trip?.message)))} aria-invalid={Boolean(errors.trip)} {...register('trip')}>
-            <option value="" disabled>—</option>
-            {trips.map((trip) => (
-              <option key={trip.id} value={trip.id}>{trip.label}</option>
-            ))}
-          </select>
+          <Controller
+            control={control}
+            name="trip"
+            render={({ field }) => (
+              <AppSelect
+                id="safar-trip"
+                value={field.value}
+                onChange={field.onChange}
+                invalid={Boolean(errorText(errors.trip?.message))}
+                placeholder="—"
+                options={trips.map((trip) => ({ value: trip.id, label: trip.label }))}
+              />
+            )}
+          />
         </FormField>
 
         <FormField label={t('partySize')} htmlFor="safar-party" error={errorText(errors.partySize?.message)}>

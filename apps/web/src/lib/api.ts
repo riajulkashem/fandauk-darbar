@@ -85,14 +85,15 @@ export async function withApiFallback<T>(
   try {
     return await remote();
   } catch (error) {
-    // Never mask an API failure silently in development: mock data is a
-    // fallback, not a silent substitute for the real backend.
-    if (process.env.NODE_ENV !== 'production') {
-      console.error(
-        '[withApiFallback] API producer failed — falling back to mock data:',
-        error,
-      );
+    // Production must NEVER silently substitute demo/template data for a
+    // failed API call — bubble the error to the nearest error.tsx boundary.
+    if (process.env.NODE_ENV === 'production') {
+      throw error;
     }
+    console.error(
+      '[withApiFallback] API producer failed — falling back to mock data:',
+      error,
+    );
     return fallback();
   }
 }

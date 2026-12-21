@@ -12,6 +12,7 @@ import {
 } from './mock';
 import type {
   AboutContent,
+  CmsPage,
   ContactInfo,
   HistoryEntry,
   Notice,
@@ -94,6 +95,8 @@ export interface ContentRepository {
   history: () => Promise<HistoryEntry[]>;
   contact: () => Promise<ContactInfo>;
   homeIntro: () => Promise<Record<Locale, string>>;
+  /** Published CMS page by slug, or null (drafts/missing never leak). */
+  pageBySlug: (slug: string) => Promise<CmsPage | null>;
 }
 
 export const contentRepository: ContentRepository = {
@@ -118,6 +121,30 @@ export const contentRepository: ContentRepository = {
       () => apiJson<Record<Locale, string>>('/api/v1/content/home-intro/'),
       getHomeIntro,
     ),
+  pageBySlug: (slug) =>
+    withApiFallback(async () => {
+      try {
+        const p = await apiJson<{
+          slug: string;
+          title_bn: string;
+          title_en: string;
+          body_bn: string;
+          body_en: string;
+          status: string;
+          updated_at?: string;
+        }>(`/api/v1/content/pages/${encodeURIComponent(slug)}/`);
+        if (p.status !== 'published') return null;
+        return {
+          slug: p.slug,
+          title: { bn: p.title_bn, en: p.title_en },
+          body: { bn: p.body_bn, en: p.body_en },
+          status: 'published' as const,
+          updatedAt: p.updated_at,
+        };
+      } catch {
+        return null;
+      }
+    }, async () => null),
 };
 
 // Retained for callers that imported the mock-shaped helpers directly.

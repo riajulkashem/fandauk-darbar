@@ -1,10 +1,12 @@
 from rest_framework import serializers
 
+from apps.core.serializers import AuditedModelSerializer, related_slug
+
 from .models import SafarExpense, SafarParticipant, SafarRegistration, SafarTrip
 
 
-class SafarParticipantSerializer(serializers.ModelSerializer):
-    person_code = serializers.SlugField(source="person.code", read_only=True, default=None)
+class SafarParticipantSerializer(AuditedModelSerializer):
+    person_code = related_slug("person.code")
     payment_status = serializers.SerializerMethodField()
 
     class Meta:
@@ -25,15 +27,15 @@ class SafarParticipantSerializer(serializers.ModelSerializer):
         return data
 
 
-class SafarExpenseSerializer(serializers.ModelSerializer):
+class SafarExpenseSerializer(AuditedModelSerializer):
     class Meta:
         model = SafarExpense
         fields = "__all__"
 
 
-class SafarTripSerializer(serializers.ModelSerializer):
+class SafarTripSerializer(AuditedModelSerializer):
     participants = serializers.SerializerMethodField()
-    expenses = SafarExpenseSerializer(many=True, read_only=True)
+    expenses = serializers.SerializerMethodField()
 
     class Meta:
         model = SafarTrip
@@ -41,16 +43,23 @@ class SafarTripSerializer(serializers.ModelSerializer):
 
     def get_participants(self, obj):
         role = self.context.get("role")
-        qs = obj.participants.select_related("person").all()
+        if role in ("super_admin", "accountant"):
+            qs = obj.participants.select_related("person").all()
+            return SafarParticipantSerializer(qs, many=True, context=self.context).data
         if role == "donor_member":
-            profile = self.context.get("profile")
-            person = getattr(profile, "person", None)
-            qs = qs.filter(person=person) if person else qs.none()
-        return SafarParticipantSerializer(qs, many=True, context=self.context).data
+            person = self.context.get("person")
+            qs = obj.participants.select_related("person").filter(person=person) if person else obj.participants.none()
+            return SafarParticipantSerializer(qs, many=True, context=self.context).data
+        return []
+
+    def get_expenses(self, obj):
+        if self.context.get("role") in ("super_admin", "accountant"):
+            return SafarExpenseSerializer(obj.expenses.all(), many=True).data
+        return []
 
 
-class SafarRegistrationSerializer(serializers.ModelSerializer):
-    trip_slug = serializers.SlugField(source="trip.slug", read_only=True, default=None)
+class SafarRegistrationSerializer(AuditedModelSerializer):
+    trip_slug = related_slug("trip.slug")
 
     class Meta:
         model = SafarRegistration

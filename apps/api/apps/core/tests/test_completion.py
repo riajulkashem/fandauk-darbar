@@ -151,7 +151,9 @@ def test_gallery_media_upload(make_user, settings, tmp_path):
     )
     editor = make_user("ed@test.local", Role.CONTENT_EDITOR)
     accountant = make_user("acc@test.local", Role.ACCOUNTANT)
-    upload = SimpleUploadedFile("photo.png", b"fake-png-bytes", content_type="image/png")
+    upload = SimpleUploadedFile(
+        "photo.png", b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR", content_type="image/png"
+    )
     resp = client_for(editor).post(
         f"/api/v1/content/gallery-albums/{album.album_id}/media/",
         {"file": upload, "guardian_consent": "true"},

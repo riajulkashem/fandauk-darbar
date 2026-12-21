@@ -223,6 +223,10 @@ export interface ContentPageRow {
   slug: string;
   status: 'published' | 'draft';
   verify?: boolean;
+  /** API mode: body text for the CMS editor (mock rows omit it). */
+  body?: L;
+  /** API mode: last-updated timestamp for the list row. */
+  updatedAt?: string;
 }
 
 export interface AdminSettings {

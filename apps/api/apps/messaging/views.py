@@ -1,6 +1,7 @@
 """Messaging API: editor+super only. Sends enqueue Celery dispatch."""
 
 from celery import current_app
+from django.db import transaction
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -27,18 +28,19 @@ class CampaignViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def send(self, request, pk=None):
         campaign = self.get_object()
-        contacts = Contact.objects.filter(opted_in=True)
-        campaign.recipients = contacts.count()
-        campaign.save(update_fields=["recipients"])
-        # Queue one delivery row per consented contact on the channel.
-        MessageDelivery.objects.filter(campaign=campaign).delete()
-        MessageDelivery.objects.bulk_create(
-            [
-                MessageDelivery(campaign=campaign, contact=c)
-                for c in contacts
-                if campaign.channel in (c.channels or [])
-            ]
-        )
+        contacts = [
+            c
+            for c in Contact.objects.filter(opted_in=True)
+            if campaign.channel in (c.channels or [])
+        ]
+        with transaction.atomic():
+            campaign.recipients = len(contacts)
+            campaign.save(update_fields=["recipients"])
+            # Queue one delivery row per consented contact subscribed to this channel.
+            MessageDelivery.objects.filter(campaign=campaign).delete()
+            MessageDelivery.objects.bulk_create(
+                [MessageDelivery(campaign=campaign, contact=c) for c in contacts]
+            )
         if current_app.conf.task_always_eager:
             dispatch_campaign(campaign.id)
         else:

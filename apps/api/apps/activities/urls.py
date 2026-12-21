@@ -1,8 +1,5 @@
-from rest_framework.routers import DefaultRouter
+from apps.core.routing import router_urls
 
 from .views import ActivityViewSet
 
-router = DefaultRouter()
-router.register("activities", ActivityViewSet, basename="activities")
-
-urlpatterns = router.urls
+urlpatterns = router_urls({"activities": ActivityViewSet})

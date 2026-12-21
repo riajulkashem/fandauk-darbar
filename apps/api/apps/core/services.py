@@ -1,6 +1,17 @@
-"""Cross-cutting services: audit logging."""
+"""Cross-cutting services: audit logging, bilingual payloads, settings."""
 
-from .models import AuditLog
+from .models import AuditLog, SiteSetting
+
+
+def bilingual(bn, en=None) -> dict:
+    """One {bn, en} payload; omit ``en`` when both locales share a value."""
+    return {"bn": bn, "en": bn if en is None else en}
+
+
+def get_setting(key, default=None):
+    """SiteSetting value by key; missing/falsy values fall back to default."""
+    row = SiteSetting.objects.filter(key=key).first()
+    return row.value if row and row.value else default
 
 
 def log_audit(actor, kind, action, target=None, before=None, after=None):

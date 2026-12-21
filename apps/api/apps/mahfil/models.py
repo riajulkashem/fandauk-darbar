@@ -2,8 +2,10 @@
 
 from django.db import models
 
+from apps.core.models import AuditedModel, VerifiableModel
 
-class Mahfil(models.Model):
+
+class Mahfil(VerifiableModel):
     class Type(models.TextChoices):
         ANNUAL = "annual", "Annual"
         MONTHLY = "monthly", "Monthly"
@@ -28,24 +30,26 @@ class Mahfil(models.Model):
     venue_en = models.CharField(max_length=200)
     time_label = models.CharField(max_length=80, blank=True, default="")
     status = models.CharField(max_length=12, choices=Status.choices, db_index=True)
-    verify = models.BooleanField(default=False)
 
     class Meta:
-        ordering = ["date"]
+        ordering = ["date", "id"]
 
     def __str__(self):
         return self.code
 
 
-class MahfilSlot(models.Model):
+class MahfilSlot(AuditedModel):
     mahfil = models.OneToOneField(Mahfil, on_delete=models.CASCADE, related_name="slot")
     code = models.SlugField(max_length=64, unique=True)
 
+    class Meta:
+        ordering = ["id"]
+
     def __str__(self):
         return self.code
 
 
-class BookingRequest(models.Model):
+class BookingRequest(AuditedModel):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
         CONFIRMED = "confirmed", "Confirmed"
@@ -74,7 +78,6 @@ class BookingRequest(models.Model):
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True
     )
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-id"]

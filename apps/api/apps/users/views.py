@@ -10,12 +10,15 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
+from django.db import transaction
+from django.db.models import Q, Sum
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import serializers, status, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 logger = logging.getLogger(__name__)
@@ -25,7 +28,7 @@ from apps.donations.serializers import DonationSerializer
 
 from .authentication import TOKEN_COOKIE_NAME
 from .models import Person
-from .permissions import IsFinanceReader, get_role
+from .permissions import IsFinanceReader, get_person, get_profile, get_role
 from .serializers import PersonSerializer, ProfileSerializer
 
 
@@ -34,6 +37,8 @@ class TokenLoginView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
 
     def post(self, request):
         email = (request.data.get("email") or "").strip()
@@ -118,22 +123,25 @@ class MeUpdateSerializer(serializers.Serializer):
         return value
 
 
+def _me_payload(user):
+    profile = get_profile(user)
+    return {
+        "email": user.email,
+        "role": get_role(user),
+        "profile": ProfileSerializer(profile).data if profile else {},
+        "person": _person_payload(get_person(user)),
+    }
+
+
 class MeView(APIView):
     """Current user: GET profile summary; PATCH own email/person fields."""
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        profile = request.user.profile if hasattr(request.user, "profile") else None
-        return Response(
-            {
-                "email": request.user.email,
-                "role": get_role(request.user),
-                "profile": ProfileSerializer(profile).data if profile else {},
-                "person": _person_payload(profile.person if profile else None),
-            }
-        )
+        return Response(_me_payload(request.user))
 
+    @transaction.atomic
     def patch(self, request):
         serializer = MeUpdateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -146,7 +154,7 @@ class MeView(APIView):
 
         person_fields = {k: v for k, v in data.items() if k != "email"}
         if person_fields:
-            profile = getattr(user, "profile", None)
+            profile = get_profile(user)
             person = profile.person if profile else None
             if person is None:
                 person = Person(code=f"user-{user.pk}")
@@ -158,15 +166,25 @@ class MeView(APIView):
             if profile is not None and profile.person_id != person.pk:
                 profile.save(update_fields=["person"])
 
-        profile = user.profile if hasattr(user, "profile") else None
-        return Response(
-            {
-                "email": user.email,
-                "role": get_role(user),
-                "profile": ProfileSerializer(profile).data if profile else {},
-                "person": _person_payload(profile.person if profile else None),
-            }
-        )
+        return Response(_me_payload(user))
+
+
+def _apply_new_password(user, new_password, keep_token=None):
+    """Validate + set a new password and revoke other tokens.
+
+    Returns validation error messages, or None on success.
+    """
+    try:
+        validate_password(new_password, user)
+    except DjangoValidationError as exc:
+        return list(exc.messages)
+    user.set_password(new_password)
+    user.save(update_fields=["password"])
+    tokens = Token.objects.filter(user=user)
+    if keep_token is not None:
+        tokens = tokens.exclude(pk=keep_token.pk)
+    tokens.delete()
+    return None
 
 
 class ChangePasswordSerializer(serializers.Serializer):
@@ -188,19 +206,15 @@ class ChangePasswordView(APIView):
                 {"detail": "Current password is incorrect."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        try:
-            validate_password(serializer.validated_data["new_password"], user)
-        except DjangoValidationError as exc:
+        errors = _apply_new_password(
+            user,
+            serializer.validated_data["new_password"],
+            keep_token=request.auth if isinstance(request.auth, Token) else None,
+        )
+        if errors is not None:
             return Response(
-                {"new_password": list(exc.messages)},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"new_password": errors}, status=status.HTTP_400_BAD_REQUEST
             )
-        user.set_password(serializer.validated_data["new_password"])
-        user.save(update_fields=["password"])
-        tokens = Token.objects.filter(user=user)
-        if isinstance(request.auth, Token):
-            tokens = tokens.exclude(pk=request.auth.pk)
-        tokens.delete()
         return Response({"detail": "Password changed."})
 
 
@@ -209,6 +223,8 @@ class PasswordResetRequestView(APIView):
 
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset"
 
     def post(self, request):
         email = (request.data.get("email") or "").strip()
@@ -266,27 +282,37 @@ class PasswordResetConfirmView(APIView):
             return invalid
         if not default_token_generator.check_token(user, serializer.validated_data["token"]):
             return invalid
-        try:
-            validate_password(serializer.validated_data["new_password"], user)
-        except DjangoValidationError as exc:
+        errors = _apply_new_password(user, serializer.validated_data["new_password"])
+        if errors is not None:
             return Response(
-                {"new_password": list(exc.messages)},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"new_password": errors}, status=status.HTTP_400_BAD_REQUEST
             )
-        user.set_password(serializer.validated_data["new_password"])
-        user.save(update_fields=["password"])
-        Token.objects.filter(user=user).delete()
         return Response({"detail": "Password reset. Please sign in."})
 
 
 class PersonViewSet(viewsets.ModelViewSet):
     """Members directory — finance roles only (private records)."""
 
-    queryset = Person.objects.all()
     serializer_class = PersonSerializer
     permission_classes = [IsFinanceReader]
     filterset_fields = ["code"]
     search_fields = ["name_bn", "name_en", "mobile"]
+
+    def get_queryset(self):
+        # Serializer reads memberships + total_given per person;
+        # prefetch/annotate here to keep the list at constant queries.
+        # Explicit order_by: annotate() drops Meta ordering, which
+        # would reintroduce UnorderedObjectListWarning on pagination.
+        return (
+            Person.objects.prefetch_related("memberships__project")
+            .annotate(
+                total_given=Sum(
+                    "donations__amount",
+                    filter=Q(donations__status=Donation.Status.VERIFIED),
+                )
+            )
+            .order_by("code")
+        )
 
 
 class DonorMeView(APIView):
@@ -295,21 +321,36 @@ class DonorMeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        profile = getattr(request.user, "profile", None)
-        if not profile or not profile.person:
+        person = get_person(request.user)
+        if person is None:
+            # Authenticated account with no linked Person (staff roles,
+            # or a donor_member not yet linked): not a missing URL, so
+            # answer 200 with an empty profile — like DonorDonationsView
+            # / DonorMembershipsView answer []. A 404 here made every
+            # caller (e.g. the public donation form's best-effort
+            # name prefill) log a bogus "not found" and fall back to
+            # mock data.
             return Response(
-                {"detail": "No donor profile for this account."},
-                status=status.HTTP_404_NOT_FOUND,
+                {
+                    "id": None,
+                    "code": "",
+                    "name_bn": "",
+                    "name_en": "",
+                    "mobile": "",
+                    "village_bn": "",
+                    "village_en": "",
+                    "memberships": [],
+                    "total_given": "0.00",
+                }
             )
-        person = profile.person
         data = PersonSerializer(person).data
         data["memberships"] = [
             {
                 "id": m.id,
                 "kind": m.kind,
                 "project_code": m.project.code if m.project else None,
-                "since_bn": m.since_bn or f"{m.since_year} থেকে" if m.since_year else "",
-                "since_en": m.since_en or f"Since {m.since_year}" if m.since_year else "",
+                "since_bn": m.since_bn or (f"{m.since_year} থেকে" if m.since_year else ""),
+                "since_en": m.since_en or (f"Since {m.since_year}" if m.since_year else ""),
             }
             for m in person.memberships.all()
         ]
@@ -322,11 +363,11 @@ class DonorDonationsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        profile = getattr(request.user, "profile", None)
-        if not profile or not profile.person:
+        person = get_person(request.user)
+        if person is None:
             return Response([])
         qs = Donation.objects.filter(
-            person=profile.person, status=Donation.Status.VERIFIED
+            person=person, status=Donation.Status.VERIFIED
         ).select_related("receipt")
         return Response(DonationSerializer(qs, many=True).data)
 
@@ -335,8 +376,8 @@ class DonorMembershipsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        profile = getattr(request.user, "profile", None)
-        if not profile or not profile.person:
+        person = get_person(request.user)
+        if person is None:
             return Response([])
         return Response(
             [
@@ -348,6 +389,6 @@ class DonorMembershipsView(APIView):
                     "since_en": m.since_en,
                     "status": m.status,
                 }
-                for m in profile.person.memberships.all()
+                for m in person.memberships.all()
             ]
         )

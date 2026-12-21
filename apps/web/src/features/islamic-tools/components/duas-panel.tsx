@@ -1,12 +1,11 @@
 'use client';
 
 /**
- * Duas panel — exact port of the template's duasPanel() accordion
- * over the template's DUAS data.
+ * Duas panel — intentionally empty until scholars approve a verified source
+ * (decision D8 / D-B). Never falls back to unapproved template duas.
  */
 import { useState } from 'react';
 import type { Locale } from '@/i18n/routing';
-import { DUAS } from '@/lib/template-data';
 import { bnD, loc } from '@/lib/template';
 import { TplIcon } from '@/components/template/tpl-icon';
 import type { DuaCategory } from '../types';
@@ -16,7 +15,7 @@ export function DuasPanel({
   duas,
 }: {
   locale: Locale;
-  /** API mode: repository categories flattened to the template shape. */
+  /** API mode: scholar-approved categories only; empty renders the review notice. */
   duas?: DuaCategory[];
 }) {
   const L = (v: { bn: string; en: string }) => loc(v, locale);
@@ -32,7 +31,23 @@ export function DuasPanel({
             ref: { bn: d.source ?? '', en: d.source ?? '' },
           })),
         )
-      : DUAS;
+      : [];
+
+  if (items.length === 0) {
+    return (
+      <div
+        className="glass-soft rounded-2xl p-6 text-center"
+        data-testid="duas-empty-state"
+      >
+        <p className="text-[14px] font-medium leading-relaxed">
+          {L({
+            bn: 'শরঈ পর্যালোচনাধীন — আলেমদের অনুমোদনের পর দুআ প্রকাশ করা হবে।',
+            en: 'Under scholarly review — duas will be published after approval.',
+          })}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">

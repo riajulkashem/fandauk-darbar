@@ -10,10 +10,11 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { fdsToast } from '@/components/template/toast';
+import { AppSelect } from '@/components/ui/app-select';
 import { API_ENABLED, apiFetch, apiJson } from '@/lib/api';
 import type { Locale } from '@/i18n/routing';
 
-function useAdminFormAction() {
+export function useAdminFormAction() {
   const t = useTranslations('admin');
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -52,18 +53,33 @@ function BnEnFields({
   bnLabel,
   enLabel,
   prefix,
+  bn,
+  en,
+  multiline = false,
 }: {
   bnLabel: string;
   enLabel: string;
   prefix: string;
+  /** Prefill values (CMS edit forms). */
+  bn?: string;
+  en?: string;
+  multiline?: boolean;
 }) {
   return (
     <>
       <Field label={bnLabel}>
-        <input name={`${prefix}_bn`} className="inp" required />
+        {multiline ? (
+          <textarea name={`${prefix}_bn`} className="inp" rows={3} required defaultValue={bn} />
+        ) : (
+          <input name={`${prefix}_bn`} className="inp" required defaultValue={bn} />
+        )}
       </Field>
       <Field label={enLabel}>
-        <input name={`${prefix}_en`} className="inp" dir="ltr" />
+        {multiline ? (
+          <textarea name={`${prefix}_en`} className="inp" rows={3} dir="ltr" defaultValue={en} />
+        ) : (
+          <input name={`${prefix}_en`} className="inp" dir="ltr" defaultValue={en} />
+        )}
       </Field>
     </>
   );
@@ -115,19 +131,16 @@ export function LedgerEntryForm({
       }}
     >
       <Field label={t('accounts.colFund')}>
-        <select name="fund" className="inp" required>
-          {funds.map((f) => (
-            <option key={f.code} value={f.code}>
-              {f.label}
-            </option>
-          ))}
-        </select>
+        <AppSelect name="fund" options={funds.map((f) => ({ value: f.code, label: f.label }))} />
       </Field>
       <Field label={t('accounts.colType')}>
-        <select name="kind" className="inp">
-          <option value="income">{t('status.income')}</option>
-          <option value="expense">{t('status.expense')}</option>
-        </select>
+        <AppSelect
+          name="kind"
+          options={[
+            { value: 'income', label: t('status.income') },
+            { value: 'expense', label: t('status.expense') },
+          ]}
+        />
       </Field>
       <Field label={t('accounts.colAmount')}>
         <input name="amount" type="number" min="1" step="1" className="inp" required dir="ltr" />
@@ -142,7 +155,7 @@ export function LedgerEntryForm({
           {t('actions.addEntryDemo')}
         </button>
         <button type="button" className="btn-line !px-4 !py-2 !text-[13px]" onClick={() => setOpen(false)}>
-          {t('actions.reject')}
+          {t('actions.cancel')}
         </button>
       </div>
     </form>
@@ -154,10 +167,14 @@ export function LedgerEntryForm({
 export function PrayerSettingsForm({
   methodBn,
   methodEn,
+  methodCode = 'KARACHI',
+  madhab = 'HANAFI',
   offset,
 }: {
   methodBn: string;
   methodEn: string;
+  methodCode?: string;
+  madhab?: string;
   offset: number;
 }) {
   const t = useTranslations('admin');
@@ -170,6 +187,8 @@ export function PrayerSettingsForm({
         const get = values(new FormData(e.currentTarget));
         await submit('/api/v1/islamic-tools/settings/', {
           methodLabel: { bn: get('method_bn'), en: get('method_en') },
+          methodCode: get('method_code') || 'KARACHI',
+          madhab: get('madhab') || 'HANAFI',
           hijriOffsetDays: Number(get('offset') || 0),
         }, 'PATCH');
       }}
@@ -183,9 +202,32 @@ export function PrayerSettingsForm({
       <Field label={t('settings.hijriOffsetLabel')}>
         <input name="offset" type="number" step="1" className="inp" defaultValue={offset} dir="ltr" />
       </Field>
-      <div>
+      <Field label="Method">
+        <AppSelect
+          name="method_code"
+          defaultValue={methodCode}
+          options={[
+            { value: 'KARACHI', label: 'Karachi (18°/18°)' },
+            { value: 'MUSLIM_WORLD_LEAGUE', label: 'Muslim World League' },
+            { value: 'EGYPTIAN', label: 'Egyptian' },
+            { value: 'UMM_AL_QURA', label: 'Umm al-Qura' },
+            { value: 'ISNA', label: 'ISNA' },
+          ]}
+        />
+      </Field>
+      <Field label="Madhab">
+        <AppSelect
+          name="madhab"
+          defaultValue={madhab}
+          options={[
+            { value: 'HANAFI', label: 'Hanafi' },
+            { value: 'SHAFI', label: 'Shafi' },
+          ]}
+        />
+      </Field>
+      <div className="flex items-end">
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>
@@ -217,7 +259,7 @@ export function NisabForm() {
       </Field>
       <div className="flex items-end">
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>
@@ -247,108 +289,13 @@ export function PublishTotalsForm({ initial }: { initial: boolean }) {
         {t('settings.publishTotals')}
       </label>
       <button type="submit" className="btn-soft !px-3 !py-1.5 !text-[12px]" disabled={busy}>
-        {t('actions.saved')}
+        {t('actions.save')}
       </button>
     </form>
   );
 }
 
 /* ---------------- Content create (editor/super) ---------------- */
-
-export function NoticeCreateForm() {
-  const t = useTranslations('admin');
-  const noticeT = useTranslations('noticesPage.categories');
-  const { submit, busy } = useAdminFormAction();
-  return (
-    <form
-      className="grid gap-3 sm:grid-cols-2"
-      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        const get = values(new FormData(e.currentTarget));
-        await submit('/api/v1/content/notices/', {
-          slug: get('slug'),
-          category: get('category'),
-          pinned: Boolean(get('pinned')),
-          title_bn: get('title_bn'),
-          title_en: get('title_en') || get('title_bn'),
-          body_bn: get('body_bn'),
-          body_en: get('body_en') || get('body_bn'),
-          date_label_bn: get('date_bn'),
-          date_label_en: get('date_en') || get('date_bn'),
-          date: get('date') || null,
-        });
-        e.currentTarget.reset();
-      }}
-    >
-      <Field label={t('content.colSlug')}>
-        <input name="slug" className="inp" required dir="ltr" placeholder="my-notice-slug" />
-      </Field>
-      <Field label={t('content.colCategory')}>
-        <select name="category" className="inp">
-          <option value="general">{noticeT('general')}</option>
-          <option value="mahfil">{noticeT('mahfil')}</option>
-          <option value="madrasa">{noticeT('madrasa')}</option>
-          <option value="meeting">{noticeT('meeting')}</option>
-        </select>
-      </Field>
-      <BnEnFields bnLabel={`${t('content.colTitle')} (বাংলা)`} enLabel={`${t('content.colTitle')} (English)`} prefix="title" />
-      <BnEnFields bnLabel="বিবরণ (বাংলা)" enLabel="Body (English)" prefix="body" />
-      <BnEnFields bnLabel={`${t('content.colDate')} (বাংলা)`} enLabel={`${t('content.colDate')} (English)`} prefix="date" />
-      <Field label={t('content.colDate')}>
-        <input name="date" type="date" className="inp" dir="ltr" />
-      </Field>
-      <label className="inline-flex items-center gap-2 text-[13px] font-semibold">
-        <input type="checkbox" name="pinned" value="1" className="h-4 w-4" />
-        {t('content.pinned')}
-      </label>
-      <div>
-        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-export function PageCreateForm() {
-  const t = useTranslations('admin');
-  const { submit, busy } = useAdminFormAction();
-  return (
-    <form
-      className="grid gap-3 sm:grid-cols-2"
-      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        const get = values(new FormData(e.currentTarget));
-        await submit('/api/v1/content/pages/', {
-          slug: get('slug'),
-          status: get('status') || 'draft',
-          title_bn: get('title_bn'),
-          title_en: get('title_en') || get('title_bn'),
-          body_bn: get('body_bn'),
-          body_en: get('body_en') || get('body_bn'),
-        });
-        e.currentTarget.reset();
-      }}
-    >
-      <Field label={t('content.colSlug')}>
-        <input name="slug" className="inp" required dir="ltr" placeholder="custom-page" />
-      </Field>
-      <Field label={t('content.colStatus')}>
-        <select name="status" className="inp">
-          <option value="draft">{t('status.draft')}</option>
-          <option value="published">{t('status.published')}</option>
-        </select>
-      </Field>
-      <BnEnFields bnLabel={`${t('content.colTitle')} (বাংলা)`} enLabel={`${t('content.colTitle')} (English)`} prefix="title" />
-      <BnEnFields bnLabel="বিবরণ (বাংলা)" enLabel="Body (English)" prefix="body" />
-      <div>
-        <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
-        </button>
-      </div>
-    </form>
-  );
-}
 
 /* ---------------- Mahfil create (editor/super) ---------------- */
 
@@ -433,30 +380,32 @@ export function MahfilCreateForm() {
         <input name="district_code" className="inp" required dir="ltr" placeholder="brahmanbaria" />
       </Field>
       <Field label={t('mahfilAdmin.colSlot')}>
-        <select name="status" className="inp">
-          <option value="open">{tMahfil('status.open')}</option>
-          <option value="requested">{tMahfil('status.requested')}</option>
-          <option value="booked">{tMahfil('status.booked')}</option>
-          <option value="completed">{tMahfil('status.completed')}</option>
-        </select>
+        <AppSelect
+          name="status"
+          options={(['open', 'requested', 'booked', 'completed'] as const).map((v) => ({
+            value: v,
+            label: tMahfil(`status.${v}` as 'status.open'),
+          }))}
+        />
       </Field>
       <Field label={t('fields.type')}>
-        <select name="type" className="inp">
-          <option value="monthly">{tMahfil('types.monthly')}</option>
-          <option value="annual">{tMahfil('types.annual')}</option>
-          <option value="weekly">{tMahfil('types.weekly')}</option>
-          <option value="other">{tMahfil('types.other')}</option>
-        </select>
+        <AppSelect
+          name="type"
+          options={(['monthly', 'annual', 'weekly', 'other'] as const).map((v) => ({
+            value: v,
+            label: tMahfil(`types.${v}` as 'types.monthly'),
+          }))}
+        />
       </Field>
       <Field label={t('fields.time')}>
         <input name="time_label" className="inp" dir="ltr" placeholder="3:00 PM" />
       </Field>
       <div className="flex items-end gap-2">
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
         <button type="button" className="btn-line !px-4 !py-2 !text-[13px]" onClick={() => setOpen(false)}>
-          {t('actions.reject')}
+          {t('actions.cancel')}
         </button>
       </div>
     </form>
@@ -516,10 +465,13 @@ export function CampaignComposer({
         <input name="title" className="inp" required />
       </Field>
       <Field label={t('messages.colChannel')}>
-        <select name="channel" className="inp">
-          <option value="sms">{t('messages.channel.sms')}</option>
-          <option value="whatsapp">{t('messages.channel.whatsapp')}</option>
-        </select>
+        <AppSelect
+          name="channel"
+          options={[
+            { value: 'sms', label: t('messages.channel.sms') },
+            { value: 'whatsapp', label: t('messages.channel.whatsapp') },
+          ]}
+        />
       </Field>
       <Field label={t('messages.colBody')} className="sm:col-span-2">
         <textarea name="body" className="inp" rows={3} required />
@@ -544,33 +496,52 @@ export function GalleryUploadForm({
   const t = useTranslations('admin');
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const [albumId, setAlbumId] = useState(albums[0]?.albumId ?? '');
+  const [consent, setConsent] = useState(false);
+
+  function addFiles(list: FileList | null) {
+    if (!list) return;
+    setFiles((prev) => [...prev, ...Array.from(list)]);
+  }
 
   return (
     <form
-      className="grid gap-3 sm:grid-cols-3"
+      className="grid gap-3"
       onSubmit={async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (!API_ENABLED) {
           fdsToast(t('actions.demoSubmitNote'), 'info');
           return;
         }
-        const form = e.currentTarget;
-        const fd = new FormData(form);
-        const albumId = String(fd.get('album') ?? '');
+        if (files.length === 0 || !albumId) {
+          fdsToast(t('content.noFiles'), 'warn');
+          return;
+        }
         setBusy(true);
         try {
           const token = localStorage.getItem('darbar-api-token');
-          const res = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'}/api/v1/content/gallery-albums/${encodeURIComponent(albumId)}/media/`,
-            {
-              method: 'POST',
-              headers: token ? { Authorization: `Token ${token}` } : {},
-              body: fd,
-            },
-          );
-          if (!res.ok) throw new Error('upload failed');
+          for (const file of files) {
+            const fd = new FormData();
+            fd.set('file', file);
+            fd.set('label_bn', file.name.replace(/\.[^.]+$/, ''));
+            fd.set('label_en', file.name.replace(/\.[^.]+$/, ''));
+            if (consent) fd.set('guardian_consent', 'true');
+            const res = await fetch(
+              `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'}/api/v1/content/gallery-albums/${encodeURIComponent(albumId)}/media/`,
+              {
+                method: 'POST',
+                credentials: 'include',
+                headers: token ? { Authorization: `Token ${token}` } : {},
+                body: fd,
+              },
+            );
+            if (!res.ok) throw new Error('upload failed');
+          }
           fdsToast(t('actions.saved'), 'ok');
-          form.reset();
+          setFiles([]);
+          setConsent(false);
           router.refresh();
         } catch {
           fdsToast(t('actions.requestFailed'), 'err');
@@ -579,25 +550,94 @@ export function GalleryUploadForm({
         }
       }}
     >
-      <Field label={t('content.galleryTitle')}>
-        <select name="album" className="inp" required>
-          {albums.map((a) => (
-            <option key={a.albumId} value={a.albumId}>
-              {a.label}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label={t('fields.file')}>
-        <input name="file" type="file" accept="image/*,video/*" className="inp" required />
-      </Field>
-      <div className="flex items-end gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label={t('content.galleryTitle')} className="min-w-[220px] flex-1">
+          <AppSelect
+            name="album"
+            value={albumId}
+            onChange={setAlbumId}
+            options={albums.map((a) => ({ value: a.albumId, label: a.label }))}
+          />
+        </Field>
         <label className="inline-flex items-center gap-2 pb-2 text-[13px] font-semibold">
-          <input type="checkbox" name="guardian_consent" value="true" className="h-4 w-4" />
+          <input
+            type="checkbox"
+            className="h-4 w-4"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+          />
           {t('status.consentYes')}
         </label>
+      </div>
+
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={t('content.dropFiles')}
+        onClick={() => document.getElementById('cms-gallery-files')?.click()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            document.getElementById('cms-gallery-files')?.click();
+          }
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragOver(false);
+          addFiles(e.dataTransfer.files);
+        }}
+        className={
+          'cms-dropzone cursor-pointer rounded-xl border-2 border-dashed px-5 py-8 text-center transition-colors ' +
+          (dragOver
+            ? 'border-[var(--adm-emerald)] bg-[#eaf5ef]'
+            : 'border-[#cfd9d4] bg-[#f7f9f8] hover:border-[var(--adm-emerald)]')
+        }
+      >
+        <p className="text-[15px] font-bold">{t('content.dropFiles')}</p>
+        <p className="muted mx-auto mt-1 max-w-md text-[12.5px] leading-5">{t('content.dropHint')}</p>
+        <span className="btn-soft mt-3 inline-block !px-4 !py-2 !text-[13px]">{t('content.browseFiles')}</span>
+        <input
+          id="cms-gallery-files"
+          type="file"
+          accept="image/*,video/*"
+          multiple
+          className="hidden"
+          onChange={(e) => addFiles(e.target.files)}
+        />
+      </div>
+
+      {files.length > 0 ? (
+        <ul className="flex flex-wrap gap-2">
+          {files.map((f, i) => (
+            <li
+              key={`${f.name}-${i}`}
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--adm-line)] bg-white py-1 pr-2 pl-3 text-[12.5px] font-semibold"
+            >
+              <span className="max-w-[220px] truncate">{f.name}</span>
+              <button
+                type="button"
+                aria-label={t('content.removeFile')}
+                className="grid h-5 w-5 place-items-center rounded-full bg-[#f1f5f3] text-[12px] leading-none hover:bg-[#fdecea]"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setFiles((prev) => prev.filter((_, j) => j !== i));
+                }}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div>
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {busy ? t('content.uploading') : `${t('content.uploadFiles')} (${files.length})`}
         </button>
       </div>
     </form>
@@ -670,7 +710,7 @@ export function PersonCreateForm() {
       </Field>
       <div className="flex items-end">
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>
@@ -704,37 +744,39 @@ export function MembershipCreateForm({
       }}
     >
       <Field label={t('members.colPerson')}>
-        <select name="person" className="inp" required>
-          {persons.map((p) => (
-            <option key={p.code} value={p.pk ?? ''}>
-              {p.label}
-            </option>
-          ))}
-        </select>
+        <AppSelect
+          name="person"
+          options={persons
+            .filter((p) => p.pk != null)
+            .map((p) => ({ value: String(p.pk), label: p.label }))}
+        />
       </Field>
       <Field label={t('members.colMembership')}>
-        <select name="kind" className="inp">
-          <option value="donor">{t('members.kinds.donor')}</option>
-          <option value="lifetime">{t('members.kinds.lifetime')}</option>
-          <option value="complex">{t('members.kinds.complex')}</option>
-        </select>
+        <AppSelect
+          name="kind"
+          options={(['donor', 'lifetime', 'complex'] as const).map((v) => ({
+            value: v,
+            label: t(`members.kinds.${v}` as 'members.kinds.donor'),
+          }))}
+        />
       </Field>
       <Field label={t('members.colProjects')}>
-        <select name="project" className="inp">
-          <option value="">—</option>
-          {projects.map((p) => (
-            <option key={p.code} value={p.pk ?? ''}>
-              {p.label}
-            </option>
-          ))}
-        </select>
+        <AppSelect
+          name="project"
+          isClearable
+          placeholder="—"
+          defaultValue=""
+          options={projects
+            .filter((p) => p.pk != null)
+            .map((p) => ({ value: String(p.pk), label: p.label }))}
+        />
       </Field>
       <Field label={t('fields.sinceYear')}>
         <input name="since_year" type="number" min="1900" max="2100" className="inp" dir="ltr" />
       </Field>
       <div className="flex items-end">
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>
@@ -784,22 +826,16 @@ export function ParticipantCreateForm({
       }}
     >
       <Field label={t('safar.colTrip')}>
-        <select name="trip" className="inp" required>
-          {trips.map((tr) => (
-            <option key={tr.slug} value={tr.slug}>
-              {tr.label}
-            </option>
-          ))}
-        </select>
+        <AppSelect
+          name="trip"
+          options={trips.map((tr) => ({ value: tr.slug, label: tr.label }))}
+        />
       </Field>
       <Field label={t('safar.colParticipant')}>
-        <select name="person_code" className="inp" required>
-          {persons.map((p) => (
-            <option key={p.code} value={p.code}>
-              {p.label}
-            </option>
-          ))}
-        </select>
+        <AppSelect
+          name="person_code"
+          options={persons.map((p) => ({ value: p.code, label: p.label }))}
+        />
       </Field>
       <Field label={t('safar.colDue')}>
         <input name="due" type="number" min="0" step="1" className="inp" dir="ltr" />
@@ -809,7 +845,7 @@ export function ParticipantCreateForm({
       </Field>
       <div>
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
-          {t('actions.saved')}
+          {t('actions.save')}
         </button>
       </div>
     </form>

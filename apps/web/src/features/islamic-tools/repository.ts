@@ -73,7 +73,12 @@ export const prayerRepository: PrayerRepository = {
       districtList.find((d) => d.id === districtId) ?? districtList[0];
     const todayISO = todayDhakaISO();
     const date = parseISODate(todayISO);
-    const timed = calculateTimes(district, date);
+    const timed = calculateTimes(
+      district,
+      date,
+      prayerSettings.methodCode ?? 'KARACHI',
+      prayerSettings.madhab ?? 'HANAFI',
+    );
     const hijriDate = new Date(
       date.getTime() + prayerSettings.hijriOffsetDays * 86_400_000,
     );

@@ -2,8 +2,10 @@
 
 from django.db import models
 
+from apps.core.models import AuditedModel
 
-class Activity(models.Model):
+
+class Activity(AuditedModel):
     class Category(models.TextChoices):
         VILLAGE = "village", "Village meeting"
         DARBAR = "darbar", "Darbar activity"

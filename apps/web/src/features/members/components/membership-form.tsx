@@ -17,6 +17,7 @@ import { ShamsaSvg } from '@/components/template/art';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsCopyText, fdsToast } from '@/components/template/toast';
 import { cn } from '@/lib/utils';
+import { AppSelect } from '@/components/ui/app-select';
 import { API_ENABLED, apiJson } from '@/lib/api';
 
 interface Member {
@@ -460,20 +461,18 @@ export function MembershipForm({
           <label className="lbl" htmlFor="member-gender">
             {L({ bn: 'লিঙ্গ (ঐচ্ছিক)', en: 'Gender (optional)' })}
           </label>
-          <select id="member-gender" className="inp" name="mgender" defaultValue="">
-            <option value="">
-              {L({ bn: 'নির্বাচন করুন', en: 'Select' })}
-            </option>
-            <option value={L({ bn: 'পুরুষ', en: 'Male' })}>
-              {L({ bn: 'পুরুষ', en: 'Male' })}
-            </option>
-            <option value={L({ bn: 'মহিলা', en: 'Female' })}>
-              {L({ bn: 'মহিলা', en: 'Female' })}
-            </option>
-            <option value={L({ bn: 'অন্যান্য', en: 'Other' })}>
-              {L({ bn: 'অন্যান্য', en: 'Other' })}
-            </option>
-          </select>
+          <AppSelect
+            id="member-gender"
+            name="mgender"
+            defaultValue=""
+            isClearable
+            options={[
+              { value: L({ bn: 'পুরুষ', en: 'Male' }), label: L({ bn: 'পুরুষ', en: 'Male' }) },
+              { value: L({ bn: 'মহিলা', en: 'Female' }), label: L({ bn: 'মহিলা', en: 'Female' }) },
+              { value: L({ bn: 'অন্যান্য', en: 'Other' }), label: L({ bn: 'অন্যান্য', en: 'Other' }) },
+            ]}
+            placeholder={L({ bn: 'নির্বাচন করুন', en: 'Select' })}
+          />
         </div>
         <div>
           <label className="lbl" htmlFor="member-blood">
@@ -482,16 +481,14 @@ export function MembershipForm({
               en: 'Blood group (optional)',
             })}
           </label>
-          <select id="member-blood" className="inp" name="mblood" defaultValue="">
-            <option value="">
-              {L({ bn: 'নির্বাচন করুন', en: 'Select' })}
-            </option>
-            {BLOOD_GROUPS.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
+          <AppSelect
+            id="member-blood"
+            name="mblood"
+            defaultValue=""
+            isClearable
+            options={BLOOD_GROUPS.map((g) => ({ value: g, label: g }))}
+            placeholder={L({ bn: 'নির্বাচন করুন', en: 'Select' })}
+          />
         </div>
         <div>
           <label className="lbl" htmlFor="member-nid">
@@ -610,16 +607,14 @@ export function MembershipForm({
               en: 'Education',
             })}
           </label>
-          <select id="member-education" className="inp" name="meducation" defaultValue="">
-            <option value="">
-              {L({ bn: 'নির্বাচন করুন', en: 'Select' })}
-            </option>
-            {EDUCATION_OPTIONS.map((o) => (
-              <option key={o.en} value={L(o)}>
-                {L(o)}
-              </option>
-            ))}
-          </select>
+          <AppSelect
+            id="member-education"
+            name="meducation"
+            defaultValue=""
+            isClearable
+            options={EDUCATION_OPTIONS.map((o) => ({ value: L(o), label: L(o) }))}
+            placeholder={L({ bn: 'নির্বাচন করুন', en: 'Select' })}
+          />
         </div>
 
         <GroupTitle
@@ -633,19 +628,16 @@ export function MembershipForm({
           <label className="lbl" htmlFor="member-tier-select">
             {L({ bn: 'সদস্য স্তর *', en: 'Membership tier *' })}
           </label>
-          <select
-            className="inp"
+          <AppSelect
             name="mtier"
             id="member-tier-select"
             value={selectedTier}
-            onChange={(e) => setTier(e.target.value)}
-          >
-            {TIERS.map((t) => (
-              <option key={t.id} value={t.id}>
-                {L(t.t)} — {L({ bn: 'বিনামূল্যে', en: 'Free' })}
-              </option>
-            ))}
-          </select>
+            onChange={setTier}
+            options={TIERS.map((t) => ({
+              value: t.id,
+              label: `${L(t.t)} — ${L({ bn: 'বিনামূল্যে', en: 'Free' })}`,
+            }))}
+          />
         </div>
         <div className="sm:col-span-2">
           <label className="lbl" htmlFor="member-note">

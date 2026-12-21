@@ -2,6 +2,10 @@
 
 Role resolution: ``request.user.profile.role``; a superuser without a
 profile is treated as super_admin. Donor members hold no staff role.
+
+Also home to the profile/person lookup helpers shared across apps:
+every other app reaches the linked Person through here, never by
+open-coding ``getattr(user, "profile", None)`` chains.
 """
 
 from rest_framework.permissions import SAFE_METHODS, BasePermission
@@ -9,12 +13,37 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission
 from .models import Role
 
 
+def get_profile(user):
+    """The user's Profile, or None (anonymous / no profile / None user)."""
+    if user is None:
+        return None
+    # A missing reverse OneToOne raises RelatedObjectDoesNotExist,
+    # a subclass of AttributeError, so getattr's default catches it.
+    return getattr(user, "profile", None)
+
+
+def get_person(user):
+    """The Person linked to the user's profile, or None."""
+    profile = get_profile(user)
+    return profile.person if profile else None
+
+
+def actor_display_name(user) -> dict:
+    """{bn, en} display name for audit/ledger attribution: the linked
+    person's name when present, else the user email, else blank."""
+    person = get_person(user)
+    if person is not None:
+        return {"bn": person.name_bn, "en": person.name_en}
+    email = getattr(user, "email", "") if user else ""
+    return {"bn": email, "en": email}
+
+
 def get_role(user) -> str | None:
     if user is None or not getattr(user, "is_authenticated", False):
         return None
     if getattr(user, "is_superuser", False):
         return Role.SUPER_ADMIN
-    profile = getattr(user, "profile", None)
+    profile = get_profile(user)
     return profile.role if profile else None
 
 
@@ -50,23 +79,22 @@ class IsStaffRole(HasRole):
     allowed_roles = (Role.ACCOUNTANT, Role.CONTENT_EDITOR, Role.DONOR_MEMBER)
 
 
-class ReadOnlyOrEditor(HasRole):
+class ReadOnlyOrRole(HasRole):
+    """Public reads; writes need a role from ``allowed_roles``."""
+
+    def has_permission(self, request, view):
+        if request.method in SAFE_METHODS:
+            return True
+        return super().has_permission(request, view)
+
+
+class ReadOnlyOrEditor(ReadOnlyOrRole):
     """Public reads; writes need content editor or super admin."""
 
     allowed_roles = (Role.CONTENT_EDITOR,)
 
-    def has_permission(self, request, view):
-        if request.method in SAFE_METHODS:
-            return True
-        return super().has_permission(request, view)
 
-
-class ReadOnlyOrFinance(HasRole):
+class ReadOnlyOrFinance(ReadOnlyOrRole):
     """Public reads; writes need accountant or super admin."""
 
     allowed_roles = (Role.ACCOUNTANT,)
-
-    def has_permission(self, request, view):
-        if request.method in SAFE_METHODS:
-            return True
-        return super().has_permission(request, view)

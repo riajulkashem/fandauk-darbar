@@ -1,11 +1,47 @@
-"""Ledger posting service — the single path into the accounts book."""
+"""Ledger services: posting entries in, computing totals out.
+
+Totals are always computed from ledger rows, never stored.
+"""
 
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 
 from apps.core.services import log_audit
 
 from .models import Fund, LedgerEntry
+
+
+def income_expense(qs):
+    """(income, expense) string totals by kind for a ledger queryset.
+
+    A kind with no rows reports "0.00"; a null sum reports "0".
+    """
+    by_kind = {
+        row["kind"]: str(row["total"] or 0)
+        for row in qs.values("kind").annotate(total=Sum("amount"))
+    }
+    return by_kind.get("income", "0.00"), by_kind.get("expense", "0.00")
+
+
+def fund_totals(entries_qs=None):
+    """Per-fund [{fund, income, expense, balance}] in fund display order.
+
+    ``entries_qs`` optionally restricts the ledger rows counted
+    (e.g. one month); funds without rows still appear, with 0 totals.
+    """
+    qs = LedgerEntry.objects.all() if entries_qs is None else entries_qs
+    by_fund = {}
+    for row in qs.values("fund__code", "kind").annotate(total=Sum("amount")):
+        by_fund.setdefault(row["fund__code"], {})[row["kind"]] = row["total"] or 0
+    totals = []
+    for fund in Fund.objects.order_by("sort_order", "code"):
+        inc = by_fund.get(fund.code, {}).get("income", 0)
+        exp = by_fund.get(fund.code, {}).get("expense", 0)
+        totals.append(
+            {"fund": fund.code, "income": inc, "expense": exp, "balance": inc - exp}
+        )
+    return totals
 
 
 @transaction.atomic

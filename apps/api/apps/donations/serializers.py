@@ -1,29 +1,11 @@
 from rest_framework import serializers
 
-from .models import Donation, PaymentTransaction, Receipt
+from apps.core.serializers import AuditedModelSerializer
+
+from .models import Donation
 
 
-class ReceiptSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Receipt
-        fields = ["number", "issued_at"]
-
-
-class PaymentTransactionSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = PaymentTransaction
-        fields = [
-            "id",
-            "provider",
-            "provider_txn_id",
-            "status",
-            "initiated_at",
-            "verified_at",
-        ]
-        read_only_fields = fields
-
-
-class DonationSerializer(serializers.ModelSerializer):
+class DonationSerializer(AuditedModelSerializer):
     receipt_no = serializers.CharField(source="receipt.number", read_only=True, default=None)
     person_code = serializers.CharField(source="person.code", read_only=True, default=None)
 
@@ -50,6 +32,28 @@ class DonationSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = ["status", "transaction_ref", "date", "created_at"]
+
+
+class PublicDonationStatusSerializer(serializers.ModelSerializer):
+    """Minimal public status payload for payment-result polling by ref.
+
+    Never exposes donor identity, mobile, email or internal IDs.
+    """
+
+    receipt_no = serializers.CharField(source="receipt.number", read_only=True, default=None)
+
+    class Meta:
+        model = Donation
+        fields = [
+            "transaction_ref",
+            "status",
+            "purpose",
+            "amount",
+            "receipt_no",
+            "date",
+            "anonymous",
+        ]
+        read_only_fields = fields
 
 
 class DonationCreateSerializer(serializers.Serializer):

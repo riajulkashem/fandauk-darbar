@@ -1,9 +1,5 @@
-from rest_framework.routers import DefaultRouter
+from apps.core.routing import router_urls
 
 from .views import CampaignViewSet, ContactViewSet
 
-router = DefaultRouter()
-router.register("contacts", ContactViewSet, basename="contacts")
-router.register("campaigns", CampaignViewSet, basename="campaigns")
-
-urlpatterns = router.urls
+urlpatterns = router_urls({"contacts": ContactViewSet, "campaigns": CampaignViewSet})

@@ -2,8 +2,10 @@
 
 from django.db import models
 
+from apps.core.models import AuditedModel, VerifiableModel
 
-class SafarTrip(models.Model):
+
+class SafarTrip(VerifiableModel):
     class Status(models.TextChoices):
         UPCOMING = "upcoming", "Upcoming"
         PAST = "past", "Past"
@@ -22,16 +24,18 @@ class SafarTrip(models.Model):
     note_bn = models.TextField(blank=True, default="")
     note_en = models.TextField(blank=True, default="")
     status = models.CharField(max_length=12, choices=Status.choices, db_index=True)
-    verify = models.BooleanField(default=False)
     expected_count = models.PositiveIntegerField(default=0)
     registered_count = models.PositiveIntegerField(default=0)
     collected = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    class Meta:
+        ordering = ["id"]
 
     def __str__(self):
         return self.slug
 
 
-class SafarParticipant(models.Model):
+class SafarParticipant(AuditedModel):
     trip = models.ForeignKey(SafarTrip, on_delete=models.CASCADE, related_name="participants")
     person = models.ForeignKey(
         "users.Person", on_delete=models.CASCADE, related_name="safar_participations"
@@ -52,15 +56,18 @@ class SafarParticipant(models.Model):
         return "unpaid"
 
 
-class SafarExpense(models.Model):
+class SafarExpense(AuditedModel):
     trip = models.ForeignKey(SafarTrip, on_delete=models.CASCADE, related_name="expenses")
     label_bn = models.CharField(max_length=200)
     label_en = models.CharField(max_length=200)
     amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     posted = models.BooleanField(default=False)
 
+    class Meta:
+        ordering = ["id"]
 
-class SafarRegistration(models.Model):
+
+class SafarRegistration(AuditedModel):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
         APPROVED = "approved", "Approved"
@@ -74,7 +81,6 @@ class SafarRegistration(models.Model):
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True
     )
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-id"]

@@ -1,11 +1,12 @@
 """Accounts API: funds with computed summaries + the ledger (finance only)."""
 
 import csv
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
-from django.db.models import Q, Sum
+from django.db import IntegrityError, transaction
 from django.http import HttpResponse
-from rest_framework import status, viewsets
+from django.utils.dateparse import parse_date
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
@@ -13,7 +14,7 @@ from apps.users.permissions import IsFinanceReader
 
 from .models import Fund, LedgerEntry
 from .serializers import FundSerializer, LedgerEntrySerializer
-from .services import post_entry
+from .services import fund_totals, post_entry
 
 
 class FundViewSet(viewsets.ReadOnlyModelViewSet):
@@ -24,37 +25,21 @@ class FundViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=False, methods=["get"], url_path="summary")
     def summary(self, request):
         """Computed totals per fund — never stored (PRD/data-model rule)."""
-        rows = (
-            Fund.objects.annotate(
-                inc=Sum(
-                    "entries__amount", filter=Q(entries__kind=LedgerEntry.Kind.INCOME)
-                ),
-                exp=Sum(
-                    "entries__amount", filter=Q(entries__kind=LedgerEntry.Kind.EXPENSE)
-                ),
-            )
-            .order_by("sort_order", "code")
-            .values("code", "inc", "exp")
-        )
-        out = []
-        for r in rows:
-            inc = r["inc"] or 0
-            exp = r["exp"] or 0
-            out.append(
+        return Response(
+            [
                 {
-                    "fund": r["code"],
-                    "income": str(inc),
-                    "expense": str(exp),
-                    "balance": str(inc - exp),
+                    "fund": t["fund"],
+                    "income": str(t["income"]),
+                    "expense": str(t["expense"]),
+                    "balance": str(t["balance"]),
                 }
-            )
-        return Response(out)
+                for t in fund_totals()
+            ]
+        )
 
     @action(detail=False, methods=["get"], url_path="monthly-report")
     def monthly_report(self, request):
         """Monthly summary PDF (finance only). ?month=YYYY-MM (default latest)."""
-        from django.http import HttpResponse
-
         from apps.donations.pdf import build_pdf
 
         month = request.query_params.get("month", "")
@@ -81,13 +66,18 @@ class FundViewSet(viewsets.ReadOnlyModelViewSet):
         ]
         income_total = Decimal(0)
         expense_total = Decimal(0)
-        for fund in Fund.objects.order_by("sort_order", "code"):
-            inc = qs.filter(fund=fund, kind="income").aggregate(s=Sum("amount"))["s"] or 0
-            exp = qs.filter(fund=fund, kind="expense").aggregate(s=Sum("amount"))["s"] or 0
-            income_total += inc
-            expense_total += exp
+        for t in fund_totals(qs):
+            income_total += t["income"]
+            expense_total += t["expense"]
             lines.append(
-                (f"{fund.code}: income {inc}  expense {exp}  balance {inc - exp}", 12, False)
+                (
+                    (
+                        f"{t['fund']}: income {t['income']}  expense {t['expense']}"
+                        f"  balance {t['balance']}"
+                    ),
+                    12,
+                    False,
+                )
             )
         lines += [
             ("", 12, False),
@@ -102,14 +92,84 @@ class FundViewSet(viewsets.ReadOnlyModelViewSet):
         return response
 
 
-class LedgerEntryViewSet(viewsets.ModelViewSet):
-    """Private ledger: accountant + super admin only, writes audit-logged."""
+def _csv_safe(value):
+    """Neutralize spreadsheet formula injection (=, +, -, @, tab, CR)."""
+    s = str(value if value is not None else "")
+    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{s}"
+    return s
 
-    queryset = LedgerEntry.objects.select_related("fund", "recorded_by").all()
+
+class LedgerEntryViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Immutable private ledger: create/list/retrieve + reversal only."""
+
+    queryset = LedgerEntry.objects.select_related(
+        "fund", "recorded_by", "recorded_by__profile__person"
+    ).all()
     serializer_class = LedgerEntrySerializer
     permission_classes = [IsFinanceReader]
     filterset_fields = ["kind", "source_type", "source_ref", "fund__code", "date"]
     search_fields = ["category_bn", "category_en", "description_bn", "description_en"]
+
+    @action(detail=True, methods=["post"])
+    def reverse(self, request, pk=None):
+        """Post an offsetting reversal entry for an existing ledger row."""
+        original = self.get_object()
+        reason = str(request.data.get("reason") or "").strip()
+        if not reason:
+            return Response(
+                {"detail": "A reason is required to reverse a ledger entry."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if original.reverses_id is not None:
+            return Response(
+                {"detail": "Cannot reverse a reversal entry."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if hasattr(original, "reversed_by"):
+            return Response(
+                {"detail": "This ledger entry has already been reversed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        opposite_kind = (
+            LedgerEntry.Kind.EXPENSE
+            if original.kind == LedgerEntry.Kind.INCOME
+            else LedgerEntry.Kind.INCOME
+        )
+        try:
+            with transaction.atomic():
+                reversal = post_entry(
+                    fund_code=original.fund.code,
+                    kind=opposite_kind,
+                    amount=original.amount,
+                    category={
+                        "bn": f"সংশোধনী বিপরীত এন্ট্রি — {original.category_bn}",
+                        "en": f"Reversal — {original.category_en}",
+                    },
+                    description={
+                        "bn": f"এন্ট্রি #{original.id} বাতিল: {reason}",
+                        "en": f"Reversal of entry #{original.id}: {reason}",
+                    },
+                    source_type=LedgerEntry.Source.MANUAL,
+                    source_ref=f"REV-{original.id}",
+                    recorded_by=request.user,
+                    audit=True,
+                )
+                reversal.reverses = original
+                reversal.save(update_fields=["reverses"])
+        except IntegrityError:
+            return Response(
+                {"detail": "This ledger entry has already been reversed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            LedgerEntrySerializer(reversal).data, status=status.HTTP_201_CREATED
+        )
 
     @action(detail=False, methods=["get"])
     def export(self, request):
@@ -132,22 +192,48 @@ class LedgerEntryViewSet(viewsets.ModelViewSet):
         for e in qs.iterator():
             writer.writerow(
                 [
-                    e.date.isoformat(), e.fund.code, e.kind,
-                    e.category_bn, e.category_en,
-                    e.description_bn, e.description_en,
-                    str(e.amount), e.source_type, e.source_ref,
+                    _csv_safe(e.date.isoformat()),
+                    _csv_safe(e.fund.code),
+                    _csv_safe(e.kind),
+                    _csv_safe(e.category_bn),
+                    _csv_safe(e.category_en),
+                    _csv_safe(e.description_bn),
+                    _csv_safe(e.description_en),
+                    _csv_safe(str(e.amount)),
+                    _csv_safe(e.source_type),
+                    _csv_safe(e.source_ref),
                 ]
             )
         return response
 
     def create(self, request, *args, **kwargs):
+        # Validate here so bad fund/amount/date/kind is a 400, not a 500
+        # from post_entry (post_entry itself stays the single write path).
+        kind = request.data.get("kind", LedgerEntry.Kind.EXPENSE)
+        if kind not in LedgerEntry.Kind.values:
+            return Response({"detail": "Invalid kind."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            amount = Decimal(str(request.data.get("amount")))
+        except InvalidOperation:
+            return Response({"detail": "Invalid amount."}, status=status.HTTP_400_BAD_REQUEST)
+        if amount <= 0:
+            return Response({"detail": "Invalid amount."}, status=status.HTTP_400_BAD_REQUEST)
         fund_code = request.data.get("fund_code") or request.data.get("fund")
-        if isinstance(fund_code, int):
-            fund_code = Fund.objects.values_list("code", flat=True).get(id=fund_code)
+        try:
+            if isinstance(fund_code, int):
+                fund_code = Fund.objects.values_list("code", flat=True).get(id=fund_code)
+        except Fund.DoesNotExist:
+            fund_code = None
+        if not fund_code or not Fund.objects.filter(code=fund_code).exists():
+            return Response({"detail": "Unknown fund."}, status=status.HTTP_400_BAD_REQUEST)
+        date_raw = request.data.get("date") or None
+        date = parse_date(date_raw) if isinstance(date_raw, str) else date_raw
+        if date_raw is not None and date is None:
+            return Response({"detail": "Invalid date."}, status=status.HTTP_400_BAD_REQUEST)
         entry = post_entry(
             fund_code=fund_code,
-            kind=request.data.get("kind", LedgerEntry.Kind.EXPENSE),
-            amount=request.data.get("amount"),
+            kind=kind,
+            amount=amount,
             category={
                 "bn": request.data.get("category_bn", ""),
                 "en": request.data.get("category_en", ""),
@@ -159,7 +245,7 @@ class LedgerEntryViewSet(viewsets.ModelViewSet):
             source_type=request.data.get("source_type", LedgerEntry.Source.MANUAL),
             source_ref=request.data.get("source_ref", ""),
             recorded_by=request.user,
-            date=request.data.get("date") or None,
+            date=date,
         )
         return Response(
             LedgerEntrySerializer(entry).data, status=status.HTTP_201_CREATED

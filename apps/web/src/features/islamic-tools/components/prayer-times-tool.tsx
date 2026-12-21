@@ -22,7 +22,13 @@ import {
   requestCoords,
   type GeoCoords,
 } from '../geo';
-import { calculateTimes, parseISODate, pickNextPrayer } from '../prayer';
+import {
+  ALADHAN_METHOD_MAP,
+  aladhanSchoolNumber,
+  calculateTimes,
+  parseISODate,
+  pickNextPrayer,
+} from '../prayer';
 import type {
   DistrictOption,
   PrayerName,
@@ -56,6 +62,7 @@ type ApiTimes = Partial<Record<PrayerName, Date>>;
 
 export function PrayerTimesTool({
   districts,
+  settings,
   locale,
   todayISO,
 }: {
@@ -65,6 +72,8 @@ export function PrayerTimesTool({
   todayISO: string;
 }) {
   const L = (v: { bn: string; en: string }) => loc(v, locale);
+  const methodCode = settings?.methodCode ?? 'KARACHI';
+  const madhab = settings?.madhab ?? 'HANAFI';
   const fallback = districts[0];
   const [coords, setCoords] = useState<GeoCoords>({
     latitude: fallback?.latitude ?? 24.2,
@@ -94,10 +103,12 @@ export function PrayerTimesTool({
     };
   }, []);
 
-  // Aladhan API (Karachi/Hanafi) for the active coordinates, cached daily.
+  // Aladhan API (configured method/madhab) for the active coordinates, cached daily.
   useEffect(() => {
     const { latitude: lat, longitude: lng } = coords;
-    const key = `${todayISO}|${lat.toFixed(3)}|${lng.toFixed(3)}`;
+    const aladhanMethod = ALADHAN_METHOD_MAP[methodCode] ?? 1;
+    const aladhanSchool = aladhanSchoolNumber(madhab);
+    const key = `${todayISO}|${lat.toFixed(3)}|${lng.toFixed(3)}|${aladhanMethod}|${aladhanSchool}`;
     if (fetchedFor.current === key) return;
     fetchedFor.current = key;
     let cancelled = false;
@@ -124,7 +135,7 @@ export function PrayerTimesTool({
     }
 
     const [yyyy, mm, dd] = todayISO.split('-');
-    const url = `https://api.aladhan.com/v1/timings/${dd}-${mm}-${yyyy}?latitude=${lat}&longitude=${lng}&method=1&school=1&iso8601=true`;
+    const url = `https://api.aladhan.com/v1/timings/${dd}-${mm}-${yyyy}?latitude=${lat}&longitude=${lng}&method=${aladhanMethod}&school=${aladhanSchool}&iso8601=true`;
     fetch(url)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('bad')))
         )
@@ -156,7 +167,7 @@ export function PrayerTimesTool({
     return () => {
       cancelled = true;
     };
-  }, [coords, todayISO]);
+  }, [coords, todayISO, methodCode, madhab]);
 
   const baseTimes = useMemo(
     () =>
@@ -166,8 +177,10 @@ export function PrayerTimesTool({
           longitude: coords.longitude,
         } as DistrictOption,
         parseISODate(todayISO),
+        methodCode,
+        madhab,
       ),
-    [coords, todayISO],
+    [coords, todayISO, methodCode, madhab],
   );
   const merged = useMemo(
     () =>

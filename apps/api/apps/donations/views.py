@@ -5,54 +5,66 @@ Only `services.verify_donation` may move a donation out of pending.
 """
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.http import HttpResponse, HttpResponseRedirect
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
+from apps.core.services import get_setting, log_audit
+from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
 from apps.users.models import Person
-from apps.users.permissions import IsFinanceReader
+from apps.users.permissions import IsFinanceReader, get_person, get_role
 
 from . import shurjopay
 from .models import Donation, PaymentTransaction
-from .serializers import DonationCreateSerializer, DonationSerializer
-from .services import mock_provider_enabled, new_transaction_ref, verify_donation
+from .pdf import build_pdf, receipt_lines
+from .serializers import (
+    DonationCreateSerializer,
+    DonationSerializer,
+    PublicDonationStatusSerializer,
+)
+from .services import (
+    DEFAULT_BANK_DETAILS,
+    mock_provider_enabled,
+    new_transaction_ref,
+    verify_donation,
+)
 
 PURPOSES = ["orphanage", "hafizi", "alia", "complex", "mahfil", "general"]
 
-DEFAULT_BANK_DETAILS = {
-    "bankName": {"bn": "[ব্যাংকের নাম যাচাই প্রয়োজন]", "en": "[Bank name to be verified]"},
-    "accountName": {
-        "bn": "[হিসাবের নাম যাচাই প্রয়োজন]",
-        "en": "[Account name to be verified]",
-    },
-    "accountNo": "[0000 0000 0000]",
-    "branch": {"bn": "[শাখা যাচাই প্রয়োজন]", "en": "[Branch to be verified]"},
-    "verify": True,
-}
 
-
-class DonationViewSet(viewsets.ModelViewSet):
+class DonationViewSet(
+    ActionPermissionMixin, StatusActionMixin, viewsets.ModelViewSet
+):
     queryset = Donation.objects.select_related("person", "receipt").all()
     serializer_class = DonationSerializer
+    throttle_scope = None
     filterset_fields = ["status", "purpose", "person__code"]
     search_fields = ["transaction_ref", "donor_name_bn", "donor_name_en", "mobile"]
+    # retrieve/update/delete fall through to the finance-only default.
+    permission_classes_by_action = {
+        "receipt_pdf": [IsAuthenticated],
+        "list": [IsFinanceReader],
+        "verify": [IsFinanceReader],
+        "reject": [IsFinanceReader],
+        "create": [AllowAny],
+        "by_ref": [AllowAny],
+        "mock_complete": [AllowAny],
+        "initiate": [AllowAny],
+        "default": [IsFinanceReader],
+    }
 
-    def get_permissions(self):
-        if self.action == "receipt_pdf":
-            from rest_framework.permissions import IsAuthenticated
-
-            return [IsAuthenticated()]
-        if self.action in ("list", "verify", "reject"):
-            return [IsFinanceReader()]
-        if self.action in ("create", "by_ref", "mock_complete", "initiate"):
-            return [AllowAny()]
-        # retrieve/update/delete: staff finance only
-        return [IsFinanceReader()]
-
-    @action(detail=True, methods=["post"])
+    @action(
+        detail=True,
+        methods=["post"],
+        throttle_classes=[ScopedRateThrottle],
+        throttle_scope="donation_initiate",
+    )
     def initiate(self, request, pk=None):
         """Start checkout: real shurjoPay secret-pay, or the dev mock page.
 
@@ -114,8 +126,12 @@ class DonationViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         d = serializer.validated_data
         person = None
-        if d.get("person_code") and not d["anonymous"]:
-            person = Person.objects.filter(code=d["person_code"]).first()
+        if not d["anonymous"] and request.user.is_authenticated:
+            if get_role(request.user) in ("super_admin", "accountant"):
+                if d.get("person_code"):
+                    person = Person.objects.filter(code=d["person_code"]).first()
+            else:
+                person = get_person(request.user)
         with transaction.atomic():
             donation = Donation.objects.create(
                 person=None if d["anonymous"] else person,
@@ -148,12 +164,16 @@ class DonationViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="by-ref")
     def by_ref(self, request):
-        """Public order lookup by transaction ref (the frontend order id)."""
+        """Public order lookup by transaction ref (minimal non-PII payload)."""
         ref = request.query_params.get("ref", "")
-        donation = Donation.objects.filter(transaction_ref=ref).first()
+        donation = (
+            Donation.objects.select_related("receipt")
+            .filter(transaction_ref=ref)
+            .first()
+        )
         if donation is None:
             return Response({"detail": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
-        return Response(DonationSerializer(donation).data)
+        return Response(PublicDonationStatusSerializer(donation).data)
 
     @action(detail=False, methods=["post"], url_path="mock-complete")
     def mock_complete(self, request):
@@ -174,25 +194,35 @@ class DonationViewSet(viewsets.ModelViewSet):
                 {"detail": "This order is not on the mock provider."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        verify_donation(donation, actor=request.user, success=(outcome == "success"), txn=txn)
+        try:
+            verify_donation(donation, actor=request.user, success=(outcome == "success"), txn=txn)
+        except ValidationError:
+            log_audit(
+                request.user,
+                "finance",
+                {
+                    "bn": "যাচাইকৃত দানের পর বিলম্বিত ব্যর্থতা সংকেত উপেক্ষা করা হয়েছে",
+                    "en": "late failure signal ignored",
+                },
+                target={"bn": donation.transaction_ref, "en": donation.transaction_ref},
+                after={"donation_id": donation.id, "outcome": outcome},
+            )
+            return Response(
+                {"detail": "Donation is already verified; late failure signal ignored."},
+                status=status.HTTP_409_CONFLICT,
+            )
         return Response(DonationSerializer(donation).data)
 
     @action(detail=True, methods=["get"], url_path="receipt-pdf")
     def receipt_pdf(self, request, pk=None):
         """Receipt PDF: finance roles, or the owning donor (token-scoped)."""
-        from django.http import HttpResponse
-
-        from apps.users.permissions import get_role
-
-        from .pdf import build_pdf, receipt_lines
-
         donation = self.get_object()
         role = get_role(request.user)
-        profile = getattr(request.user, "profile", None)
+        person = get_person(request.user)
         is_owner = (
-            profile is not None
+            person is not None
             and donation.person_id is not None
-            and profile.person_id == donation.person_id
+            and person.id == donation.person_id
         )
         if role not in ("super_admin", "accountant") and not is_owner:
             return Response({"detail": "Forbidden."}, status=status.HTTP_403_FORBIDDEN)
@@ -207,17 +237,25 @@ class DonationViewSet(viewsets.ModelViewSet):
         response["Content-Disposition"] = f'attachment; filename="receipt-{receipt.number}.pdf"'
         return response
 
+    def perform_status_change(self, donation, new_status):
+        try:
+            verify_donation(
+                donation,
+                actor=self.request.user,
+                success=new_status == Donation.Status.VERIFIED,
+            )
+        except ValidationError as exc:
+            from rest_framework.exceptions import ValidationError as DRFValidationError
+
+            raise DRFValidationError({"detail": exc.messages[0]}) from exc
+
     @action(detail=True, methods=["post"])
     def verify(self, request, pk=None):
-        donation = self.get_object()
-        verify_donation(donation, actor=request.user, success=True)
-        return Response(DonationSerializer(donation).data)
+        return self.status_action(Donation.Status.VERIFIED)
 
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
-        donation = self.get_object()
-        verify_donation(donation, actor=request.user, success=False)
-        return Response(DonationSerializer(donation).data)
+        return self.status_action(Donation.Status.FAILED)
 
 
 from rest_framework.views import APIView
@@ -236,10 +274,7 @@ class BankDetailsView(APIView):
     authentication_classes = []
 
     def get(self, request):
-        from apps.core.models import SiteSetting
-
-        setting = SiteSetting.objects.filter(key="bank_details").first()
-        return Response(setting.value if setting and setting.value else DEFAULT_BANK_DETAILS)
+        return Response(get_setting("bank_details", DEFAULT_BANK_DETAILS))
 
 
 # ----------------------------------------------------------------------
@@ -249,11 +284,38 @@ class BankDetailsView(APIView):
 def _find_donation(params: dict) -> Donation | None:
     ref = params.get("ref") or params.get("customer_order_id") or ""
     sp_id = params.get("sp_order_id") or params.get("order_id") or ""
-    donation = Donation.objects.filter(transaction_ref=ref).first() if ref else None
+    donation = (
+        Donation.objects.filter(transaction_ref=ref).order_by("id").first()
+        if ref
+        else None
+    )
     if donation is None and sp_id:
-        txn = PaymentTransaction.objects.filter(provider_txn_id=sp_id).first()
+        txn = (
+            PaymentTransaction.objects.filter(provider_txn_id=sp_id)
+            .order_by("id")
+            .select_related("donation")
+            .first()
+        )
         donation = txn.donation if txn else None
     return donation
+
+
+def _apply_late_failure_guard(donation: Donation, *, actor=None, txn=None, cancelled=False) -> str:
+    try:
+        verify_donation(donation, actor=actor, success=False, cancelled=cancelled, txn=txn)
+    except ValidationError:
+        log_audit(
+            actor,
+            "finance",
+            {
+                "bn": "যাচাইকৃত দানের পর বিলম্বিত ব্যর্থতা সংকেত উপেক্ষা করা হয়েছে",
+                "en": "late failure signal ignored",
+            },
+            target={"bn": donation.transaction_ref, "en": donation.transaction_ref},
+            after={"donation_id": donation.id, "cancelled": cancelled},
+        )
+        return "verified"
+    return "cancelled" if cancelled else "failed"
 
 
 def _verify_from_shurjopay(donation: Donation, sp_order_id: str, actor=None) -> str:
@@ -271,20 +333,34 @@ def _verify_from_shurjopay(donation: Donation, sp_order_id: str, actor=None) -> 
         txn.payload = {**txn.payload, "verification": result}
         txn.save(update_fields=["payload"])
     if shurjopay.is_success(result):
+        raw_amount = result.get("amount")
         try:
-            paid_amount = Decimal(str(result.get("amount", "")))
+            paid_amount = (
+                Decimal(str(raw_amount)) if raw_amount not in (None, "") else None
+            )
         except (InvalidOperation, ValueError):
             paid_amount = None
-        if paid_amount is not None and paid_amount != donation.amount:
-            verify_donation(donation, actor=actor, success=False, txn=txn)
-            return "failed"
+        if paid_amount is None or paid_amount != donation.amount:
+            log_audit(
+                actor,
+                "finance",
+                {
+                    "bn": "shurjoPay টাকার অংক মিলেনি বা পাওয়া যায়নি — দান ব্যর্থ",
+                    "en": "shurjoPay amount missing or mismatched — donation failed",
+                },
+                target={"bn": donation.transaction_ref, "en": donation.transaction_ref},
+                after={
+                    "donation_id": donation.id,
+                    "expected": str(donation.amount),
+                    "received": str(raw_amount),
+                },
+            )
+            return _apply_late_failure_guard(donation, actor=actor, txn=txn)
         verify_donation(donation, actor=actor, success=True, txn=txn)
         return "verified"
     if shurjopay.is_cancelled(result):
-        verify_donation(donation, actor=actor, success=False, cancelled=True, txn=txn)
-        return "cancelled"
-    verify_donation(donation, actor=actor, success=False, txn=txn)
-    return "failed"
+        return _apply_late_failure_guard(donation, actor=actor, txn=txn, cancelled=True)
+    return _apply_late_failure_guard(donation, actor=actor, txn=txn)
 
 
 def _params(request) -> dict:
@@ -297,16 +373,27 @@ def _params(request) -> dict:
     return params
 
 
-class ShurjoPayCallbackView(APIView):
-    """Browser return from the shurjoPay checkout: verify, then redirect
-    to the frontend result page (which re-reads status by ref)."""
+class _ShurjoPayWebhookView(APIView):
+    """Shared webhook shell: GET and POST both dispatch to ``_handle``."""
 
     permission_classes = [AllowAny]
     authentication_classes = []
 
-    def _handle(self, request):
-        from django.http import HttpResponseRedirect
+    def get(self, request):
+        return self._handle(request)
 
+    def post(self, request):
+        return self._handle(request)
+
+    def _handle(self, request):
+        raise NotImplementedError
+
+
+class ShurjoPayCallbackView(_ShurjoPayWebhookView):
+    """Browser return from the shurjoPay checkout: verify, then redirect
+    to the frontend result page (which re-reads status by ref)."""
+
+    def _handle(self, request):
         params = _params(request)
         donation = _find_donation(params)
         sp_id = params.get("sp_order_id") or params.get("order_id") or ""
@@ -321,18 +408,9 @@ class ShurjoPayCallbackView(APIView):
             f"{settings.SITE_FRONTEND_URL}{prefix}/donate/result?order={ref}"
         )
 
-    def get(self, request):
-        return self._handle(request)
 
-    def post(self, request):
-        return self._handle(request)
-
-
-class ShurjoPayIpnView(APIView):
+class ShurjoPayIpnView(_ShurjoPayWebhookView):
     """Instant Payment Notification: ack with 200, verify server-side."""
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
 
     def _handle(self, request):
         params = _params(request)
@@ -351,9 +429,3 @@ class ShurjoPayIpnView(APIView):
                 pass  # ack anyway; return-url verification is the backstop
             donation.refresh_from_db()
         return Response({"status": donation.status}, status=status.HTTP_200_OK)
-
-    def get(self, request):
-        return self._handle(request)
-
-    def post(self, request):
-        return self._handle(request)
