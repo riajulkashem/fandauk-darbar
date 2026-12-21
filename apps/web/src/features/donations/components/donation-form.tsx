@@ -81,7 +81,9 @@ export function DonationForm({
         if (!localStorage.getItem(SESSION_KEY)) return;
         const me = await donorRepository.me();
         if (cancelled) return;
-        setValue('name', me.name[locale]);
+        // Accounts without a linked donor profile (e.g. staff) get an
+        // empty name — don't blank a name the visitor already typed.
+        if (me.name[locale]) setValue('name', me.name[locale]);
       } catch {
         // prefill is best-effort only
       }

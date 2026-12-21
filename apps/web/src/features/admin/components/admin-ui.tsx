@@ -115,6 +115,7 @@ export function StatCard({
   sparkTone,
   href,
   alert = false,
+  compact = false,
 }: {
   label: string;
   value: string;
@@ -134,6 +135,8 @@ export function StatCard({
   href?: string;
   /** Attention state: amber left border. */
   alert?: boolean;
+  /** Dense variant for CMS headers: smaller padding/value/icon. */
+  compact?: boolean;
 }) {
   const DeltaIcon =
     deltaDir === 'up' ? TrendingUp : deltaDir === 'down' ? TrendingDown : Minus;
@@ -149,10 +152,10 @@ export function StatCard({
           </span>
         ) : null}
       </div>
-      <div className="mt-2 flex items-start justify-between gap-3">
-        <p className="text-[26px] leading-8 font-bold tabular-nums">{value}</p>
+      <div className={compact ? 'mt-1 flex items-start justify-between gap-3' : 'mt-2 flex items-start justify-between gap-3'}>
+        <p className={compact ? 'text-[20px] leading-6 font-bold tabular-nums' : 'text-[26px] leading-8 font-bold tabular-nums'}>{value}</p>
         {icon ? (
-          <span className={`grid h-11 w-11 flex-none place-items-center rounded-lg ${STAT_TONE_CLASS[tone]}`}>
+          <span className={`grid flex-none place-items-center rounded-lg ${compact ? 'h-9 w-9' : 'h-11 w-11'} ${STAT_TONE_CLASS[tone]}`}>
             {icon}
           </span>
         ) : null}
@@ -179,7 +182,8 @@ export function StatCard({
   );
 
   const cls = cn(
-    'block rounded-xl border border-[var(--adm-line)] border-l-4 bg-white p-5 shadow-[0_1px_2px_rgba(23,35,29,0.05)]',
+    'block rounded-xl border border-[var(--adm-line)] border-l-4 bg-white shadow-[0_1px_2px_rgba(23,35,29,0.05)]',
+    compact ? 'p-4' : 'p-5',
     href && 'transition-colors hover:border-[var(--adm-emerald)] focus-visible:outline-2 focus-visible:outline-[var(--adm-emerald)]',
   );
   const style = { borderLeftColor: alert ? '#d97706' : 'transparent' } as const;

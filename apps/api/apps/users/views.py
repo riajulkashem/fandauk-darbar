@@ -323,9 +323,25 @@ class DonorMeView(APIView):
     def get(self, request):
         person = get_person(request.user)
         if person is None:
+            # Authenticated account with no linked Person (staff roles,
+            # or a donor_member not yet linked): not a missing URL, so
+            # answer 200 with an empty profile — like DonorDonationsView
+            # / DonorMembershipsView answer []. A 404 here made every
+            # caller (e.g. the public donation form's best-effort
+            # name prefill) log a bogus "not found" and fall back to
+            # mock data.
             return Response(
-                {"detail": "No donor profile for this account."},
-                status=status.HTTP_404_NOT_FOUND,
+                {
+                    "id": None,
+                    "code": "",
+                    "name_bn": "",
+                    "name_en": "",
+                    "mobile": "",
+                    "village_bn": "",
+                    "village_en": "",
+                    "memberships": [],
+                    "total_given": "0.00",
+                }
             )
         data = PersonSerializer(person).data
         data["memberships"] = [

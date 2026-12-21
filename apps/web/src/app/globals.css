@@ -179,8 +179,47 @@ html[lang="en"] body{font-family:var(--font-jakarta),'Plus Jakarta Sans','Hind S
 .inp.err{border-color:var(--err);box-shadow:0 0 0 3px rgba(228,96,74,.15)}
 .inp::placeholder{color:var(--text-mute)}
 select.inp option{background:var(--secondary);color:var(--text-primary)}
+/* AppSelect (react-select wrapper, components/ui/app-select.tsx) — matched to .inp */
+.app-select__control{min-height:42px;background:var(--secondary);border:1px solid var(--glass-border);border-radius:11px;color:var(--text-primary);font-size:14px;font-family:inherit;transition:border-color .2s,box-shadow .2s;cursor:pointer}
+.app-select__control:hover{border-color:var(--accent-gold)}
+.app-select__control--is-focused{border-color:var(--accent-gold);box-shadow:0 0 0 3px rgba(212,175,55,.16)}
+.app-select__control--is-disabled{opacity:.55;cursor:not-allowed}
+.app-select--invalid .app-select__control{border-color:var(--err);box-shadow:0 0 0 3px rgba(228,96,74,.15)}
+.app-select__value-container{padding:2px 13px}
+.app-select__single-value{color:var(--text-primary)}
+.app-select__input-container{color:var(--text-primary)}
+.app-select__placeholder{color:var(--text-mute)}
+.app-select__indicator-separator{background:var(--glass-border)}
+.app-select__dropdown-indicator,.app-select__clear-indicator{color:var(--text-secondary);padding-right:10px}
+.app-select__menu{background:var(--secondary);border:1px solid var(--glass-border);border-radius:11px;color:var(--text-primary);overflow:hidden;box-shadow:0 18px 42px rgba(0,0,0,.28);margin:4px 0 0}
+.app-select__option{padding:9px 13px;font-size:14px;cursor:pointer}
+.app-select__option--is-focused{background:rgba(212,175,55,.14)}
+.app-select__option--is-selected{background:var(--accent-gold);color:#1a1208}
+.app-select__option--is-disabled{opacity:.45;cursor:not-allowed}
+.app-select__no-options-message{color:var(--text-mute);font-size:13px;padding:10px 13px}
+.app-select--sm .app-select__control{min-height:34px;font-size:12.5px;border-radius:8px}
+.app-select--sm .app-select__option{font-size:12.5px;padding:7px 11px}
 .lbl{display:block;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--text-secondary);margin-bottom:6px}
 input[type=range]{accent-color:var(--accent-gold);cursor:pointer}
+/* Rich text: public renderer (.rich-text) + TipTap editor (.rte-content) */
+.rich-text>*:first-child{margin-top:0}
+.rich-text p{margin:0 0 1em;line-height:1.75}
+.rich-text ul{list-style:disc;margin:0 0 1em;padding-left:1.4em}
+.rich-text ol{list-style:decimal;margin:0 0 1em;padding-left:1.4em}
+.rich-text li{margin:.25em 0;line-height:1.7}
+.rich-text h2{font-size:1.45em;font-weight:700;margin:1.2em 0 .5em;line-height:1.35}
+.rich-text h3{font-size:1.2em;font-weight:700;margin:1.1em 0 .45em;line-height:1.4}
+.rich-text blockquote{border-left:3px solid var(--accent-gold);padding-left:1em;margin:0 0 1em;color:var(--text-secondary);font-style:italic}
+.rich-text a{color:var(--adm-emerald,#0e4d3a);text-decoration:underline;text-underline-offset:3px}
+.admin-root .rte-content{padding:12px 14px;font-size:14px;line-height:1.7;color:var(--adm-ink);outline:none}
+.admin-root .rte-content p{margin:0 0 .8em}
+.admin-root .rte-content ul{list-style:disc;padding-left:1.4em;margin:0 0 .8em}
+.admin-root .rte-content ol{list-style:decimal;padding-left:1.4em;margin:0 0 .8em}
+.admin-root .rte-content h2{font-size:1.35em;font-weight:700;margin:.9em 0 .4em}
+.admin-root .rte-content h3{font-size:1.15em;font-weight:700;margin:.8em 0 .35em}
+.admin-root .rte-content blockquote{border-left:3px solid var(--adm-emerald);padding-left:1em;color:var(--adm-mute);font-style:italic}
+.admin-root .rte-content a{color:var(--adm-emerald);text-decoration:underline;text-underline-offset:3px}
+.admin-root .rte-content:focus{outline:none}
 .card-hover{transition:transform .28s cubic-bezier(.22,1,.36,1),border-color .28s ease,box-shadow .28s ease}
 .card-hover:hover{transform:translateY(-3px);border-color:rgba(212,175,55,.55);box-shadow:0 18px 42px rgba(0,0,0,.38),0 0 0 1px rgba(212,175,55,.18),inset 0 1px 0 rgba(243,217,139,.2)}
 [data-theme="light"] .card-hover:hover{border-color:rgba(154,117,24,.5);box-shadow:0 16px 34px rgba(90,75,30,.18),0 0 0 1px rgba(154,117,24,.16),inset 0 1px 0 rgba(255,255,255,.85)}
@@ -384,6 +423,19 @@ body:has(.admin-root) #webgl-bg { display: none; }
   box-shadow: 0 0 0 3px rgba(14, 77, 58, 0.15);
 }
 .admin-root select.inp option { background: #fff; color: var(--adm-ink); }
+/* AppSelect inside admin: flat white controls (matches .admin-root .inp). */
+.admin-root .app-select__control { background: #fff; border-color: #cfd9d4; border-radius: 8px; min-height: 40px; color: var(--adm-ink); }
+.admin-root .app-select__control:hover { border-color: var(--adm-emerald); }
+.admin-root .app-select__control--is-focused { border-color: var(--adm-emerald); box-shadow: 0 0 0 3px rgba(14,77,58,.15); }
+.admin-root .app-select__single-value, .admin-root .app-select__input-container { color: var(--adm-ink); }
+.admin-root .app-select__placeholder { color: #85988f; }
+.admin-root .app-select__indicator-separator { background: var(--adm-line); }
+.admin-root .app-select__dropdown-indicator, .admin-root .app-select__clear-indicator { color: #51645a; }
+.admin-root .app-select__menu { background: #fff; border-color: var(--adm-line); border-radius: 8px; color: var(--adm-ink); box-shadow: 0 12px 32px rgba(23,35,29,.16); }
+.admin-root .app-select__option--is-focused { background: #eef6f1; }
+.admin-root .app-select__option--is-selected { background: var(--adm-emerald); color: #fff; }
+.admin-root .app-select__no-options-message { color: var(--adm-mute); }
+.admin-root .app-select--invalid .app-select__control { border-color: #b23a28; box-shadow: 0 0 0 3px rgba(178,58,40,.15); }
 .admin-root .lbl { color: #51645a; }
 
 .admin-root .nav-pill {
@@ -396,6 +448,12 @@ body:has(.admin-root) #webgl-bg { display: none; }
 .admin-root .nav-pill.on { background: var(--adm-emerald); border-color: var(--adm-emerald); color: #fff; }
 
 .admin-root [data-verify] { background: #fef3c7; color: #92400e; }
+
+/* CMS workspace (/admin/content): drag affordances + dropzone. */
+.admin-root .cms-dropzone:focus-visible {
+  outline: 2px solid var(--adm-emerald);
+  outline-offset: 2px;
+}
 
 /* Fixed sidebar: only the nav middle scrolls; thin dark-scrollbar. */
 .admin-root .adm-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }

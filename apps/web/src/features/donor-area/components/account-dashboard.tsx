@@ -14,6 +14,7 @@ import { loc, tFmtDate, tMoney } from '@/lib/template';
 import { Corners, StatCell, TemplateModal, dispCls } from '@/components/template/primitives';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsToast } from '@/components/template/toast';
+import { AppSelect } from '@/components/ui/app-select';
 import { DonationTicket, type TicketData } from '@/features/donations/components/donation-ticket';
 import { withLocale } from '@/lib/utils';
 import { SESSION_KEY, logoutSession } from '../session';
@@ -355,40 +356,28 @@ export function AccountDashboard({
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <select
-              className="inp"
+            <AppSelect
               value={fundFilter}
-              onChange={(e) => setFundFilter(e.target.value)}
-              aria-label="fund"
-            >
-              <option value="all">
-                {L({ bn: 'সব তহবিল', en: 'All funds' })}
-              </option>
-              {FUND_KEYS.map((k) => (
-                <option key={k} value={k}>
-                  {L(FUNDS[k].name)}
-                </option>
-              ))}
-            </select>
-            <select
-              className="inp"
+              onChange={setFundFilter}
+              ariaLabel="fund"
+              isSearchable={false}
+              options={[
+                { value: 'all', label: L({ bn: 'সব তহবিল', en: 'All funds' }) },
+                ...FUND_KEYS.map((k) => ({ value: k, label: L(FUNDS[k].name) })),
+              ]}
+            />
+            <AppSelect
               value={sort}
-              onChange={(e) => setSort(e.target.value)}
-              aria-label="sort"
-            >
-              <option value="date-desc">
-                {L({ bn: 'নতুন আগে', en: 'Newest first' })}
-              </option>
-              <option value="date-asc">
-                {L({ bn: 'পুরনো আগে', en: 'Oldest first' })}
-              </option>
-              <option value="amount-desc">
-                {L({ bn: 'বড় অঙ্ক আগে', en: 'Amount ↓' })}
-              </option>
-              <option value="amount-asc">
-                {L({ bn: 'ছোট অঙ্ক আগে', en: 'Amount ↑' })}
-              </option>
-            </select>
+              onChange={setSort}
+              ariaLabel="sort"
+              isSearchable={false}
+              options={[
+                { value: 'date-desc', label: L({ bn: 'নতুন আগে', en: 'Newest first' }) },
+                { value: 'date-asc', label: L({ bn: 'পুরনো আগে', en: 'Oldest first' }) },
+                { value: 'amount-desc', label: L({ bn: 'বড় অঙ্ক আগে', en: 'Amount ↓' }) },
+                { value: 'amount-asc', label: L({ bn: 'ছোট অঙ্ক আগে', en: 'Amount ↑' }) },
+              ]}
+            />
           </div>
           <div className="overflow-x-auto">
             <table className="tbl">

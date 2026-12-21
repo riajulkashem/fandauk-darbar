@@ -149,6 +149,28 @@ class GalleryAlbumViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED,
         )
 
+    @action(
+        detail=True,
+        methods=["patch", "delete"],
+        url_path=r"media/(?P<media_id>[0-9]+)",
+    )
+    def media_item(self, request, album_id=None, media_id=None):
+        """CMS media management: toggle consent/labels, or delete a file."""
+        from .serializers import GalleryMediaSerializer
+
+        album = self.get_object()
+        media = album.media.filter(pk=media_id).first()
+        if media is None:
+            raise Http404
+        if request.method == "DELETE":
+            media.file.delete(save=False)
+            media.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        serializer = GalleryMediaSerializer(media, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
 
 class GalleryMediaFileView(APIView):
     """Serve gallery media files with guardian_consent & role checks.
@@ -207,12 +229,45 @@ class ContactMessageViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
 
 
 class CompositeView(APIView):
-    """Public composite payloads seeded from the frontend content shape."""
+    """Public composite payloads seeded from the frontend content shape.
+
+    Reads stay public/anonymous; writes (CMS editing in /admin/content)
+    require an editor/super-admin token and replace the whole setting
+    value, whose shape must match the GET payload (dict or list).
+    """
 
     permission_classes = [AllowAny]
     authentication_classes = []
     setting_key = ""
     default: object = {}
+
+    def get_authenticators(self):
+        if self.request.method == "GET":
+            return []
+        from rest_framework.authentication import (
+            SessionAuthentication,
+            TokenAuthentication,
+        )
+
+        from apps.users.authentication import CookieTokenAuthentication
+
+        return [TokenAuthentication(), CookieTokenAuthentication(), SessionAuthentication()]
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [AllowAny()]
+        return [IsEditorOrSuper()]
+
+    def get_throttles(self):
+        # Public reads are tiny seeded JSON with no auth attached, so
+        # they fall into the shared AnonRateThrottle bucket (200/hour
+        # per IP). Every SSR page view spends several of those — the
+        # bucket empties fast on a shared/dev IP and the CMS/public
+        # pages start 429ing. Reads stay unthrottled; editor writes
+        # keep the authenticated user throttle.
+        if self.request.method == "GET":
+            return []
+        return super().get_throttles()
 
     def get(self, request, slug=None):
         value = get_setting(self.setting_key, self.default)
@@ -222,6 +277,23 @@ class CompositeView(APIView):
                     return Response(item)
             raise Http404
         return Response(value)
+
+    def patch(self, request, slug=None):
+        from apps.core.models import SiteSetting
+
+        expected = type(self.default)
+        if not isinstance(request.data, expected):
+            return Response(
+                {"detail": f"Expected a JSON {expected.__name__} payload."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        from .serializers import clean_rich_text_deep
+
+        SiteSetting.objects.update_or_create(
+            key=self.setting_key,
+            defaults={"value": clean_rich_text_deep(request.data)},
+        )
+        return Response(get_setting(self.setting_key, self.default))
 
 
 class AboutView(CompositeView):

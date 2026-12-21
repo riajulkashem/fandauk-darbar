@@ -807,6 +807,21 @@ export const adminRepository = {
   albums: (role: AdminRole) => mockAdminRepository.albums(role),
   contactInfo: (role: AdminRole) => mockAdminRepository.contactInfo(role),
 
+  /**
+   * CMS composites (home intro / about / history) from the public seams.
+   * No outer withApiFallback: contentRepository already falls back to
+   * mock (and logs) once — nesting doubled the log lines and, in
+   * production, re-ran the failing request.
+   */
+  homeIntro: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.homeIntro() : null,
+
+  aboutContent: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.about() : null,
+
+  historyEntries: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.history() : [],
+
   contentPages: (role: AdminRole) =>
     withApiFallback(async () => {
       if (!canViewModule(role, 'content')) return [];
@@ -815,14 +830,19 @@ export const adminRepository = {
         slug: string;
         title_bn: string;
         title_en: string;
+        body_bn?: string;
+        body_en?: string;
         status: string;
         verify: boolean;
+        updated_at?: string;
       }>(data).map((p) => ({
         id: p.slug,
         title: { bn: p.title_bn, en: p.title_en },
         slug: `/${p.slug}`,
         status: (p.status === 'published' ? 'published' : 'draft') as ContentPageRow['status'],
         verify: p.verify || undefined,
+        body: { bn: p.body_bn ?? '', en: p.body_en ?? '' },
+        updatedAt: p.updated_at,
       }));
     }, async () => mockAdminRepository.contentPages(role)),
 

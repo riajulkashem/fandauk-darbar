@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Search } from 'lucide-react';
+import { AppSelect } from '@/components/ui/app-select';
 import { formatNumber } from '@/lib/format';
 import type { Locale } from '@/i18n/routing';
 
@@ -67,19 +68,14 @@ export function TableFilter({
           />
         </div>
         {statusOptions && statusOptions.length > 0 ? (
-          <select
-            className="inp !w-auto"
+          <AppSelect
+            className="!w-auto min-w-44"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            aria-label={t('allStatuses')}
-          >
-            <option value="all">{t('allStatuses')}</option>
-            {statusOptions.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+            onChange={setStatus}
+            ariaLabel={t('allStatuses')}
+            isSearchable={false}
+            options={[{ value: 'all', label: t('allStatuses') }, ...statusOptions]}
+          />
         ) : null}
         {counts ? (
           <span className="ml-auto text-[12px] font-medium tabular-nums" style={{ color: 'var(--adm-mute)' }}>

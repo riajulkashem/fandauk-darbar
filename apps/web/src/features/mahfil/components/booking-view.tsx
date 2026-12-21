@@ -20,6 +20,7 @@ import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsCopyText, fdsToast } from '@/components/template/toast';
 import { withLocale } from '@/lib/utils';
 import { cn } from '@/lib/utils';
+import { AppSelect } from '@/components/ui/app-select';
 import { API_ENABLED, apiJson } from '@/lib/api';
 
 type TplEvent = (typeof EVENTS)[number];
@@ -327,19 +328,16 @@ export function BookingView({
                     <label className="lbl" htmlFor="book-event">
                       {L({ bn: 'আয়োজন *', en: 'Event *' })}
                     </label>
-                    <select
-                      className="inp"
+                    <AppSelect
                       name="bevent"
                       id="book-event"
                       value={selectedId}
-                      onChange={(e) => setSelectedId(e.target.value)}
-                    >
-                      {eventList.map((e) => (
-                        <option key={e.id} value={e.id}>
-                          {L(e.t)} — {tFmtDate(locale, e.date)}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setSelectedId}
+                      options={eventList.map((e) => ({
+                        value: e.id,
+                        label: `${L(e.t)} — ${tFmtDate(locale, e.date)}`,
+                      }))}
+                    />
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
@@ -373,11 +371,11 @@ export function BookingView({
                           en: 'Group size',
                         })}
                       </label>
-                      <select className="inp" name="bgroup" id="book-group">
-                        {GROUPS.map((g) => (
-                          <option key={g.en}>{L(g)}</option>
-                        ))}
-                      </select>
+                      <AppSelect
+                        name="bgroup"
+                        id="book-group"
+                        options={GROUPS.map((g) => ({ value: L(g), label: L(g) }))}
+                      />
                     </div>
                     <div>
                       <label className="lbl" htmlFor="book-date">
@@ -396,11 +394,11 @@ export function BookingView({
                       <label className="lbl" htmlFor="book-nights">
                         {L({ bn: 'রাত্রিযাপন', en: 'Nights' })}
                       </label>
-                      <select className="inp" name="bnights" id="book-nights">
-                        {NIGHTS.map((n) => (
-                          <option key={n.en}>{L(n)}</option>
-                        ))}
-                      </select>
+                      <AppSelect
+                        name="bnights"
+                        id="book-nights"
+                        options={NIGHTS.map((n) => ({ value: L(n), label: L(n) }))}
+                      />
                     </div>
                   </div>
                   <label className="flex cursor-pointer items-center gap-2.5 text-[13px] font-semibold">

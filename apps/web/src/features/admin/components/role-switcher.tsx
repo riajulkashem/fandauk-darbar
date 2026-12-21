@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { LogOut } from 'lucide-react';
 import { ADMIN_ROLES, ADMIN_ROLE_COOKIE, ROLE_STORAGE_KEY } from '../access';
+import { AppSelect } from '@/components/ui/app-select';
 import { API_ENABLED } from '@/lib/api';
 import { logoutSession } from '@/features/donor-area/session';
 import { withLocale } from '@/lib/utils';
@@ -42,19 +43,16 @@ export function RoleSwitcher({ current }: { current: AdminRole }) {
       >
         {t('roleLabel')}
       </label>
-      <select
+      <AppSelect
         id="demo-role"
-        className="inp !w-auto !py-2 text-[13px] font-semibold"
+        className="!w-auto min-w-40 font-semibold"
+        size="sm"
         value={current}
-        onChange={(e) => onChange(e.target.value as AdminRole)}
-        aria-label={t('roleLabel')}
-      >
-        {options.map((role) => (
-          <option key={role} value={role}>
-            {t(`roles.${role}`)}
-          </option>
-        ))}
-      </select>
+        onChange={(v) => onChange(v as AdminRole)}
+        ariaLabel={t('roleLabel')}
+        isSearchable={false}
+        options={options.map((role) => ({ value: role, label: t(`roles.${role}`) }))}
+      />
     </div>
   );
 }

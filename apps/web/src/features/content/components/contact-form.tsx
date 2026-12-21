@@ -12,6 +12,7 @@ import { Corners, dispCls } from '@/components/template/primitives';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsCopyText, fdsToast } from '@/components/template/toast';
 import { cn } from '@/lib/utils';
+import { AppSelect } from '@/components/ui/app-select';
 import { API_ENABLED, apiJson } from '@/lib/api';
 
 const TOPICS: Array<{ bn: string; en: string }> = [
@@ -180,11 +181,11 @@ export function ContactForm({ locale }: { locale: Locale }) {
             <label className="lbl" htmlFor="contact-topic">
               {L({ bn: 'বিষয় *', en: 'Subject *' })}
             </label>
-            <select className="inp" id="contact-topic" name="ctopic">
-              {TOPICS.map((t) => (
-                <option key={t.en}>{L(t)}</option>
-              ))}
-            </select>
+            <AppSelect
+              id="contact-topic"
+              name="ctopic"
+              options={TOPICS.map((t) => ({ value: L(t), label: L(t) }))}
+            />
           </div>
         </div>
         <div>

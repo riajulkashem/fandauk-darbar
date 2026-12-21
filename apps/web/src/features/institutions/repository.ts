@@ -10,6 +10,7 @@ export interface InstitutionRepository {
 }
 
 interface ApiInstitution {
+  id?: number;
   slug: string;
   name_bn: string;
   name_en: string;
@@ -26,6 +27,7 @@ interface ApiInstitution {
 
 const mapInstitution = (i: ApiInstitution): Institution => ({
   slug: i.slug,
+  pk: i.id,
   name: { bn: i.name_bn, en: i.name_en },
   summary: { bn: i.summary_bn, en: i.summary_en },
   details: i.details ?? [],

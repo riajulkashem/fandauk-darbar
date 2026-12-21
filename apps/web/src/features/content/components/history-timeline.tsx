@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Reveal } from '@/components/motion/reveal';
 import type { Locale } from '@/i18n/routing';
 import { pickLocalized } from '@/lib/utils';
+import { RichText } from '@/components/ui/rich-text';
 import type { HistoryEntry } from '../types';
 
 export function HistoryTimeline({
@@ -78,9 +79,7 @@ export function HistoryTimeline({
               <h2 className="mt-1 font-display text-2xl font-semibold text-primary">
                 {pickLocalized(entry.title, locale)}
               </h2>
-              <p className="mt-2 text-text/75">
-                {pickLocalized(entry.body, locale)}
-              </p>
+              <RichText html={pickLocalized(entry.body, locale)} className="mt-2 text-text/75 [&_p]:mb-2" />
             </Reveal>
           </li>
         ))}

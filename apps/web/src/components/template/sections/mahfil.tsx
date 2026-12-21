@@ -18,6 +18,7 @@ import {
   todayISO,
 } from '@/lib/template';
 import { withLocale } from '@/lib/utils';
+import { AppSelect } from '@/components/ui/app-select';
 import { API_ENABLED, apiJson } from '@/lib/api';
 import { ShamsaSvg, QrSvg, hashStr, mulberry } from '../art';
 import { Corners, SecHead, TemplateModal, dispCls } from '../primitives';
@@ -562,13 +563,11 @@ export function MahfilSection({
                     en: 'Group size',
                   })}
                 </label>
-                <select className="inp" id="pass-group" name="pgroup">
-                  {PASS_GROUPS.map((g) => (
-                    <option key={g.en} value={L(g)}>
-                      {L(g)}
-                    </option>
-                  ))}
-                </select>
+                <AppSelect
+                  id="pass-group"
+                  name="pgroup"
+                  options={PASS_GROUPS.map((g) => ({ value: L(g), label: L(g) }))}
+                />
               </div>
               <button className="btn-gold w-full !py-3.5" type="submit">
                 <TplIcon name="ticket" size={16} />{' '}

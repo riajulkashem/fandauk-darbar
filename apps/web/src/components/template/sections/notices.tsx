@@ -10,6 +10,7 @@ import type { Locale } from '@/i18n/routing';
 import { NCAT, NOTICES } from '@/lib/template-data';
 import { loc, tFmtDate } from '@/lib/template';
 import { withLocale } from '@/lib/utils';
+import { RichText } from '@/components/ui/rich-text';
 import { SecHead, TemplateModal } from '../primitives';
 import { TplIcon } from '../tpl-icon';
 
@@ -40,7 +41,7 @@ export function NoticeModalContent({
       <div className="hairline my-4" />
       <div className="muted space-y-3.5 text-[14px] leading-relaxed">
         {paras.map((p, i) => (
-          <p key={i}>{p}</p>
+          <RichText key={i} html={p} />
         ))}
       </div>
       <div className="mt-6 flex flex-wrap gap-2.5">
