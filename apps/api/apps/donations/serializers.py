@@ -8,6 +8,9 @@ from .models import Donation
 class DonationSerializer(AuditedModelSerializer):
     receipt_no = serializers.CharField(source="receipt.number", read_only=True, default=None)
     person_code = serializers.CharField(source="person.code", read_only=True, default=None)
+    institution_slug = serializers.SlugField(source="institution.slug", read_only=True, default=None)
+    project_code = serializers.SlugField(source="complex_project.code", read_only=True, default=None)
+    trip_slug = serializers.SlugField(source="safar_trip.slug", read_only=True, default=None)
 
     class Meta:
         model = Donation
@@ -21,6 +24,12 @@ class DonationSerializer(AuditedModelSerializer):
             "mobile",
             "email",
             "purpose",
+            "institution",
+            "institution_slug",
+            "complex_project",
+            "project_code",
+            "safar_trip",
+            "trip_slug",
             "amount",
             "channel_code",
             "channel_bn",
@@ -67,3 +76,6 @@ class DonationCreateSerializer(serializers.Serializer):
     mobile = serializers.CharField(required=False, allow_blank=True, default="")
     email = serializers.EmailField(required=False, allow_blank=True, default="")
     person_code = serializers.CharField(required=False, allow_blank=True, default="")
+    institution_slug = serializers.CharField(required=False, allow_blank=True, default="")
+    project_code = serializers.CharField(required=False, allow_blank=True, default="")
+    trip_slug = serializers.CharField(required=False, allow_blank=True, default="")

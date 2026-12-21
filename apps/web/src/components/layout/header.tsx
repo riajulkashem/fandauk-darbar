@@ -101,6 +101,12 @@ const NAV: NavEntry[] = [
     matches: ['notices'],
   },
   {
+    key: 'blog',
+    path: '/blog',
+    label: { bn: 'ব্লগ', en: 'Blog' },
+    matches: ['blog'],
+  },
+  {
     key: 'tools',
     path: '/tools',
     label: { bn: 'টুলস', en: 'Tools' },
@@ -158,6 +164,7 @@ const MOBILE_ALL: Array<[string, string, { bn: string; en: string }]> = [
   ['membership', '/membership', { bn: 'সদস্যপদ', en: 'Membership' }],
   ['gallery', '/gallery', { bn: 'গ্যালারি', en: 'Gallery' }],
   ['notices', '/notices', { bn: 'নোটিশ ও সংবাদ', en: 'Notices & News' }],
+  ['blog', '/blog', { bn: 'ব্লগ', en: 'Blog' }],
   ['tools', '/tools', { bn: 'ইসলামী টুলস', en: 'Islamic Tools' }],
   ['zakat', '/tools/zakat', { bn: 'যাকাত ক্যালকুলেটর', en: 'Zakat Calculator' }],
   ['hijri', '/tools/hijri', { bn: 'হিজরি পঞ্জিকা', en: 'Hijri Calendar' }],
@@ -380,6 +387,14 @@ export function Header({ locale }: { locale: Locale }) {
           </nav>
 
           <div className="ml-auto flex items-center gap-1.5">
+            <Link
+              href={withLocale(locale, '/search')}
+              className="icon-btn"
+              aria-label={loc({ bn: 'খুঁজুন', en: 'Search' }, locale)}
+              title={loc({ bn: 'খুঁজুন', en: 'Search' }, locale)}
+            >
+              <TplIcon name="search" size={17} />
+            </Link>
             <Link
               href={withLocale(locale, '/donate')}
               className="btn-gold hidden !px-4 !py-2 !text-[12.5px] md:inline-flex"

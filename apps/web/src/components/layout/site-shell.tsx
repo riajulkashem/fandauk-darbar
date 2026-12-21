@@ -34,7 +34,6 @@ export async function SiteShell({
         {children}
       </main>
       <Footer locale={locale} contact={contact} />
-      <Player locale={locale} />
       <ToastRoot />
     </div>
   );

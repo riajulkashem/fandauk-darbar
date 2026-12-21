@@ -1,5 +1,7 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { buildMetadata } from '@/lib/seo';
 import { INSTITUTIONS } from '@/lib/template-data';
 import { loc } from '@/lib/template';
 import { routing, type Locale } from '@/i18n/routing';
@@ -16,6 +18,24 @@ export function generateStaticParams() {
   return routing.locales.flatMap((locale) =>
     INSTITUTIONS.map((inst) => ({ locale, slug: inst.slug })),
   );
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps<'/[locale]/institutions/[slug]'>): Promise<Metadata> {
+  const { slug } = await params;
+  const locale = (await params).locale as Locale;
+  const L = (v: { bn: string; en: string }) => loc(v, locale);
+  const inst = API_ENABLED
+    ? await institutionRepository.bySlug(slug)
+    : null;
+  if (!inst) return {};
+  return buildMetadata({
+    locale,
+    path: `/institutions/${slug}`,
+    title: L(inst.name),
+    description: L(inst.summary) || undefined,
+  });
 }
 
 /** Institution detail — template instModal content as a page. */
@@ -44,6 +64,14 @@ export default async function InstitutionDetailPage({
         title={L(inst.t)}
       />
       <div className="mx-auto max-w-4xl px-4 pb-20 sm:px-6">
+        {repoInst?.coverImageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- API-hosted media asset
+          <img
+            src={repoInst.coverImageUrl}
+            alt=""
+            className="mb-5 aspect-[21/9] w-full rounded-3xl object-cover"
+          />
+        ) : null}
         <div className="glass relative rounded-3xl p-6 sm:p-8">
           <InstitutionModalContent
             inst={inst}

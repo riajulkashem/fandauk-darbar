@@ -57,6 +57,8 @@ export function ContactForm({ locale }: { locale: Locale }) {
             body: JSON.stringify({
               name: String(fd.get('cname') ?? ''),
               mobile: String(fd.get('cphone') ?? ''),
+              email: String(fd.get('cemail') ?? ''),
+              subject: String(fd.get('ctopic') ?? ''),
               message: `[${String(fd.get('ctopic') ?? '')}] ${String(fd.get('cmsg') ?? '')}`,
             }),
           },
@@ -163,6 +165,12 @@ export function ContactForm({ locale }: { locale: Locale }) {
             {L({ bn: 'নাম *', en: 'Name *' })}
           </label>
           <input id="contact-name" className={err('cname')} name="cname" required />
+        </div>
+        <div>
+          <label className="lbl" htmlFor="contact-email">
+            {L({ bn: 'ইমেইল (ঐচ্ছিক — উত্তরের জন্য)', en: 'Email (optional, for reply)' })}
+          </label>
+          <input id="contact-email" className="inp" name="cemail" type="email" dir="ltr" autoComplete="email" />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>

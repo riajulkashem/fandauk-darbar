@@ -35,7 +35,7 @@ from .services import (
     verify_donation,
 )
 
-PURPOSES = ["orphanage", "hafizi", "alia", "complex", "mahfil", "general"]
+PURPOSES = ["orphanage", "hafizi", "alia", "complex", "mahfil", "safar", "general"]
 
 
 class DonationViewSet(
@@ -132,12 +132,31 @@ class DonationViewSet(
                     person = Person.objects.filter(code=d["person_code"]).first()
             else:
                 person = get_person(request.user)
+        # Optional target resolution (campaigns): institution / complex
+        # project / safar trip by slug. Unknown slugs are ignored (the
+        # purpose fund posting stays authoritative).
+        institution = complex_project = safar_trip = None
+        if d.get("institution_slug"):
+            from apps.institutions.models import Institution
+
+            institution = Institution.objects.filter(slug=d["institution_slug"]).first()
+        if d.get("project_code"):
+            from apps.members.models import ComplexProject
+
+            complex_project = ComplexProject.objects.filter(code=d["project_code"]).first()
+        if d.get("trip_slug"):
+            from apps.safar.models import SafarTrip
+
+            safar_trip = SafarTrip.objects.filter(slug=d["trip_slug"]).first()
         with transaction.atomic():
             donation = Donation.objects.create(
                 person=None if d["anonymous"] else person,
                 donor_name_bn="" if d["anonymous"] else (d["name"] or ""),
                 donor_name_en="" if d["anonymous"] else (d["name"] or ""),
                 anonymous=d["anonymous"],
+                institution=institution,
+                complex_project=complex_project,
+                safar_trip=safar_trip,
                 mobile="" if d["anonymous"] else (d["mobile"] or ""),
                 email=d["email"] or "",
                 purpose=d["purpose"],
@@ -259,6 +278,63 @@ class DonationViewSet(
 
 
 from rest_framework.views import APIView
+
+
+class CampaignsView(APIView):
+    """Public campaign progress: complex projects with goals + safar trips."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        from django.db.models import Q, Sum
+
+        from apps.members.models import ComplexProject
+        from apps.safar.models import SafarTrip
+
+        campaigns = []
+        projects = (
+            ComplexProject.objects.filter(goal_amount__isnull=False)
+            .annotate(
+                raised=Sum(
+                    "donations__amount",
+                    filter=Q(donations__status=Donation.Status.VERIFIED),
+                )
+            )
+            .order_by("deadline", "id")
+        )
+        for proj in projects:
+            raised = proj.raised or 0
+            campaigns.append(
+                {
+                    "type": "complex_project",
+                    "code": proj.code,
+                    "name": {"bn": proj.name_bn, "en": proj.name_en},
+                    "goal": str(proj.goal_amount),
+                    "raised": str(raised),
+                    "percent": float(raised * 100 / proj.goal_amount) if proj.goal_amount else 0,
+                    "deadline": proj.deadline.isoformat() if proj.deadline else None,
+                    "donate_url": f"/donate?purpose=complex&project={proj.code}",
+                }
+            )
+        trips = SafarTrip.objects.filter(status="upcoming").order_by("start_date", "id")
+        for trip in trips:
+            goal = trip.cost_amount
+            raised = trip.participants.aggregate(s=Sum("paid"))["s"] or 0
+            campaigns.append(
+                {
+                    "type": "safar",
+                    "code": trip.slug,
+                    "slug": trip.slug,
+                    "name": {"bn": trip.destination_bn, "en": trip.destination_en},
+                    "goal": str(goal) if goal else None,
+                    "raised": str(raised),
+                    "percent": float(raised * 100 / goal) if goal else 0,
+                    "deadline": trip.start_date.isoformat() if trip.start_date else None,
+                    "donate_url": f"/donate?purpose=safar&trip={trip.slug}",
+                }
+            )
+        return Response({"campaigns": campaigns})
 
 
 class PurposesView(APIView):

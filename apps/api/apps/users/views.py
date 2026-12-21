@@ -23,11 +23,12 @@ from rest_framework.views import APIView
 
 logger = logging.getLogger(__name__)
 
+from apps.content.models import MediaAsset
 from apps.donations.models import Donation
 from apps.donations.serializers import DonationSerializer
 
 from .authentication import TOKEN_COOKIE_NAME
-from .models import Person
+from .models import Person, Role
 from .permissions import IsFinanceReader, get_person, get_profile, get_role
 from .serializers import PersonSerializer, ProfileSerializer
 
@@ -91,8 +92,12 @@ def _person_payload(person) -> dict | None:
         "name_bn": person.name_bn,
         "name_en": person.name_en,
         "mobile": person.mobile,
+        "email": person.email,
         "village_bn": person.village_bn,
         "village_en": person.village_en,
+        "address_bn": person.address_bn,
+        "address_en": person.address_en,
+        "photo": person.photo_id,
     }
 
 
@@ -105,6 +110,11 @@ class MeUpdateSerializer(serializers.Serializer):
     mobile = serializers.CharField(required=False, allow_blank=False, max_length=20)
     village_bn = serializers.CharField(required=False, allow_blank=True, max_length=160)
     village_en = serializers.CharField(required=False, allow_blank=True, max_length=160)
+    address_bn = serializers.CharField(required=False, allow_blank=True, max_length=1000)
+    address_en = serializers.CharField(required=False, allow_blank=True, max_length=1000)
+    photo = serializers.PrimaryKeyRelatedField(
+        required=False, allow_null=True, queryset=MediaAsset.objects.all()
+    )
 
     def validate_email(self, value):
         user = self.context["request"].user
@@ -151,6 +161,10 @@ class MeView(APIView):
         if "email" in data:
             user.email = data["email"]
             user.save(update_fields=["email"])
+            _profile = get_profile(user)
+            if _profile is not None and _profile.person_id is not None:
+                _profile.person.email = data["email"]
+                _profile.person.save(update_fields=["email"])
 
         person_fields = {k: v for k, v in data.items() if k != "email"}
         if person_fields:
@@ -288,6 +302,138 @@ class PasswordResetConfirmView(APIView):
                 {"new_password": errors}, status=status.HTTP_400_BAD_REQUEST
             )
         return Response({"detail": "Password reset. Please sign in."})
+
+
+
+def _token_login_response(user):
+    """Shared token response (password login, register, OTP verify)."""
+    token, _ = Token.objects.get_or_create(user=user)
+    profile = ProfileSerializer(user.profile).data if hasattr(user, "profile") else {}
+    response = Response({"token": token.key, "user": profile})
+    response.set_cookie(
+        TOKEN_COOKIE_NAME,
+        token.key,
+        httponly=True,
+        samesite="Lax",
+        secure=not settings.DEBUG,
+        max_age=60 * 60 * 24 * 30,
+        path="/",
+    )
+    return response
+
+
+class RegisterSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=160)
+    email = serializers.EmailField()
+    mobile = serializers.CharField(max_length=20)
+    password = serializers.CharField(write_only=True)
+    village = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate_email(self, value):
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("This email is already registered.")
+        return value
+
+    def validate_mobile(self, value):
+        if not re.fullmatch(r"\+?[0-9\s\-]{10,20}", value or ""):
+            raise serializers.ValidationError("Enter a valid mobile number.")
+        return value
+
+
+class RegisterView(APIView):
+    """Donor self-registration: creates Person + login (donor_member)."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "register"
+
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            validate_password(data["password"])
+        except DjangoValidationError as exc:
+            return Response({"password": list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+        import secrets as _secrets
+
+        from .models import Profile as _Profile
+
+        with transaction.atomic():
+            code = re.sub(r"[^a-z0-9]+", "-", data["name"].lower()).strip("-")[:40] or "member"
+            person = Person.objects.create(
+                code=f"{code}-{_secrets.token_hex(2)}",
+                name_bn=data["name"],
+                name_en=data["name"],
+                mobile=data["mobile"],
+                email=data["email"],
+                village_bn=data["village"],
+                village_en=data["village"],
+            )
+            user = User.objects.create_user(
+                username=data["email"].lower(),
+                email=data["email"],
+                password=data["password"],
+            )
+            _Profile.objects.create(user=user, role=Role.DONOR_MEMBER, person=person)
+        return _token_login_response(user)
+
+
+class OtpRequestView(APIView):
+    """Email one-time-code login request (enumeration-safe, always 200)."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "otp_request"
+
+    def post(self, request):
+        from django.core.cache import cache
+
+        from apps.core.notifications import send_notification
+
+        email = (request.data.get("email") or "").strip()
+        user = User.objects.filter(email__iexact=email, is_active=True).order_by("pk").first()
+        if user is not None and user.email:
+            import hashlib
+            import secrets as _secrets
+
+            code = f"{_secrets.randbelow(1_000_000):06d}"
+            digest = hashlib.sha256(f"{user.pk}:{code}".encode()).hexdigest()
+            cache.set(f"otp:{user.pk}", digest, timeout=600)
+            send_notification(
+                recipient=user.email,
+                subject="Fandauk Darbar Sharif — login code / লগইন কোড",
+                body=f"Your one-time login code is: {code}\nলগইন কোড: {code} (valid 10 minutes)",
+                kind="auth_otp",
+                ref=str(user.pk),
+            )
+        return Response({"detail": "If an account exists for this email, a login code has been sent."})
+
+
+class OtpVerifyView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "otp_request"
+
+    def post(self, request):
+        import hashlib
+
+        from django.core.cache import cache
+
+        email = (request.data.get("email") or "").strip()
+        code = (request.data.get("code") or "").strip()
+        user = User.objects.filter(email__iexact=email, is_active=True).order_by("pk").first()
+        if user is None or not code:
+            return Response({"detail": "Invalid email or code."}, status=status.HTTP_401_UNAUTHORIZED)
+        digest = hashlib.sha256(f"{user.pk}:{code}".encode()).hexdigest()
+        cached = cache.get(f"otp:{user.pk}")
+        if not cached or cached != digest:
+            return Response({"detail": "Invalid or expired code."}, status=status.HTTP_401_UNAUTHORIZED)
+        cache.delete(f"otp:{user.pk}")
+        return _token_login_response(user)
 
 
 class PersonViewSet(viewsets.ModelViewSet):

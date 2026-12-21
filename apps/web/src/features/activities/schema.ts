@@ -7,6 +7,7 @@ export const safarRegistrationSchema = z.object({
     .string()
     .min(1, 'required')
     .refine((v) => v.replace(/\D/g, '').length >= 10, 'phone'),
+  email: z.string().email('email').optional().or(z.literal('')),
   trip: z.string().min(1, 'required'),
   partySize: z
     .string()

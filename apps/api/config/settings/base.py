@@ -99,7 +99,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # Pluggable object storage: set DJANGO_FILE_STORAGE to e.g.
+    # "storages.backends.s3.S3Boto3Storage" (with AWS_* env) in prod.
+    "default": {"BACKEND": config("DJANGO_FILE_STORAGE", default="django.core.files.storage.FileSystemStorage")},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -126,6 +128,8 @@ REST_FRAMEWORK = {
         "anon": "200/hour",
         "user": "1000/hour",
         "login": "10/min",
+        "register": "5/hour",
+        "otp_request": "5/hour",
         "password_reset": "5/hour",
         "public_form": "20/hour",
         "donation_initiate": "15/min",
@@ -183,6 +187,18 @@ SITE_FRONTEND_URL = config("SITE_FRONTEND_URL", default="http://localhost:3000")
 # Public API origin used for shurjoPay return/cancel URLs (server-side).
 API_PUBLIC_URL = config("API_PUBLIC_URL", default="http://localhost:8000").rstrip("/")
 
+CELERY_BEAT_SCHEDULE = {
+    "messaging-dispatch-due-campaigns": {
+        "task": "messaging.dispatch_due_campaigns",
+        "schedule": 60.0,
+    },
+}
+
 # --- Messaging providers (mock locally; keys are phase-3 env) -------------
+# Generic HTTPS JSON providers: POST {"to", "body", "channel", "campaign"}
+# with "Authorization: Bearer <key>"; 2xx + optional {"id": "..."} marks
+# the delivery DELIVERED. Unset = honest mock (SENT, never DELIVERED).
 SMS_PROVIDER_API_KEY = config("SMS_PROVIDER_API_KEY", default="")
 WHATSAPP_PROVIDER_TOKEN = config("WHATSAPP_PROVIDER_TOKEN", default="")
+SMS_PROVIDER_URL = config("SMS_PROVIDER_URL", default="")
+WHATSAPP_PROVIDER_URL = config("WHATSAPP_PROVIDER_URL", default="")

@@ -52,9 +52,9 @@ export function AboutSection({
   locale: Locale;
   standalone?: boolean;
   /** API mode: leadership from the content repository. */
-  pirs?: typeof PIRS;
+  pirs?: Array<(typeof PIRS)[number] & { photoUrl?: string }>;
 }) {
-  const pirList = pirs ?? PIRS;
+  const pirList: Array<(typeof PIRS)[number] & { photoUrl?: string }> = pirs ?? PIRS;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
   const [shajrahOpen, setShajrahOpen] = useState(false);
 
@@ -137,7 +137,7 @@ export function AboutSection({
               >
                 <div className="flex items-start gap-4">
                   <div
-                    className="gold-grad font-enD flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-xl font-bold"
+                    className="gold-grad font-enD flex h-14 w-14 flex-none items-center justify-center overflow-hidden rounded-2xl text-xl font-bold"
                     style={{
                       background:
                         'linear-gradient(135deg,var(--emerald-deep),var(--secondary))',
@@ -146,7 +146,12 @@ export function AboutSection({
                       WebkitTextFillColor: 'var(--accent-champagne)',
                     }}
                   >
-                    {locale === 'bn' ? bnD(i + 1) : i + 1}
+                    {p.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- API media asset
+                      <img src={p.photoUrl} alt="" className="h-full w-full rounded-2xl object-cover" />
+                    ) : (
+                      <span>{locale === 'bn' ? bnD(i + 1) : i + 1}</span>
+                    )}
                   </div>
                   <div className="min-w-0">
                     <div className="gold-text text-[11px] font-bold">

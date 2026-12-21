@@ -19,6 +19,7 @@ export const PURPOSE_TO_FUND: Record<DonationPurposeId, FundKey> = {
   complex: 'madrasah',
   mahfil: 'mahfil',
   general: 'medical',
+  safar: 'mahfil',
 };
 
 /** Raw channel codes/method ids → the brand label users see in both locales. */

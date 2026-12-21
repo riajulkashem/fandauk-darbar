@@ -10,6 +10,7 @@ export type DonationPurposeId =
   | 'alia'
   | 'complex'
   | 'mahfil'
+  | 'safar'
   | 'general';
 
 /**
@@ -36,6 +37,9 @@ export interface PaymentOrder {
 
 export interface CreatePaymentInput {
   purpose: DonationPurposeId;
+  projectCode?: string;
+  tripCode?: string;
+  institutionSlug?: string;
   amount: number;
   method?: string;
   anonymous: boolean;

@@ -322,3 +322,63 @@ export async function getContactInfo(): Promise<ContactInfo> {
     mapQuery: 'Fandauk, Nasirnagar, Brahmanbaria',
   };
 }
+
+/** Demo blog posts (Article kind=blog) behind the mock seam. */
+const sampleArticles: Notice[] = [
+  {
+    id: 'sample-blog-1',
+    slug: 'winter-assistance-2026',
+    kind: 'blog',
+    status: 'published',
+    category: 'general',
+    dateLabel: { bn: '১০ ডিসেম্বর ২০২৬', en: '10 December 2026' },
+    excerpt: {
+      bn: 'এই শীতে দরবারের পক্ষ থেকে অসহায় পরিবারের মধ্যে শীতবস্ত্র বিতরণের পরিকল্পনা ও অংশগ্রহণের উপায়।',
+      en: 'How the Darbar is preparing to distribute winter clothing to families in need this season, and how to take part.',
+    },
+    title: {
+      bn: 'শীতকালীন সহায়তা কার্যক্রমের প্রস্তুতি',
+      en: 'Preparing the winter assistance program',
+    },
+    body: {
+      bn: 'প্রতি বছরের মতো এ বছরও শীতকালীন সহায়তা কার্যক্রমের প্রস্তুতি চলছে। স্বেচ্ছাসেবক ও দাতাদের অংশগ্রহণের জন্য যোগাযোগ পৃষ্ঠা থেকে বার্তা পাঠানোর অনুরোধ করা হলো।',
+      en: 'Preparations are under way for this year’s winter assistance program, as every year. Volunteers and donors are invited to get in touch via the contact page.',
+    },
+    tags: [
+      {
+        slug: 'winter',
+        name: { bn: 'winter', en: 'winter' },
+      },
+    ],
+  },
+  {
+    id: 'sample-blog-2',
+    slug: 'signs-of-a-beneficial-gathering',
+    kind: 'blog',
+    status: 'published',
+    category: 'news',
+    dateLabel: { bn: '২ ডিসেম্বর ২০২৬', en: '2 December 2026' },
+    excerpt: {
+      bn: 'মাহফিলের পরিবেশ, আদব ও উপকারিতা নিয়ে সংক্ষিপ্ত আলোচনা।',
+      en: 'A short reflection on the atmosphere, etiquette and benefit of the mahfil gathering.',
+    },
+    title: {
+      bn: 'উপকারী মজলিসের পরিচয়',
+      en: 'Signs of a beneficial gathering',
+    },
+    body: {
+      bn: 'মাহফিলে উপস্থিতি, মনোযোগ ও দোয়ার মাধ্যমে অন্তরের প্রশান্তি লাভের কথা মনে করিয়ে দেওয়া হলো।',
+      en: 'Attending the mahfil with attention and prayer brings tranquility to the heart.',
+    },
+  },
+];
+
+export async function getAllArticles(): Promise<Notice[]> {
+  return [...sampleArticles];
+}
+
+export async function getArticleBySlug(
+  slug: string,
+): Promise<Notice | null> {
+  return sampleArticles.find((a) => a.slug === slug) ?? null;
+}

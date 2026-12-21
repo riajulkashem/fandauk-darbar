@@ -9,14 +9,20 @@ from .views import (
     DonorMeView,
     LogoutView,
     MeView,
+    OtpRequestView,
+    OtpVerifyView,
     PasswordResetConfirmView,
     PasswordResetRequestView,
     PersonViewSet,
+    RegisterView,
     TokenLoginView,
 )
 
 urlpatterns = [
     path("auth/token/", TokenLoginView.as_view(), name="auth-token"),
+    path("auth/register/", RegisterView.as_view(), name="auth-register"),
+    path("auth/otp/request/", OtpRequestView.as_view(), name="auth-otp-request"),
+    path("auth/otp/verify/", OtpVerifyView.as_view(), name="auth-otp-verify"),
     path("auth/logout/", LogoutView.as_view(), name="auth-logout"),
     path("auth/me/", MeView.as_view(), name="auth-me"),
     path("auth/change-password/", ChangePasswordView.as_view(), name="auth-change-password"),

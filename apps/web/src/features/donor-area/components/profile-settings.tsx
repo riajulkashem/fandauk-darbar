@@ -13,6 +13,7 @@ import { Corners } from '@/components/template/primitives';
 import { fdsToast } from '@/components/template/toast';
 import { API_ENABLED } from '@/lib/api';
 import { donorRepository } from '../repository';
+import { CoverField } from '@/features/admin/components/media-picker';
 import type { ProfileUpdate } from '../types';
 
 interface Fields {
@@ -22,6 +23,8 @@ interface Fields {
   mobile: string;
   villageBn: string;
   villageEn: string;
+  addressBn: string;
+  addressEn: string;
 }
 
 const EMPTY: Fields = {
@@ -31,6 +34,8 @@ const EMPTY: Fields = {
   mobile: '',
   villageBn: '',
   villageEn: '',
+  addressBn: '',
+  addressEn: '',
 };
 
 export function ProfileSettings({
@@ -48,6 +53,8 @@ export function ProfileSettings({
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [photoId, setPhotoId] = useState<number | null>(null);
+  const [photoUrl, setPhotoUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const [currentPw, setCurrentPw] = useState('');
@@ -81,7 +88,10 @@ export function ProfileSettings({
           mobile: p.mobile,
           villageBn: p.village?.bn ?? '',
           villageEn: p.village?.en ?? '',
+          addressBn: p.address?.bn ?? '',
+          addressEn: p.address?.en ?? '',
         });
+        setPhotoId(p.photoId ?? null);
         setLoaded(true);
       } catch {
         if (!cancelled) {
@@ -112,6 +122,8 @@ export function ProfileSettings({
         name: { bn: fields.nameBn.trim(), en: fields.nameEn.trim() },
         mobile: fields.mobile.trim(),
         village: { bn: fields.villageBn.trim(), en: fields.villageEn.trim() },
+        address: { bn: fields.addressBn.trim(), en: fields.addressEn.trim() },
+        photoId,
       };
       await donorRepository.updateProfile(input);
       fdsToast(t('saved'), 'ok');
@@ -208,6 +220,13 @@ export function ProfileSettings({
           })}
           {field(t('villageBn'), 'villageBn')}
           {field(t('villageEn'), 'villageEn', { dir: 'ltr' })}
+          {field(t('addressBn'), 'addressBn')}
+          {field(t('addressEn'), 'addressEn', { dir: 'ltr' })}
+          <CoverField
+            label={t('photo')}
+            mediaUrl={photoUrl}
+            onChange={(id, url) => { setPhotoId(id); setPhotoUrl(url); }}
+          />
         </div>
         {error ? (
           <p role="alert" className="mt-4 text-sm text-danger">

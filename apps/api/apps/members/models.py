@@ -9,12 +9,39 @@ class ComplexProject(VerifiableModel):
     code = models.SlugField(max_length=64, unique=True)
     name_bn = models.CharField(max_length=200)
     name_en = models.CharField(max_length=200)
+    description_bn = models.TextField(blank=True, default="")
+    description_en = models.TextField(blank=True, default="")
+    cover_image = models.ForeignKey(
+        "content.MediaAsset",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    goal_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    deadline = models.DateField(null=True, blank=True)
 
     class Meta:
         ordering = ["id"]
 
     def __str__(self):
         return self.code
+
+
+class CommitteeType(AuditedModel):
+    """Custom committee types created as needed (PRD members section)."""
+
+    slug = models.SlugField(max_length=64, unique=True)
+    name_bn = models.CharField(max_length=200)
+    name_en = models.CharField(max_length=200)
+    description_bn = models.TextField(blank=True, default="")
+    description_en = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ["name_en", "slug"]
+
+    def __str__(self):
+        return self.slug
 
 
 class Membership(AuditedModel):
@@ -31,7 +58,17 @@ class Membership(AuditedModel):
     since_bn = models.CharField(max_length=80, blank=True, default="")
     since_en = models.CharField(max_length=80, blank=True, default="")
     since_year = models.PositiveSmallIntegerField(null=True, blank=True)
-    status = models.CharField(max_length=12, default="active")
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    fee_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Active"
+        INACTIVE = "inactive", "Inactive"
+        SUSPENDED = "suspended", "Suspended"
+        EXPIRED = "expired", "Expired"
+
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
 
     class Meta:
         ordering = ["person_id", "id"]
@@ -39,6 +76,13 @@ class Membership(AuditedModel):
 
 class Committee(AuditedModel):
     code = models.SlugField(max_length=64, unique=True)
+    type = models.ForeignKey(
+        CommitteeType,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="committees",
+    )
     name_bn = models.CharField(max_length=200)
     name_en = models.CharField(max_length=200)
     term_bn = models.CharField(max_length=120, blank=True, default="")
@@ -77,6 +121,7 @@ class MembershipApplication(AuditedModel):
     projects = models.ManyToManyField(ComplexProject, blank=True, related_name="applications")
     name = models.CharField(max_length=160)
     mobile = models.CharField(max_length=20)
+    email = models.EmailField(blank=True, default="")
     village = models.CharField(max_length=160, blank=True, default="")
     note = models.TextField(blank=True, default="")
     consent = models.BooleanField(default=False)

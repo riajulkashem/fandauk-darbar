@@ -20,7 +20,7 @@ import type {
   TIMELINE,
 } from './template-data';
 
-export type TplPir = (typeof PIRS)[number];
+export type TplPir = (typeof PIRS)[number] & { photoUrl?: string };
 export type TplTimeline = (typeof TIMELINE)[number];
 export type TplEvent = (typeof EVENTS)[number];
 export type TplNotice = (typeof NOTICES)[number];
@@ -53,6 +53,7 @@ const NOTICE_CAT: Record<FeatureNotice['category'], TplNotice['cat']> = {
   mahfil: 'mahfil',
   madrasa: 'admission',
   meeting: 'welfare',
+  news: 'mahfil',
   general: 'welfare',
 };
 
@@ -133,14 +134,16 @@ export function albumsToGallery(albums: Album[]): TplGalleryItem[] {
   );
 }
 
-/** Leadership entries -> lineage cards (bio/quote have no DB fields yet). */
-export function leadershipToPirs(about: AboutContent): TplPir[] {
+export function leadershipToPirs(
+  about: AboutContent | { leadership: AboutContent['leadership'] },
+): TplPir[] {
   return about.leadership.map((l) => ({
     gen: l.role,
     name: l.name,
     era: { bn: '', en: '' },
-    bio: { bn: '', en: '' },
-    quote: { bn: '', en: '' },
+    bio: l.bio ?? { bn: '', en: '' },
+    quote: l.quote ?? { bn: '', en: '' },
+    photoUrl: l.photoUrl,
   }));
 }
 

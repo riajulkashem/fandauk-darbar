@@ -9,14 +9,16 @@ from django.utils import timezone
 
 from apps.core.services import log_audit
 
-from .models import Fund, LedgerEntry
+from .models import Fund, LedgerEntry, PeriodClose
 
 
 def income_expense(qs):
     """(income, expense) string totals by kind for a ledger queryset.
 
-    A kind with no rows reports "0.00"; a null sum reports "0".
+    Pending-approval manual entries are excluded everywhere totals are
+    computed. A kind with no rows reports "0.00"; a null sum reports "0".
     """
+    qs = qs.exclude(verification_status=LedgerEntry.Verification.PENDING)
     by_kind = {
         row["kind"]: str(row["total"] or 0)
         for row in qs.values("kind").annotate(total=Sum("amount"))
@@ -30,7 +32,8 @@ def fund_totals(entries_qs=None):
     ``entries_qs`` optionally restricts the ledger rows counted
     (e.g. one month); funds without rows still appear, with 0 totals.
     """
-    qs = LedgerEntry.objects.all() if entries_qs is None else entries_qs
+    base = LedgerEntry.objects.all() if entries_qs is None else entries_qs
+    qs = base.exclude(verification_status=LedgerEntry.Verification.PENDING)
     by_fund = {}
     for row in qs.values("fund__code", "kind").annotate(total=Sum("amount")):
         by_fund.setdefault(row["fund__code"], {})[row["kind"]] = row["total"] or 0
@@ -57,6 +60,7 @@ def post_entry(
     recorded_by=None,
     date=None,
     audit=True,
+    verification_status=None,
 ):
     """Post one income/expense row and audit-log it.
 
@@ -64,6 +68,15 @@ def post_entry(
     (seeded); amounts are stored positive, direction comes from `kind`.
     """
     fund = Fund.objects.get(code=fund_code)
+    if isinstance(date, str):
+        from django.utils.dateparse import parse_date
+
+        date = parse_date(date)
+    entry_date = date or timezone.localdate()
+    if PeriodClose.objects.filter(year=entry_date.year, month=entry_date.month).exists():
+        raise ValueError(
+            f"Accounting period {entry_date.year}-{entry_date.month:02d} is closed."
+        )
     entry = LedgerEntry.objects.create(
         fund=fund,
         kind=kind,
@@ -75,7 +88,8 @@ def post_entry(
         source_type=source_type,
         source_ref=source_ref,
         recorded_by=recorded_by if getattr(recorded_by, "is_authenticated", False) else None,
-        date=date or timezone.localdate(),
+        verification_status=verification_status or LedgerEntry.Verification.VERIFIED,
+        date=entry_date,
     )
     if audit:
         log_audit(

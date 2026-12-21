@@ -84,6 +84,9 @@ async function createViaApi(
       name: input.anonymous ? '' : input.name ?? '',
       mobile: input.anonymous ? '' : input.mobile ?? '',
       email: input.email ?? '',
+      project_code: input.projectCode ?? '',
+      trip_slug: input.tripCode ?? '',
+      institution_slug: input.institutionSlug ?? '',
     }),
   });
   // Real shurjoPay: initiate checkout server-side and hand the browser

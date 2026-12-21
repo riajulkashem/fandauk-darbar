@@ -40,6 +40,9 @@ interface ApiMe {
     mobile: string;
     village_bn: string;
     village_en: string;
+    address_bn?: string;
+    address_en?: string;
+    photo?: number | null;
   } | null;
   profile?: { name_bn?: string; name_en?: string };
 }
@@ -55,6 +58,8 @@ function meToProfile(data: ApiMe): DonorProfile {
     mobile: p?.mobile ?? '',
     email: data.email,
     village: { bn: p?.village_bn ?? '', en: p?.village_en ?? '' },
+    address: { bn: p?.address_bn ?? '', en: p?.address_en ?? '' },
+    photoId: p?.photo ?? undefined,
   };
 }
 
@@ -168,6 +173,9 @@ export const donorRepository: DonorRepository = {
           mobile: input.mobile,
           village_bn: input.village.bn,
           village_en: input.village.en,
+          address_bn: input.address?.bn ?? '',
+          address_en: input.address?.en ?? '',
+          ...(input.photoId !== undefined ? { photo: input.photoId } : {}),
         }),
       });
       return meToProfile(data);
@@ -180,6 +188,8 @@ export const donorRepository: DonorRepository = {
       mobile: input.mobile,
       email: input.email ?? current.email,
       village: input.village,
+      address: input.address,
+      photoId: input.photoId,
     };
     try {
       localStorage.setItem(MOCK_PROFILE_KEY, JSON.stringify(updated));

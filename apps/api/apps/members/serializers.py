@@ -5,6 +5,7 @@ from apps.core.serializers import AuditedModelSerializer, related_slug
 from .models import (
     Committee,
     CommitteeMembership,
+    CommitteeType,
     ComplexProject,
     Membership,
     MembershipApplication,
@@ -33,7 +34,14 @@ class CommitteeMembershipSerializer(AuditedModelSerializer):
         fields = "__all__"
 
 
+class CommitteeTypeSerializer(AuditedModelSerializer):
+    class Meta:
+        model = CommitteeType
+        fields = "__all__"
+
+
 class CommitteeSerializer(AuditedModelSerializer):
+    type_slug = related_slug("type.slug")
     members = CommitteeMembershipSerializer(many=True, read_only=True)
 
     class Meta:

@@ -139,3 +139,27 @@ class SiteSetting(AuditedModel):
 
     def __str__(self):
         return self.key
+
+
+class EmailNotification(models.Model):
+    """Log of every transactional email attempted by the notification
+    service (status-change emails); failures are recorded, never raised."""
+
+    recipient = models.EmailField(db_index=True)
+    subject = models.CharField(max_length=240)
+    kind = models.CharField(max_length=32, db_index=True)
+    ref = models.CharField(max_length=120, blank=True, default="")
+    status = models.CharField(
+        max_length=12,
+        choices=[("sent", "Sent"), ("failed", "Failed"), ("skipped", "Skipped")],
+        default="sent",
+        db_index=True,
+    )
+    error = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.kind} -> {self.recipient} [{self.status}]"

@@ -8,19 +8,25 @@ from django.http import HttpResponse
 from django.utils.dateparse import parse_date
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
-from apps.users.permissions import IsFinanceReader
+from apps.core.viewsets import ActionPermissionMixin
+from apps.users.permissions import IsFinanceReader, IsSuperAdmin, get_role
 
-from .models import Fund, LedgerEntry
-from .serializers import FundSerializer, LedgerEntrySerializer
+from .models import Fund, LedgerEntry, PeriodClose
+from .serializers import FundSerializer, LedgerEntrySerializer, PeriodCloseSerializer
 from .services import fund_totals, post_entry
 
 
-class FundViewSet(viewsets.ReadOnlyModelViewSet):
+class FundViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
     queryset = Fund.objects.all()
     serializer_class = FundSerializer
-    permission_classes = [IsFinanceReader]
+    # Finance roles read funds/totals; only super admins manage fund list.
+    permission_classes_by_action = {
+        "GET": [IsFinanceReader],
+        "default": [IsSuperAdmin],
+    }
 
     @action(detail=False, methods=["get"], url_path="summary")
     def summary(self, request):
@@ -101,6 +107,7 @@ def _csv_safe(value):
 
 
 class LedgerEntryViewSet(
+    ActionPermissionMixin,
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
@@ -113,7 +120,11 @@ class LedgerEntryViewSet(
     ).all()
     serializer_class = LedgerEntrySerializer
     permission_classes = [IsFinanceReader]
-    filterset_fields = ["kind", "source_type", "source_ref", "fund__code", "date"]
+    permission_classes_by_action = {
+        "approve": [IsSuperAdmin],
+        "default": [IsFinanceReader],
+    }
+    filterset_fields = ["kind", "source_type", "source_ref", "fund__code", "date", "verification_status"]
     search_fields = ["category_bn", "category_en", "description_bn", "description_en"]
 
     @action(detail=True, methods=["post"])
@@ -159,6 +170,7 @@ class LedgerEntryViewSet(
                     source_ref=f"REV-{original.id}",
                     recorded_by=request.user,
                     audit=True,
+                    verification_status=original.verification_status,
                 )
                 reversal.reverses = original
                 reversal.save(update_fields=["reverses"])
@@ -167,9 +179,37 @@ class LedgerEntryViewSet(
                 {"detail": "This ledger entry has already been reversed."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(
             LedgerEntrySerializer(reversal).data, status=status.HTTP_201_CREATED
         )
+
+    @action(detail=True, methods=["post"])
+    def approve(self, request, pk=None):
+        """Maker-checker: super admin verifies a pending manual entry."""
+        entry = self.get_object()
+        entry.verification_status = LedgerEntry.Verification.VERIFIED
+        entry.approved_by = request.user
+        entry.save(update_fields=["verification_status", "approved_by"])
+        return Response(LedgerEntrySerializer(entry).data)
+
+    @action(
+        detail=True,
+        methods=["post"],
+        parser_classes=[MultiPartParser, FormParser, JSONParser],
+    )
+    def voucher(self, request, pk=None):
+        """Upload/replace the supporting voucher file for an entry."""
+        entry = self.get_object()
+        upload = request.FILES.get("file")
+        if upload is None:
+            return Response({"detail": "No file uploaded (field: file)."}, status=status.HTTP_400_BAD_REQUEST)
+        if upload.size > 10 * 1024 * 1024:
+            return Response({"detail": "Voucher exceeds 10 MB limit."}, status=status.HTTP_400_BAD_REQUEST)
+        entry.voucher = upload
+        entry.save(update_fields=["voucher"])
+        return Response(LedgerEntrySerializer(entry, context={"request": request}).data)
 
     @action(detail=False, methods=["get"])
     def export(self, request):
@@ -230,23 +270,49 @@ class LedgerEntryViewSet(
         date = parse_date(date_raw) if isinstance(date_raw, str) else date_raw
         if date_raw is not None and date is None:
             return Response({"detail": "Invalid date."}, status=status.HTTP_400_BAD_REQUEST)
-        entry = post_entry(
-            fund_code=fund_code,
-            kind=kind,
-            amount=amount,
-            category={
-                "bn": request.data.get("category_bn", ""),
-                "en": request.data.get("category_en", ""),
-            },
-            description={
-                "bn": request.data.get("description_bn", ""),
-                "en": request.data.get("description_en", ""),
-            },
-            source_type=request.data.get("source_type", LedgerEntry.Source.MANUAL),
-            source_ref=request.data.get("source_ref", ""),
-            recorded_by=request.user,
-            date=date,
-        )
+        try:
+            # Maker-checker: accountant-recorded manual entries stay
+            # pending (excluded from totals) until a super admin approves.
+            is_super = get_role(request.user) == "super_admin"
+            entry = post_entry(
+                fund_code=fund_code,
+                kind=kind,
+                amount=amount,
+                category={
+                    "bn": request.data.get("category_bn", ""),
+                    "en": request.data.get("category_en", ""),
+                },
+                description={
+                    "bn": request.data.get("description_bn", ""),
+                    "en": request.data.get("description_en", ""),
+                },
+                source_type=request.data.get("source_type", LedgerEntry.Source.MANUAL),
+                source_ref=request.data.get("source_ref", ""),
+                recorded_by=request.user,
+                date=date,
+                verification_status=(
+                    LedgerEntry.Verification.VERIFIED
+                    if is_super
+                    else LedgerEntry.Verification.PENDING
+                ),
+            )
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(
             LedgerEntrySerializer(entry).data, status=status.HTTP_201_CREATED
         )
+
+
+class PeriodCloseViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
+    """Closed accounting periods (super admin); finance roles may read."""
+
+    queryset = PeriodClose.objects.all()
+    serializer_class = PeriodCloseSerializer
+    permission_classes_by_action = {
+        "GET": [IsFinanceReader],
+        "default": [IsSuperAdmin],
+    }
+    filterset_fields = ["year", "month"]
+
+    def perform_create(self, serializer):
+        serializer.save(locked_by=self.request.user)

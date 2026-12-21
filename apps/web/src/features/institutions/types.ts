@@ -14,4 +14,13 @@ export interface Institution {
   classesList: Record<Locale, string>[];
   classesVerify: boolean;
   contactNote: Record<Locale, string>;
+  /** Typed fields (API Phase 2). */
+  coverImageUrl?: string;
+  logoUrl?: string;
+  address?: Record<Locale, string>;
+  contactPhone?: string;
+  contactEmail?: string;
+  establishedYear?: number;
+  studentsCount?: number;
+  mapQuery?: string;
 }

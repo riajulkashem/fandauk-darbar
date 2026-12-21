@@ -23,6 +23,15 @@ interface ApiInstitution {
   classes_verify: boolean;
   contact_note_bn: string;
   contact_note_en: string;
+  cover_url?: string | null;
+  logo_url?: string | null;
+  address_bn?: string;
+  address_en?: string;
+  contact_phone?: string;
+  contact_email?: string;
+  established_year?: number | null;
+  students_count?: number | null;
+  map_query?: string;
 }
 
 const mapInstitution = (i: ApiInstitution): Institution => ({
@@ -35,6 +44,14 @@ const mapInstitution = (i: ApiInstitution): Institution => ({
   classesList: i.classes_list ?? [],
   classesVerify: i.classes_verify,
   contactNote: { bn: i.contact_note_bn, en: i.contact_note_en },
+  coverImageUrl: i.cover_url ?? undefined,
+  logoUrl: i.logo_url ?? undefined,
+  address: i.address_bn || i.address_en ? { bn: i.address_bn ?? '', en: i.address_en ?? '' } : undefined,
+  contactPhone: i.contact_phone || undefined,
+  contactEmail: i.contact_email || undefined,
+  establishedYear: i.established_year ?? undefined,
+  studentsCount: i.students_count ?? undefined,
+  mapQuery: i.map_query || undefined,
 });
 
 async function listFromApi(): Promise<Institution[]> {

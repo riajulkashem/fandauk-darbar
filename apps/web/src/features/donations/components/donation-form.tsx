@@ -31,10 +31,14 @@ const PRESETS = [500, 1000, 5000, 10000];
 export function DonationForm({
   initialPurpose,
   initialAmount,
+  initialProjectCode,
+  initialTripCode,
   showProgress = true,
 }: {
   initialPurpose?: DonationPurposeId;
   initialAmount?: number;
+  initialProjectCode?: string;
+  initialTripCode?: string;
   /** Fund raised/goal figures — shown only when they come from real data (mock template or a future public endpoint). */
   showProgress?: boolean;
 }) {
@@ -107,7 +111,9 @@ export function DonationForm({
   async function onValid(values: DonationFormValues) {
     try {
       const { orderId, checkoutUrl } = await donationRepository.createPayment({
-        purpose: values.purpose as DonationPurposeId,
+        purpose: initialTripCode ? 'safar' : (values.purpose as DonationPurposeId),
+        projectCode: initialProjectCode,
+        tripCode: initialTripCode,
         amount: Number(values.amount),
         method,
         anonymous: false,

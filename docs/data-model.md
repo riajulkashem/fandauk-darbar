@@ -22,8 +22,9 @@ separate Expense model). Phase 2 Hifz models remain unimplemented.
 
 | Model | App | Notes |
 | --- | --- | --- |
-| Page | content | परिचিতি / ইতিহাস / custom pages, bilingual title+body, slug, published flag |
-| Notice | content | নোটিশ ও সংবাদ announcements with publish/expiry dates |
+| MediaAsset | content | Shared image library (covers + rich-text inline images): file, bilingual alt/caption, credit, `guardian_consent`, dimensions; consent-gated file serving |
+| Page | content | परिचিতি / ইতিহাস / custom pages, bilingual title+body, slug, status (draft/published/scheduled/archived), template, parent/sort, cover image, excerpt, author, publish window, SEO fields |
+| Article | content | নোটিশ ও সংবাদ + blog/news unified (renamed from Notice, same rows): kind (notice/news/blog), status, category, bilingual title/body/excerpt, cover image, author, publish window, tags (M2M `Tag`), SEO fields; `/notices/` alias filters kind=notice |
 | GalleryAlbum / GalleryMedia | content | Grouped by mahfil, safar, institution, year; `guardian_consent` required for orphan/student photos |
 | ContactMessage | content | Public contact form submissions, reviewed in admin |
 

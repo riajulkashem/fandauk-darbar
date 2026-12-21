@@ -18,6 +18,16 @@ class Person(AuditedModel):
     mobile = models.CharField(max_length=20)
     village_bn = models.CharField(max_length=160, blank=True, default="")
     village_en = models.CharField(max_length=160, blank=True, default="")
+    email = models.EmailField(blank=True, default="", db_index=True)
+    address_bn = models.TextField(blank=True, default="")
+    address_en = models.TextField(blank=True, default="")
+    photo = models.ForeignKey(
+        "content.MediaAsset",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
 
     class Meta:
         ordering = ["code"]
@@ -40,6 +50,9 @@ class Profile(AuditedModel):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
     )
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.DONOR_MEMBER)
+    # Additional roles beyond the primary one (e.g. accountant + editor).
+    # Permission checks pass when primary OR any secondary role matches.
+    secondary_roles = models.JSONField(default=list, blank=True)
     person = models.ForeignKey(
         Person, on_delete=models.SET_NULL, null=True, blank=True, related_name="logins"
     )

@@ -19,7 +19,7 @@ export default defineConfig({
     url: 'http://localhost:3100',
     reuseExistingServer: false,
     timeout: 240_000,
-    env: { PORT: '3100', NEXT_PUBLIC_USE_API: '0' },
+    env: { PORT: '3100', NEXT_PUBLIC_USE_API: '0', ALLOW_TEMPLATE_DATA: '1' },
   },
   projects: [
     {

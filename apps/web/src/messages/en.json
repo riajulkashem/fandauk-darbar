@@ -30,7 +30,8 @@
       "alia": "Alia Madrasa",
       "complex": "Complex project",
       "mahfil": "Mahfil",
-      "general": "General fund"
+      "general": "General fund",
+      "safar": "Safar trip"
     }
   },
   "noticesPage": {
@@ -47,8 +48,16 @@
       "mahfil": "Mahfil",
       "madrasa": "Madrasa",
       "meeting": "Meeting",
-      "general": "General"
+      "general": "General",
+      "news": "News"
     }
+  },
+  "blogPage": {
+    "kicker": "Blog & News",
+    "title": "Blog",
+    "summary": "Articles, reports and reflections from the Darbar.",
+    "empty": "No posts published yet.",
+    "allPosts": "All posts"
   },
   "activitiesPage": {
     "summary": "Village meetings, Darbar activities and safar information.",
@@ -65,7 +74,8 @@
       "darbar": "Darbar activities",
       "recurring": "Recurring activities",
       "safar": "Safar"
-    }
+    },
+    "email": "Email (optional)"
   },
   "galleryPage": {
     "summary": "Photo and video albums from mahfils, safars and institutions.",
@@ -213,7 +223,8 @@
       "saved": "Saved",
       "save": "Save",
       "cancel": "Cancel",
-      "requestFailed": "Could not save — please try again"
+      "requestFailed": "Could not save — please try again",
+      "close": "Close"
     },
     "done": {
       "verified": "Verified — posted to accounts",
@@ -406,7 +417,9 @@
       "clear": "Clear formatting",
       "undo": "Undo",
       "redo": "Redo",
-      "discardConfirm": "Discard unsaved changes?"
+      "discardConfirm": "Discard unsaved changes?",
+      "image": "Insert image",
+      "imagePrompt": "Image URL"
     },
     "content": {
       "title": "Website content",
@@ -538,7 +551,30 @@
         "users": "Users & roles",
         "settings": "Settings",
         "audit": "Activity log"
-      }
+      },
+      "cover": "Cover image",
+      "excerpt": "Excerpt",
+      "seoTitle": "SEO title",
+      "seoDescription": "SEO description",
+      "publishedAt": "Publish date/time",
+      "expiresAt": "Expires",
+      "kind": "Kind",
+      "status": "Status",
+      "tags": "Tags (comma-separated)",
+      "author": "Author",
+      "newBlogPost": "New blog post",
+      "template": "Template",
+      "messagesAudience": "Audience",
+      "messagesVillage": "Village name",
+      "messagesSchedule": "Scheduled time",
+      "voucher": "Voucher file",
+      "approveEntry": "Approve",
+      "pendingApproval": "Pending approval",
+      "newFund": "New fund",
+      "fundCode": "Fund code",
+      "closePeriod": "Close period",
+      "periodYear": "Year",
+      "periodMonth": "Month"
     },
     "inbox": {
       "title": "Requests inbox",
@@ -633,6 +669,21 @@
       "time": "Time",
       "file": "File",
       "sinceYear": "Since (year)"
+    },
+    "media": {
+      "title": "Media library",
+      "uploadNew": "Upload a new image",
+      "file": "Image file",
+      "consentHint": "Cleared for public publishing (incl. guardian consent)",
+      "upload": "Upload",
+      "uploading": "Uploading…",
+      "loading": "Loading…",
+      "empty": "No images in the library yet.",
+      "loadError": "Could not load media.",
+      "uploadError": "Upload failed.",
+      "select": "Select image",
+      "change": "Change image",
+      "remove": "Remove image"
     }
   },
   "accountProfile": {
@@ -667,6 +718,42 @@
     "resetDone": "Password changed. Please sign in.",
     "invalidLink": "This link is invalid or has expired. Request a new reset.",
     "backToLogin": "Go to sign in",
-    "emailSentNote": "The link can be used once only."
+    "emailSentNote": "The link can be used once only.",
+    "addressBn": "Address (Bangla)",
+    "addressEn": "Address (English)",
+    "photo": "Profile photo"
+  },
+  "searchPage": {
+    "title": "Search",
+    "summary": "Search pages, notices, blog posts, institutions and activities.",
+    "placeholder": "What are you looking for?",
+    "button": "Search",
+    "empty": "No results found.",
+    "minChars": "Type at least 2 characters.",
+    "types": {
+      "page": "Page",
+      "notice": "Notice",
+      "blog": "Blog",
+      "institution": "Institution",
+      "activity": "Activity",
+      "gallery": "Gallery"
+    }
+  },
+  "registerPage": {
+    "title": "Create donor account",
+    "summary": "Register to see your donation history and receipts.",
+    "name": "Name *",
+    "email": "Email *",
+    "mobile": "Mobile *",
+    "password": "Password *",
+    "village": "Village",
+    "submit": "Create account",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "failed": "Registration failed — check your details.",
+    "otpTitle": "Sign in with email code",
+    "otpSend": "Send code",
+    "otpCode": "6-digit code",
+    "otpLogin": "Sign in with code"
   }
 }

@@ -44,3 +44,60 @@ class NisabRate(VerifiableModel):
 
     def __str__(self):
         return f"nisab {self.effective_date}"
+
+
+class District(AuditedModel):
+    """Prayer-times district (replaces the hard-coded list in views)."""
+
+    code = models.SlugField(max_length=64, unique=True)
+    name_bn = models.CharField(max_length=120)
+    name_en = models.CharField(max_length=120)
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    is_published = models.BooleanField(default=True, db_index=True)
+
+    class Meta:
+        ordering = ["sort_order", "code"]
+
+    def __str__(self):
+        return self.code
+
+
+class Dhikr(AuditedModel):
+    arabic = models.TextField()
+    name_bn = models.CharField(max_length=160)
+    name_en = models.CharField(max_length=160)
+    virtue_bn = models.TextField(blank=True, default="")
+    virtue_en = models.TextField(blank=True, default="")
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    verify = models.BooleanField(default=True)
+    is_published = models.BooleanField(default=True, db_index=True)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self):
+        return self.name_en or self.name_bn
+
+
+class Dua(AuditedModel):
+    """Scholar-reviewed dua collection (source-approved before publish)."""
+
+    arabic = models.TextField()
+    title_bn = models.CharField(max_length=200)
+    title_en = models.CharField(max_length=200)
+    translation_bn = models.TextField(blank=True, default="")
+    translation_en = models.TextField(blank=True, default="")
+    source = models.CharField(max_length=200, blank=True, default="")
+    reference = models.CharField(max_length=200, blank=True, default="")
+    category = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    verify = models.BooleanField(default=True)
+    is_published = models.BooleanField(default=False, db_index=True)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self):
+        return self.title_en or self.title_bn

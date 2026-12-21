@@ -1,8 +1,11 @@
 import { getTranslations } from 'next-intl/server';
 import {
   ExportLedgerButton,
+  FundCreateForm,
+  LedgerApproveButton,
   LedgerEntryForm,
   MonthlyReportButton,
+  PeriodCloseForm,
 } from '@/features/admin/components/admin-forms';
 import { TableFilter } from '@/features/admin/components/table-filter';
 import {
@@ -83,6 +86,13 @@ export default async function AdminAccountsPage({
         </div>
       </SectionCard>
 
+      {role === 'super_admin' ? (
+        <div className="mb-4 flex flex-wrap gap-2">
+          <FundCreateForm />
+          <PeriodCloseForm />
+        </div>
+      ) : null}
+
       <SectionCard title={t('accounts.title')}>
         <TableFilter
           statusOptions={[
@@ -102,6 +112,7 @@ export default async function AdminAccountsPage({
                   <th>{t('accounts.colSource')}</th>
                   <th>{t('accounts.colRecordedBy')}</th>
                   <th>{t('accounts.colAmount')}</th>
+                  <th>{t('content.status')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -130,6 +141,23 @@ export default async function AdminAccountsPage({
                       </td>
                       <td className="font-bold whitespace-nowrap tabular-nums">
                         {e.kind === 'income' ? '+' : '−'} {taka(e.amount)}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        {e.verificationStatus === 'pending' ? (
+                          <span className="flex items-center gap-2">
+                            <StatusChip label={t('content.pendingApproval')} tone="warn" />
+                            {role === 'super_admin' ? (
+                              <LedgerApproveButton entryId={e.id} label={t('content.approveEntry')} />
+                            ) : null}
+                          </span>
+                        ) : (
+                          <StatusChip label={t('status.verified')} tone="ok" />
+                        )}
+                        {e.voucherUrl ? (
+                          <a href={e.voucherUrl} target="_blank" rel="noreferrer" className="muted block text-[11.5px] underline">
+                            {t('content.voucher')}
+                          </a>
+                        ) : null}
                       </td>
                     </tr>
                   );

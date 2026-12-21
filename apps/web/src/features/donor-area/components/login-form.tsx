@@ -33,10 +33,14 @@ export function LoginForm() {
 
   useEffect(() => {
     try {
-      if (API_ENABLED && localStorage.getItem(SESSION_KEY) && !localStorage.getItem(API_TOKEN_KEY)) {
-        // Stale mock-mode session from before the API-mode switch:
-        // it has no real API token, so SSR calls would 403. Clear it
-        // (stores + cookies) and stay on the form for a real login.
+      if (API_ENABLED) {
+        // This form only renders when the SERVER could not verify a
+        // session (a valid httpOnly token cookie redirects from the
+        // login page itself). Any localStorage session left here is
+        // therefore stale/unverified — clear it and stay on the form.
+        // Redirecting from localStorage alone bounced /admin <-> /login
+        // forever when the token was expired/deleted or the API was
+        // unreachable (the server layout bounces unverified users back).
         clearSessionStorage();
         return;
       }
@@ -250,6 +254,13 @@ export function LoginForm() {
           className="gold-text font-bold"
         >
           {L({ bn: 'সদস্যপদ নিন', en: 'Join membership' })}
+        </Link>
+        {' · '}
+        <Link
+          href={withLocale(locale, '/register')}
+          className="gold-text font-bold"
+        >
+          {L({ bn: 'দাতা অ্যাকাউন্ট তৈরি করুন', en: 'Create donor account' })}
         </Link>
       </p>
     </form>

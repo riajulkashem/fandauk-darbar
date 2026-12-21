@@ -456,6 +456,8 @@ interface ApiLedgerRow {
   date: string;
   recorded_by: number | null;
   recorded_by_name?: { bn: string; en: string };
+  verification_status?: 'pending' | 'verified';
+  voucher_url?: string | null;
 }
 
 const mapLedger = (e: ApiLedgerRow): LedgerEntry => ({
@@ -470,6 +472,8 @@ const mapLedger = (e: ApiLedgerRow): LedgerEntry => ({
   sourceRef: e.source_ref,
   recordedById: e.recorded_by != null ? String(e.recorded_by) : '',
   recordedByName: e.recorded_by_name,
+  verificationStatus: e.verification_status,
+  voucherUrl: e.voucher_url ?? undefined,
 });
 
 interface ApiDonationRow {
@@ -835,6 +839,18 @@ export const adminRepository = {
         status: string;
         verify: boolean;
         updated_at?: string;
+        excerpt_bn?: string;
+        excerpt_en?: string;
+        cover_image?: number | null;
+        cover_url?: string | null;
+        template?: string;
+        published_at?: string | null;
+        expires_at?: string | null;
+        seo_title_bn?: string;
+        seo_title_en?: string;
+        seo_description_bn?: string;
+        seo_description_en?: string;
+        author_name?: string;
       }>(data).map((p) => ({
         id: p.slug,
         title: { bn: p.title_bn, en: p.title_en },
@@ -843,6 +859,24 @@ export const adminRepository = {
         verify: p.verify || undefined,
         body: { bn: p.body_bn ?? '', en: p.body_en ?? '' },
         updatedAt: p.updated_at,
+        coverImageId: p.cover_image ?? undefined,
+        coverImageUrl: p.cover_url ?? undefined,
+        excerpt:
+          p.excerpt_bn || p.excerpt_en
+            ? { bn: p.excerpt_bn ?? '', en: p.excerpt_en ?? '' }
+            : undefined,
+        template: p.template,
+        publishedAt: p.published_at ?? undefined,
+        expiresAt: p.expires_at ?? undefined,
+        seoTitle:
+          p.seo_title_bn || p.seo_title_en
+            ? { bn: p.seo_title_bn ?? '', en: p.seo_title_en ?? '' }
+            : undefined,
+        seoDescription:
+          p.seo_description_bn || p.seo_description_en
+            ? { bn: p.seo_description_bn ?? '', en: p.seo_description_en ?? '' }
+            : undefined,
+        authorName: p.author_name || undefined,
       }));
     }, async () => mockAdminRepository.contentPages(role)),
 

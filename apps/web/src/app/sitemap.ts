@@ -8,6 +8,9 @@ import { institutionRepository } from '@/features/institutions/repository';
 /**
  * Sitemap (final plan §9): both locales with hreflang alternates.
  * Login/account/admin are intentionally excluded (private, noindex).
+ * Dynamic editorial routes (CMS pages, notices, blog) carry their real
+ * last-modified dates; static paths omit lastModified rather than
+ * claiming a change date of "right now" on every crawl.
  */
 const STATIC_PATHS = [
   '/',
@@ -19,6 +22,7 @@ const STATIC_PATHS = [
   '/activities',
   '/gallery',
   '/notices',
+  '/blog',
   '/membership',
   '/contact',
   '/tools',
@@ -30,20 +34,47 @@ const STATIC_PATHS = [
   '/tools/duas',
 ];
 
+function toDate(value?: string): Date | undefined {
+  if (!value) return undefined;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
-  const [institutions, notices, albums, safars] = await Promise.all([
-    institutionRepository.list(),
-    contentRepository.notices.list(),
-    galleryRepository.albums(),
-    activitiesRepository.safars(),
-  ]);
+  const [institutions, notices, albums, safars, pages, posts] =
+    await Promise.all([
+      institutionRepository.list(),
+      contentRepository.notices.list(),
+      galleryRepository.albums(),
+      activitiesRepository.safars(),
+      contentRepository.pages(),
+      contentRepository.articles.list('blog'),
+    ]);
 
-  const dynamicPaths = [
-    ...institutions.map((i) => `/institutions/${i.slug}`),
-    ...notices.map((n) => `/notices/${n.slug}`),
-    ...albums.map((a) => `/gallery/${a.id}`),
-    ...safars.map((s) => `/activities/safar/${s.slug}`),
+  // CMS pages share the /{slug} space with static routes — static wins,
+  // so exclude any slug that collides with a built-in path.
+  const staticSlugs = new Set(
+    STATIC_PATHS.map((p) => p.slice(1)).filter(Boolean),
+  );
+  const dynamicEntries: Array<{ path: string; lastModified?: Date }> = [
+    ...institutions.map((i) => ({ path: `/institutions/${i.slug}` })),
+    ...notices.map((n) => ({
+      path: `/notices/${n.slug}`,
+      lastModified: toDate(n.publishedAt ?? n.dateISO),
+    })),
+    ...posts.map((p) => ({
+      path: `/blog/${p.slug}`,
+      lastModified: toDate(p.publishedAt ?? p.dateISO),
+    })),
+    ...pages
+      .filter((p) => !staticSlugs.has(p.slug))
+      .map((p) => ({
+        path: `/${p.slug}`,
+        lastModified: toDate(p.updatedAt ?? p.publishedAt),
+      })),
+    ...albums.map((a) => ({ path: `/gallery/${a.id}` })),
+    ...safars.map((s) => ({ path: `/activities/safar/${s.slug}` })),
   ];
 
   const localized = (path: string) =>
@@ -52,16 +83,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: locale === 'bn' ? `${base}${path}` : `${base}/en${path}`,
     }));
 
-  const entry = (path: string): MetadataRoute.Sitemap[number] => {
+  const entry = (
+    path: string,
+    lastModified?: Date,
+  ): MetadataRoute.Sitemap[number] => {
     const alternates = Object.fromEntries(
       localized(path).map(({ locale, url }) => [locale, url]),
     );
     return {
       url: localized(path)[0].url,
-      lastModified: new Date(),
+      ...(lastModified ? { lastModified } : {}),
       alternates: { languages: alternates },
     };
   };
 
-  return [...STATIC_PATHS, ...dynamicPaths].map(entry);
+  return [
+    ...STATIC_PATHS.map((path) => entry(path)),
+    ...dynamicEntries.map((e) => entry(e.path, e.lastModified)),
+  ];
 }

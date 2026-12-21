@@ -8,12 +8,14 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
+import { mergeAttributes, Node } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import {
   Bold,
   Eraser,
   Heading2,
   Heading3,
+  ImagePlus,
   Italic,
   Link2,
   List,
@@ -25,7 +27,34 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { API_ENABLED } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { MediaPickerModal } from './media-picker';
+
+/**
+ * Minimal block image node (no @tiptap/extension-image dependency):
+ * src/alt/title only — the API bleach whitelist allows exactly these
+ * attributes, so editor HTML and the sanitizer contract stay in sync.
+ */
+const ImageNode = Node.create({
+  name: 'image',
+  group: 'block',
+  atom: true,
+  draggable: true,
+  addAttributes() {
+    return {
+      src: { default: null },
+      alt: { default: null },
+      title: { default: null },
+    };
+  },
+  parseHTML() {
+    return [{ tag: 'img[src]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['img', mergeAttributes(HTMLAttributes, { loading: 'lazy' })];
+  },
+});
 
 function escapeHtml(text: string): string {
   return text
@@ -91,12 +120,13 @@ export function RichTextEditor({
 }) {
   const t = useTranslations('admin');
   const lastEmitted = useRef<string>('');
+  const [showMedia, setShowMedia] = useState(false);
   const [isEmpty, setIsEmpty] = useState(() => plainToHtml(value).trim() === '' || plainToHtml(value) === '<p></p>');
 
   const editor = useEditor({
     immediatelyRender: false,
     editable: !disabled,
-    extensions: [StarterKit],
+    extensions: [StarterKit, ImageNode],
     content: plainToHtml(value),
     onUpdate: ({ editor: ed }) => {
       const html = ed.getHTML();
@@ -134,6 +164,24 @@ export function RichTextEditor({
       return;
     }
     editor.chain().focus().extendMarkRange('link').setLink({ href: url.trim() }).run();
+  };
+
+  const insertImage = (src: string, alt: string) => {
+    editor
+      .chain()
+      .focus()
+      .insertContent({ type: 'image', attrs: { src, alt } })
+      .run();
+  };
+
+  const onInsertImageClick = () => {
+    if (API_ENABLED) {
+      setShowMedia(true);
+      return;
+    }
+    const url = window.prompt(t('editor.imagePrompt'), 'https://');
+    if (!url?.trim()) return;
+    insertImage(url.trim(), '');
   };
 
   return (
@@ -179,6 +227,9 @@ export function RichTextEditor({
         <ToolBtn label={t('editor.link')} active={editor.isActive('link')} onClick={setLink}>
           <Link2 size={16} />
         </ToolBtn>
+        <ToolBtn label={t('editor.image')} onClick={onInsertImageClick}>
+          <ImagePlus size={16} />
+        </ToolBtn>
         <ToolBtn label={t('editor.clear')} onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}>
           <Eraser size={16} />
         </ToolBtn>
@@ -196,6 +247,15 @@ export function RichTextEditor({
         ) : null}
         <EditorContent editor={editor} />
       </div>
+      {showMedia ? (
+        <MediaPickerModal
+          onClose={() => setShowMedia(false)}
+          onSelect={({ url, alt }) => {
+            insertImage(url, alt);
+            setShowMedia(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

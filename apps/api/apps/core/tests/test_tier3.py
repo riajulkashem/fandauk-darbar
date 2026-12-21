@@ -36,7 +36,7 @@ def client_for(user):
 
 
 @pytest.mark.django_db
-def test_messaging_filters_recipients_by_channel_and_counts_delivered(make_user):
+def test_messaging_filters_recipients_by_channel_and_mock_never_claims_delivered(make_user):
     p_sms = Person.objects.create(code="m-sms", name_bn="a", name_en="a", mobile="0171")
     p_wa = Person.objects.create(code="m-wa", name_bn="b", name_en="b", mobile="0172")
     p_off = Person.objects.create(code="m-off", name_bn="c", name_en="c", mobile="0173")
@@ -52,13 +52,15 @@ def test_messaging_filters_recipients_by_channel_and_counts_delivered(make_user)
     assert resp.status_code == 200
     campaign.refresh_from_db()
     assert campaign.recipients == 1
-    assert campaign.delivered == 1
-    assert MessageDelivery.objects.filter(campaign=campaign).count() == 1
+    # Honest mock transport: accepted (SENT) but never provider-confirmed
+    # DELIVERED until a real SMS/WhatsApp provider is configured.
+    assert campaign.delivered == 0
+    assert MessageDelivery.objects.filter(campaign=campaign, status="sent").count() == 1
 
     # Direct dispatch_campaign on already-sent campaign is idempotent
     dispatch_campaign(campaign.id)
     campaign.refresh_from_db()
-    assert campaign.delivered == 1
+    assert campaign.delivered == 0
 
 
 @pytest.mark.django_db

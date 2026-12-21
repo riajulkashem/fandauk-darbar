@@ -10,7 +10,7 @@ from django.db.models import Prefetch
 from django.http import FileResponse, Http404
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -59,34 +59,255 @@ def _validate_upload(upload):
 
     raise ValueError("Only JPEG, PNG, WebP images and MP4 videos are allowed.")
 
+from django.db.models import Q
+from django.utils import timezone
+
 from apps.core.services import get_setting
 from apps.core.viewsets import ActionPermissionMixin
 from apps.users.models import Role
 from apps.users.permissions import IsEditorOrSuper, ReadOnlyOrEditor, get_role
 
-from .models import ContactMessage, GalleryAlbum, GalleryMedia, Notice, Page
-from .serializers import (
-    ContactMessageSerializer,
-    GalleryAlbumSerializer,
-    NoticeSerializer,
-    PageSerializer,
+from .models import (
+    Article,
+    ContactMessage,
+    ContentRevision,
+    GalleryAlbum,
+    GalleryMedia,
+    HistoryEntry,
+    LeadershipEntry,
+    MediaAsset,
+    Page,
+    Tag,
 )
+from .serializers import (
+    ArticleSerializer,
+    ContactMessageSerializer,
+    ContentRevisionSerializer,
+    GalleryAlbumSerializer,
+    HistoryEntrySerializer,
+    LeadershipEntrySerializer,
+    MediaAssetSerializer,
+    PageSerializer,
+    TagSerializer,
+)
+
+_EDITOR_ROLES = (Role.SUPER_ADMIN, Role.CONTENT_EDITOR)
+
+
+def _is_editor(request) -> bool:
+    return get_role(getattr(request, "user", None)) in _EDITOR_ROLES
+
+
+def _publicly_visible(qs, request):
+    """Draft/scheduled/expired editorial rows are editor-only.
+
+    Anonymous/donor reads see only published rows inside their publish
+    window — this replaces the old frontend-side draft filtering,
+    which leaked drafts through the API itself.
+    """
+    if _is_editor(request):
+        return qs
+    now = timezone.now()
+    return qs.filter(
+        Q(status=Article.Status.PUBLISHED),
+        Q(published_at__isnull=True) | Q(published_at__lte=now),
+        Q(expires_at__isnull=True) | Q(expires_at__gt=now),
+    )
 
 
 class PageViewSet(viewsets.ModelViewSet):
-    queryset = Page.objects.all()
+    queryset = Page.objects.select_related("cover_image", "author").all()
     serializer_class = PageSerializer
     permission_classes = [ReadOnlyOrEditor]
     lookup_field = "slug"
-    filterset_fields = ["status"]
+    filterset_fields = ["status", "template"]
+    search_fields = ["title_bn", "title_en", "excerpt_bn", "excerpt_en", "slug"]
+    ordering_fields = ["sort_order", "updated_at", "created_at"]
+
+    def get_queryset(self):
+        return _publicly_visible(super().get_queryset(), self.request)
+
+    def perform_create(self, serializer):
+        author = self.request.user if _is_editor(self.request) else None
+        serializer.save(author=author)
+
+    def perform_update(self, serializer):
+        _snapshot_revision("page", serializer)
+        if serializer.instance.author_id is None and _is_editor(self.request):
+            serializer.save(author=self.request.user)
+        else:
+            serializer.save()
+
+    @action(detail=True, methods=["get"])
+    def revisions(self, request, slug=None):
+        if not _is_editor(request):
+            return Response({"detail": "Forbidden."}, status=status.HTTP_403_FORBIDDEN)
+        page = self.get_object()
+        rows = ContentRevision.objects.filter(content_type="page", object_id=page.pk)
+        return Response(ContentRevisionSerializer(rows, many=True).data)
 
 
-class NoticeViewSet(viewsets.ModelViewSet):
-    queryset = Notice.objects.select_related("institution").all()
-    serializer_class = NoticeSerializer
+def _snapshot_revision(content_type, serializer):
+    instance = serializer.instance
+    if instance is None:
+        return
+    try:
+        # Fresh serializer over the (still unmodified) instance — reading
+        # serializer.data here would poison the pending save.
+        snapshot = dict(type(serializer)(instance, context=serializer.context).data)
+    except Exception:  # noqa: BLE001 — revisioning must never block the edit
+        return
+    snapshot.pop("tags", None)
+    ContentRevision.objects.create(
+        content_type=content_type,
+        object_slug=instance.slug,
+        object_id=instance.pk,
+        snapshot=snapshot,
+        editor=serializer.context["request"].user
+        if serializer.context.get("request") and serializer.context["request"].user.is_authenticated
+        else None,
+    )
+
+
+class ArticleViewSet(viewsets.ModelViewSet):
+    """Articles (notice/news/blog). ``force_kind`` powers the legacy
+    /notices/ alias, which stays backward-compatible: same slugs,
+    same payload plus the new editorial fields."""
+
+    queryset = (
+        Article.objects.select_related("institution", "cover_image", "author")
+        .prefetch_related("tags")
+        .all()
+    )
+    serializer_class = ArticleSerializer
     permission_classes = [ReadOnlyOrEditor]
     lookup_field = "slug"
-    filterset_fields = ["category", "institution__slug"]
+    filterset_fields = ["kind", "status", "category", "institution__slug"]
+    search_fields = ["title_bn", "title_en", "excerpt_bn", "excerpt_en", "slug"]
+    ordering_fields = ["date", "published_at", "created_at", "sort_order"]
+    force_kind = None
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.force_kind:
+            qs = qs.filter(kind=self.force_kind)
+        elif self.request.method == "GET" and self.request.query_params.get("kind"):
+            # No project-wide filter backend is configured, so apply
+            # the kind filter here (blog/news listings rely on it).
+            qs = qs.filter(kind=self.request.query_params["kind"])
+        return _publicly_visible(qs, self.request)
+
+    def perform_create(self, serializer):
+        defaults = {"author": self.request.user if _is_editor(self.request) else None}
+        if self.force_kind:
+            defaults["kind"] = self.force_kind
+        serializer.save(**defaults)
+
+    def perform_update(self, serializer):
+        _snapshot_revision("article", serializer)
+        if serializer.instance.author_id is None and _is_editor(self.request):
+            serializer.save(author=self.request.user)
+        else:
+            serializer.save()
+
+    @action(detail=True, methods=["get"])
+    def revisions(self, request, slug=None):
+        if not _is_editor(request):
+            return Response({"detail": "Forbidden."}, status=status.HTTP_403_FORBIDDEN)
+        article = self.get_object()
+        rows = ContentRevision.objects.filter(content_type="article", object_id=article.pk)
+        return Response(ContentRevisionSerializer(rows, many=True).data)
+
+
+class NoticeViewSet(ArticleViewSet):
+    """Legacy alias: /content/notices/ == articles of kind=notice."""
+
+    force_kind = Article.Kind.NOTICE
+
+
+class TagViewSet(viewsets.ModelViewSet):
+    queryset = Tag.objects.all()
+    serializer_class = TagSerializer
+    permission_classes = [ReadOnlyOrEditor]
+    lookup_field = "slug"
+    search_fields = ["name_bn", "name_en", "slug"]
+
+
+class MediaAssetViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
+    """Shared image library. Public reads see only consent-cleared
+    assets; uploads/updates/deletes are editor-only (multipart)."""
+
+    queryset = MediaAsset.objects.all()
+    serializer_class = MediaAssetSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    permission_classes_by_action = {
+        "GET": [AllowAny],
+        "default": [IsEditorOrSuper],
+    }
+    filterset_fields = ["guardian_consent"]
+    search_fields = ["title", "alt_bn", "alt_en", "caption_bn", "caption_en"]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if _is_editor(self.request):
+            return qs
+        return qs.filter(guardian_consent=True).exclude(file="")
+
+    def create(self, request, *args, **kwargs):
+        upload = request.FILES.get("file")
+        if upload is None:
+            return Response(
+                {"detail": "No file uploaded (field: file)."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            kind, safe_name = _validate_upload(upload)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if kind != "image":
+            return Response(
+                {"detail": "Media library assets must be images."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        upload.name = safe_name
+        asset = MediaAsset.objects.create(
+            title=request.data.get("title", ""),
+            file=upload,
+            alt_bn=request.data.get("alt_bn", ""),
+            alt_en=request.data.get("alt_en", ""),
+            caption_bn=request.data.get("caption_bn", ""),
+            caption_en=request.data.get("caption_en", ""),
+            credit=request.data.get("credit", ""),
+            guardian_consent=str(request.data.get("guardian_consent", "")).lower()
+            in ("true", "1", "yes"),
+        )
+        return Response(
+            MediaAssetSerializer(asset, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class MediaAssetFileView(APIView):
+    """Serve library files with the same consent/role gate as gallery."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk: int):
+        asset = MediaAsset.objects.filter(pk=pk).first()
+        if asset is None or not asset.file:
+            raise Http404
+        if not asset.guardian_consent and not _is_editor(request):
+            raise Http404
+        content_type, _ = mimetypes.guess_type(asset.file.name)
+        try:
+            fh = asset.file.open("rb")
+        except FileNotFoundError as exc:
+            raise Http404 from exc
+        resp = FileResponse(fh, content_type=content_type or "application/octet-stream")
+        resp["Cache-Control"] = (
+            "public, max-age=86400" if asset.guardian_consent else "private, no-store"
+        )
+        return resp
 
 
 class GalleryAlbumViewSet(viewsets.ModelViewSet):
@@ -203,6 +424,117 @@ class GalleryMediaFileView(APIView):
         return resp
 
 
+class LeadershipEntryViewSet(viewsets.ModelViewSet):
+    queryset = LeadershipEntry.objects.select_related("photo").all()
+    serializer_class = LeadershipEntrySerializer
+    permission_classes = [ReadOnlyOrEditor]
+    search_fields = ["name_bn", "name_en", "role_bn", "role_en"]
+
+
+class HistoryEntryViewSet(viewsets.ModelViewSet):
+    queryset = HistoryEntry.objects.select_related("image").all()
+    serializer_class = HistoryEntrySerializer
+    permission_classes = [ReadOnlyOrEditor]
+    search_fields = ["title_bn", "title_en", "date_label_bn", "date_label_en"]
+
+
+class PublicTotalsView(APIView):
+    """Public fund totals — only when the super admin enabled publish_totals."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        if not get_setting("publish_totals", False):
+            return Response({"publishTotals": False, "funds": []})
+        from apps.accounts.services import fund_totals
+
+        return Response(
+            {
+                "publishTotals": True,
+                "funds": [
+                    {
+                        "fund": t["fund"],
+                        "income": str(t["income"]),
+                        "expense": str(t["expense"]),
+                        "balance": str(t["balance"]),
+                    }
+                    for t in fund_totals()
+                ],
+            }
+        )
+
+
+class SearchView(APIView):
+    """Public site search across pages, articles, institutions, activities, gallery."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        q = (request.query_params.get("q") or "").strip()
+        if len(q) < 2:
+            return Response({"query": q, "results": []})
+        results = []
+
+        def add(kind, qs, title_fields, excerpt_fields, url_of, limit=8):
+            for obj in qs[:limit]:
+                title = {f: getattr(obj, f) for f in title_fields}
+                excerpt = {f: getattr(obj, f) for f in excerpt_fields}
+                results.append(
+                    {
+                        "type": kind,
+                        "slug": getattr(obj, "slug", None) or getattr(obj, "album_id", "") or getattr(obj, "code", ""),
+                        "title": {"bn": title.get("title_bn", ""), "en": title.get("title_en", "")},
+                        "excerpt": {"bn": excerpt.get("excerpt_bn", "") or excerpt.get("date_label_bn", ""), "en": excerpt.get("excerpt_en", "") or excerpt.get("date_label_en", "")},
+                        "url": url_of(obj),
+                    }
+                )
+
+        pages_qs = _publicly_visible(Page.objects.all(), request).filter(
+            Q(title_bn__icontains=q) | Q(title_en__icontains=q)
+            | Q(excerpt_bn__icontains=q) | Q(excerpt_en__icontains=q)
+        )
+        add("page", pages_qs, ("title_bn", "title_en"), ("excerpt_bn", "excerpt_en"), lambda o: f"/{o.slug}")
+
+        articles_qs = _publicly_visible(
+            Article.objects.filter(kind="notice"), request
+        ).filter(
+            Q(title_bn__icontains=q) | Q(title_en__icontains=q)
+            | Q(excerpt_bn__icontains=q) | Q(excerpt_en__icontains=q)
+            | Q(body_bn__icontains=q) | Q(body_en__icontains=q)
+        )
+        add("notice", articles_qs, ("title_bn", "title_en"), ("excerpt_bn", "excerpt_en"), lambda o: f"/notices/{o.slug}")
+
+        blog_qs = _publicly_visible(
+            Article.objects.filter(kind="blog"), request
+        ).filter(
+            Q(title_bn__icontains=q) | Q(title_en__icontains=q)
+            | Q(excerpt_bn__icontains=q) | Q(excerpt_en__icontains=q)
+        )
+        add("blog", blog_qs, ("title_bn", "title_en"), ("excerpt_bn", "excerpt_en"), lambda o: f"/blog/{o.slug}")
+
+        from apps.activities.models import Activity
+        from apps.institutions.models import Institution
+
+        inst_qs = Institution.objects.filter(
+            Q(name_bn__icontains=q) | Q(name_en__icontains=q)
+            | Q(summary_bn__icontains=q) | Q(summary_en__icontains=q)
+        )
+        add("institution", inst_qs, ("name_bn", "name_en"), ("summary_bn", "summary_en"), lambda o: f"/institutions/{o.slug}")
+
+        act_qs = Activity.objects.filter(status="published").filter(
+            Q(title_bn__icontains=q) | Q(title_en__icontains=q)
+            | Q(description_bn__icontains=q) | Q(description_en__icontains=q)
+        )
+        add("activity", act_qs, ("title_bn", "title_en"), ("description_bn", "description_en"), lambda o: "/activities")
+
+        gal_qs = GalleryAlbum.objects.filter(Q(title_bn__icontains=q) | Q(title_en__icontains=q))
+        add("gallery", gal_qs, ("title_bn", "title_en"), (), lambda o: "/gallery")
+
+        return Response({"query": q, "results": results})
+
+
 class ContactMessageViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
     queryset = ContactMessage.objects.all()
     serializer_class = ContactMessageSerializer
@@ -219,6 +551,24 @@ class ContactMessageViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
             self.throttle_scope = "public_form"
             return [ScopedRateThrottle()]
         return super().get_throttles()
+
+    def perform_update(self, serializer):
+        instance = serializer.save()
+        if instance.status == ContactMessage.Status.REPLIED and instance.email:
+            from apps.core.notifications import send_notification
+
+            send_notification(
+                recipient=instance.email,
+                subject="Fandauk Darbar Sharif — your message / আপনার বার্তা",
+                body=(
+                    "আসসালামু আলাইকুম, আপনার বার্তার উত্তর দরবারের পক্ষ থেকে শীঘ্রই দেওয়া হবে।\n\n"
+                    "Thank you for contacting the Darbar. Our team will reply shortly.\n\n"
+                    f"Your message: {instance.message[:500]}"
+                ),
+                kind="contact_replied",
+                ref=str(instance.pk),
+            )
+        return instance
 
     @action(detail=True, methods=["post"], url_path="mark-read")
     def mark_read(self, request, pk=None):

@@ -30,6 +30,7 @@ PURPOSE_CATEGORY = {
     "alia": {"bn": "আলিয়া মাদ্রাসা দান", "en": "Alia Madrasa donation"},
     "complex": {"bn": "কমপ্লেক্স প্রকল্প দান", "en": "Complex project donation"},
     "mahfil": {"bn": "মাহফিল দান", "en": "Mahfil donation"},
+    "safar": {"bn": "সফর ফি", "en": "Safar fee"},
     "general": {"bn": "সাধারণ দান", "en": "General donation"},
 }
 
@@ -162,7 +163,57 @@ def verify_donation(
         target={"bn": receipt.number, "en": receipt.number},
         after={"donation_id": donation.id, "receipt": receipt.number, "status": "verified"},
     )
+    if not already_posted:
+        _credit_safar_participant(donation)
+        _email_receipt(donation, receipt)
     return donation
+
+
+def _credit_safar_participant(donation):
+    """Credit a safar payment to the participant row (once per donation)."""
+    if donation.safar_trip_id is None or donation.person_id is None:
+        return
+    from apps.safar.models import SafarParticipant
+
+    participant, _ = SafarParticipant.objects.get_or_create(
+        trip_id=donation.safar_trip_id,
+        person_id=donation.person_id,
+        defaults={"due": donation.amount, "paid": 0},
+    )
+    participant.paid += donation.amount
+    participant.save(update_fields=["paid"])
+
+
+def _email_receipt(donation, receipt):
+    if not donation.email:
+        return
+    from apps.core.notifications import send_notification
+    from apps.donations.pdf import build_pdf, receipt_lines
+
+    try:
+        pdf_bytes = build_pdf(
+            receipt_lines(donation, receipt.number), title="Donation Receipt"
+        )
+    except Exception:  # noqa: BLE001 — email must not fail verification
+        pdf_bytes = None
+    attachments = (
+        [(f"receipt-{receipt.number}.pdf", pdf_bytes, "application/pdf")]
+        if pdf_bytes
+        else None
+    )
+    send_notification(
+        recipient=donation.email,
+        subject=f"Fandauk Darbar Sharif — donation receipt {receipt.number}",
+        body=(
+            "আসসালামু আলাইকুম, আপনার দান যাচাই সম্পন্ন হয়েছে। রসিদ নম্বর: "
+            f"{receipt.number}\n\n"
+            "Thank you — your donation has been verified. "
+            f"Receipt: {receipt.number}, amount: {donation.amount} BDT."
+        ),
+        kind="donation_receipt",
+        ref=receipt.number,
+        attachments=attachments,
+    )
 
 
 def mock_provider_enabled() -> bool:

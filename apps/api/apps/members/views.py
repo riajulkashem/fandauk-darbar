@@ -24,6 +24,7 @@ from apps.users.permissions import (
 from .models import (
     Committee,
     CommitteeMembership,
+    CommitteeType,
     ComplexProject,
     Membership,
     MembershipApplication,
@@ -31,17 +32,32 @@ from .models import (
 from .serializers import (
     CommitteeMembershipSerializer,
     CommitteeSerializer,
+    CommitteeTypeSerializer,
     ComplexProjectSerializer,
     MembershipApplicationSerializer,
     MembershipSerializer,
 )
 
 
-class ComplexProjectViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = ComplexProject.objects.all()
+class ComplexProjectViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
+    queryset = ComplexProject.objects.select_related("cover_image").all()
     serializer_class = ComplexProjectSerializer
-    permission_classes = [AllowAny]
-    authentication_classes = []
+    permission_classes_by_action = {
+        "GET": [AllowAny],
+        "default": [ReadOnlyOrEditor],
+    }
+
+    def get_authenticators(self):
+        if self.request.method == "GET":
+            return []
+        return super().get_authenticators()
+
+
+class CommitteeTypeViewSet(viewsets.ModelViewSet):
+    queryset = CommitteeType.objects.all()
+    serializer_class = CommitteeTypeSerializer
+    permission_classes = [ReadOnlyOrEditor]
+    lookup_field = "slug"
 
 
 class MembershipViewSet(viewsets.ModelViewSet):
@@ -128,16 +144,20 @@ class MembershipApplicationViewSet(
     def _approve(self, app):
         code = re.sub(r"[^a-z0-9]+", "-", app.name.lower()).strip("-")[:40] or "member"
         code = f"{code}-{secrets.token_hex(2)}"
-        person, _ = Person.objects.get_or_create(
-            mobile=app.mobile,
-            defaults={
-                "code": code,
-                "name_bn": app.name,
-                "name_en": app.name,
-                "village_bn": app.village,
-                "village_en": app.village,
-            },
+        person = (
+            Person.objects.filter(mobile=app.mobile).first()
+            or (Person.objects.filter(email=app.email).first() if app.email else None)
         )
+        if person is None:
+            person = Person.objects.create(
+                code=code,
+                name_bn=app.name,
+                name_en=app.name,
+                mobile=app.mobile,
+                email=app.email,
+                village_bn=app.village,
+                village_en=app.village,
+            )
         if app.type == MembershipApplication.Type.LIFETIME:
             Membership.objects.create(person=person, kind=Membership.Kind.LIFETIME)
             Membership.objects.create(person=person, kind=Membership.Kind.DONOR)
@@ -149,6 +169,19 @@ class MembershipApplicationViewSet(
                 )
         app.status = MembershipApplication.Status.APPROVED
         app.save(update_fields=["status"])
+        if app.email:
+            from apps.core.notifications import send_notification
+
+            send_notification(
+                recipient=app.email,
+                subject="Fandauk Darbar Sharif — membership approved / সদস্যপদ অনুমোদিত",
+                body=(
+                    f"Dear {app.name}, your membership application has been approved. "
+                    "আপনার সদস্যপদ আবেদন অনুমোদিত হয়েছে।"
+                ),
+                kind="membership_approved",
+                ref=str(app.pk),
+            )
         log_audit(
             getattr(self.request, "user", None),
             "content",

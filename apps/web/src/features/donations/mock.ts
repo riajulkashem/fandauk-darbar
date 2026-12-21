@@ -17,7 +17,7 @@ import type {
 const ORDERS_KEY = 'darbar-mock-orders';
 
 export async function getDonationPurposes(): Promise<DonationPurposeId[]> {
-  return ['orphanage', 'hafizi', 'alia', 'complex', 'mahfil', 'general'];
+  return ['orphanage', 'hafizi', 'alia', 'complex', 'mahfil', 'safar', 'general'];
 }
 
 export async function getBankDetails(): Promise<BankDetails> {

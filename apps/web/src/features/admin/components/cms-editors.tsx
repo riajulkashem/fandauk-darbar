@@ -20,6 +20,7 @@ import type { HistoryEntry, Notice } from '@/features/content/types';
 import { useAdminFormAction } from './admin-forms';
 import { CmsDrawer, DrawerFooter, LangTabs } from './cms-drawer';
 import { RichTextEditor } from './rich-text-editor';
+import { CoverField } from './media-picker';
 import type { ContentPageRow } from '../types';
 
 export function slugify(text: string): string {
@@ -77,6 +78,23 @@ type Lang = 'bn' | 'en';
 const pick = (v: Record<Lang, string>, lang: Lang) => v[lang];
 const setLangField = (v: Record<Lang, string>, lang: Lang, val: string) => ({ ...v, [lang]: val });
 
+/** ISO timestamp -> datetime-local input value (local wall time). */
+function toLocalInput(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fromLocalInput(value: string): string | null {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+function parseTags(text: string): string[] {
+  return text.split(',').map((s) => slugify(s.trim())).filter(Boolean).slice(0, 12);
+}
+
 /* --------------------------------- Page --------------------------------- */
 
 export function PageEditorForm({
@@ -96,8 +114,16 @@ export function PageEditorForm({
   const [slug, setSlug] = useState(initial ? initial.slug.replace(/^\//, '') : '');
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [published, setPublished] = useState(initial?.status === 'published');
+  const [excerpt, setExcerpt] = useState<Record<Lang, string>>(initial?.excerpt ?? { bn: '', en: '' });
+  const [seoTitle, setSeoTitle] = useState<Record<Lang, string>>(initial?.seoTitle ?? { bn: '', en: '' });
+  const [seoDescription, setSeoDescription] = useState<Record<Lang, string>>(initial?.seoDescription ?? { bn: '', en: '' });
+  const [coverId, setCoverId] = useState<number | null>(initial?.coverImageId ?? null);
+  const [coverUrl, setCoverUrl] = useState(initial?.coverImageUrl ?? '');
+  const [template, setTemplate] = useState(initial?.template ?? 'standard');
+  const [publishedAtLocal, setPublishedAtLocal] = useState(toLocalInput(initial?.publishedAt));
+  const [expiresAtLocal, setExpiresAtLocal] = useState(toLocalInput(initial?.expiresAt));
 
-  const snapshot = JSON.stringify({ title, body, slug, published });
+  const snapshot = JSON.stringify({ title, body, slug, published, excerpt, seoTitle, seoDescription, coverId, coverUrl, template, publishedAtLocal, expiresAtLocal });
   const initialSnapshot = useMemo(
     () =>
       JSON.stringify({
@@ -105,6 +131,14 @@ export function PageEditorForm({
         body: initial?.body ?? { bn: '', en: '' },
         slug: initial ? initial.slug.replace(/^\//, '') : '',
         published: initial?.status === 'published',
+        excerpt: initial?.excerpt ?? { bn: '', en: '' },
+        seoTitle: initial?.seoTitle ?? { bn: '', en: '' },
+        seoDescription: initial?.seoDescription ?? { bn: '', en: '' },
+        coverId: initial?.coverImageId ?? null,
+        coverUrl: initial?.coverImageUrl ?? '',
+        template: initial?.template ?? 'standard',
+        publishedAtLocal: toLocalInput(initial?.publishedAt),
+        expiresAtLocal: toLocalInput(initial?.expiresAt),
       }),
     [initial],
   );
@@ -125,6 +159,16 @@ export function PageEditorForm({
       title_en: title.en || title.bn,
       body_bn: body.bn,
       body_en: body.en || body.bn,
+      excerpt_bn: excerpt.bn,
+      excerpt_en: excerpt.en,
+      seo_title_bn: seoTitle.bn,
+      seo_title_en: seoTitle.en,
+      seo_description_bn: seoDescription.bn,
+      seo_description_en: seoDescription.en,
+      cover_image: coverId,
+      template,
+      published_at: fromLocalInput(publishedAtLocal),
+      expires_at: fromLocalInput(expiresAtLocal),
     };
     const saved: ContentPageRow = {
       id: slug,
@@ -134,6 +178,15 @@ export function PageEditorForm({
       body: { bn: body.bn, en: body.en || body.bn },
       verify: initial?.verify,
       updatedAt: new Date().toISOString(),
+      coverImageId: coverId,
+      coverImageUrl: coverUrl || undefined,
+      excerpt: { bn: excerpt.bn, en: excerpt.en },
+      template,
+      publishedAt: fromLocalInput(publishedAtLocal) ?? undefined,
+      expiresAt: fromLocalInput(expiresAtLocal),
+      seoTitle: { bn: seoTitle.bn, en: seoTitle.en },
+      seoDescription: { bn: seoDescription.bn, en: seoDescription.en },
+      authorName: initial?.authorName,
     };
     if (!API_ENABLED) {
       onSaved(saved);
@@ -202,6 +255,45 @@ export function PageEditorForm({
               minHeight={220}
             />
           </Field>
+          <CoverField
+            label={t('content.cover')}
+            mediaUrl={coverUrl}
+            onChange={(id, url) => { setCoverId(id); setCoverUrl(url); }}
+          />
+          <Field label={`${t('content.excerpt')} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
+            <textarea
+              className="inp"
+              rows={2}
+              dir={lang === 'en' ? 'ltr' : undefined}
+              value={pick(excerpt, lang)}
+              onChange={(e) => setExcerpt((v) => setLangField(v, lang, e.target.value))}
+            />
+          </Field>
+          <Field label={t('content.template') ?? 'Template'}>
+            <AppSelect
+              value={template}
+              onChange={setTemplate}
+              options={[
+                { value: 'standard', label: lang === 'bn' ? 'সাধারণ' : 'Standard' },
+                { value: 'landing', label: lang === 'bn' ? 'ল্যান্ডিং' : 'Landing' },
+                { value: 'minimal', label: lang === 'bn' ? 'সরল' : 'Minimal' },
+              ]}
+            />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('content.publishedAt')}>
+              <input className="inp" type="datetime-local" dir="ltr" value={publishedAtLocal} onChange={(e) => setPublishedAtLocal(e.target.value)} />
+            </Field>
+            <Field label={t('content.expiresAt')}>
+              <input className="inp" type="datetime-local" dir="ltr" value={expiresAtLocal} onChange={(e) => setExpiresAtLocal(e.target.value)} />
+            </Field>
+          </div>
+          <Field label={`${t('content.seoTitle')} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
+            <input className="inp" dir={lang === 'en' ? 'ltr' : undefined} value={pick(seoTitle, lang)} onChange={(e) => setSeoTitle((v) => setLangField(v, lang, e.target.value))} />
+          </Field>
+          <Field label={`${t('content.seoDescription')} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
+            <textarea className="inp" rows={2} maxLength={320} dir={lang === 'en' ? 'ltr' : undefined} value={pick(seoDescription, lang)} onChange={(e) => setSeoDescription((v) => setLangField(v, lang, e.target.value))} />
+          </Field>
         </div>
         <DrawerFooter busy={busy} onCancel={onClose} saveLabel={t('actions.save')} />
       </form>
@@ -244,8 +336,18 @@ export function NoticeEditorForm({
   const [attachments, setAttachments] = useState<AttachmentRow[]>(
     (initial?.attachments ?? []).map((a) => ({ bn: a.label.bn, en: a.label.en, url: a.href })),
   );
+  const [kind, setKind] = useState<Notice['kind']>(initial?.kind ?? 'notice');
+  const [status, setStatus] = useState<string>(initial?.status ?? 'published');
+  const [excerpt, setExcerpt] = useState<Record<Lang, string>>(initial?.excerpt ?? { bn: '', en: '' });
+  const [seoTitle, setSeoTitle] = useState<Record<Lang, string>>(initial?.seoTitle ?? { bn: '', en: '' });
+  const [seoDescription, setSeoDescription] = useState<Record<Lang, string>>(initial?.seoDescription ?? { bn: '', en: '' });
+  const [coverId, setCoverId] = useState<number | null>(initial?.coverImageId ?? null);
+  const [coverUrl, setCoverUrl] = useState(initial?.coverImageUrl ?? '');
+  const [publishedAtLocal, setPublishedAtLocal] = useState(toLocalInput(initial?.publishedAt));
+  const [expiresAtLocal, setExpiresAtLocal] = useState(toLocalInput(initial?.expiresAt));
+  const [tagsText, setTagsText] = useState((initial?.tags ?? []).map((tg) => tg.slug).join(', '));
 
-  const snapshot = JSON.stringify({ title, body, dateLabel, slug, category, dateISO, pinned, institutionSlug, attachments });
+  const snapshot = JSON.stringify({ title, body, dateLabel, slug, category, dateISO, pinned, institutionSlug, attachments, kind, status, excerpt, seoTitle, seoDescription, coverId, coverUrl, publishedAtLocal, expiresAtLocal, tagsText });
   const initialSnapshot = useMemo(
     () =>
       JSON.stringify({
@@ -258,6 +360,16 @@ export function NoticeEditorForm({
         pinned: initial?.pinned ?? false,
         institutionSlug: initial?.institutionSlug ?? '',
         attachments: (initial?.attachments ?? []).map((a) => ({ bn: a.label.bn, en: a.label.en, url: a.href })),
+        kind: initial?.kind ?? 'notice',
+        status: initial?.status ?? 'published',
+        excerpt: initial?.excerpt ?? { bn: '', en: '' },
+        seoTitle: initial?.seoTitle ?? { bn: '', en: '' },
+        seoDescription: initial?.seoDescription ?? { bn: '', en: '' },
+        coverId: initial?.coverImageId ?? null,
+        coverUrl: initial?.coverImageUrl ?? '',
+        publishedAtLocal: toLocalInput(initial?.publishedAt),
+        expiresAtLocal: toLocalInput(initial?.expiresAt),
+        tagsText: (initial?.tags ?? []).map((tg) => tg.slug).join(', '),
       }),
     [initial],
   );
@@ -273,8 +385,21 @@ export function NoticeEditorForm({
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const cleanAttachments = attachments.filter((a) => a.url.trim() !== '');
+    const tagSlugs = parseTags(tagsText);
     const payload = {
       slug,
+      kind,
+      status,
+      tag_slugs: tagSlugs,
+      cover_image: coverId,
+      excerpt_bn: excerpt.bn,
+      excerpt_en: excerpt.en,
+      seo_title_bn: seoTitle.bn,
+      seo_title_en: seoTitle.en,
+      seo_description_bn: seoDescription.bn,
+      seo_description_en: seoDescription.en,
+      published_at: fromLocalInput(publishedAtLocal),
+      expires_at: fromLocalInput(expiresAtLocal),
       category,
       pinned,
       title_bn: title.bn,
@@ -303,15 +428,29 @@ export function NoticeEditorForm({
       attachments: cleanAttachments.length
         ? cleanAttachments.map((a) => ({ label: { bn: a.bn || a.en, en: a.en || a.bn }, href: a.url.trim() }))
         : undefined,
+      kind,
+      status: status as Notice['status'],
+      excerpt: { bn: excerpt.bn, en: excerpt.en },
+      coverImageId: coverId,
+      coverImageUrl: coverUrl || undefined,
+      publishedAt: fromLocalInput(publishedAtLocal) ?? undefined,
+      expiresAt: fromLocalInput(expiresAtLocal),
+      seoTitle: { bn: seoTitle.bn, en: seoTitle.en },
+      seoDescription: { bn: seoDescription.bn, en: seoDescription.en },
+      tags: tagSlugs.length
+        ? tagSlugs.map((s) => ({ slug: s, name: { bn: s, en: s } }))
+        : undefined,
+      authorName: initial?.authorName,
     };
     if (!API_ENABLED) {
       onSaved(saved);
       onClose();
       return;
     }
+    const base = kind === 'notice' ? 'notices' : 'articles';
     const ok = initial
-      ? await submit(`/api/v1/content/notices/${encodeURIComponent(initial.slug)}/`, payload, 'PATCH')
-      : await submit('/api/v1/content/notices/', payload);
+      ? await submit(`/api/v1/content/${base}/${encodeURIComponent(initial.slug)}/`, payload, 'PATCH')
+      : await submit(`/api/v1/content/${base}/`, payload);
     if (ok) {
       onSaved(saved);
       onClose();
@@ -322,7 +461,7 @@ export function NoticeEditorForm({
     <CmsDrawer
       open
       title={initial ? t('content.editNotice') : t('content.newNotice')}
-      subtitle={slug ? `/notices/${slug}` : undefined}
+      subtitle={slug ? `/${kind === 'blog' ? 'blog' : 'notices'}/${slug}` : undefined}
       dirty={dirty}
       onClose={onClose}
     >
@@ -344,7 +483,7 @@ export function NoticeEditorForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t('content.colSlug')} hint={t('content.slugHint')}>
               <div className="relative">
-                <span className="muted pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px]">/notices/</span>
+                <span className="muted pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[14px]">/{kind === 'blog' ? 'blog' : 'notices'}/</span>
                 <input
                   className="inp !pl-[4.7rem]"
                   required
@@ -362,11 +501,37 @@ export function NoticeEditorForm({
               <AppSelect
                 value={category}
                 onChange={(v) => setCategory(v as Notice['category'])}
-                options={(['general', 'mahfil', 'madrasa', 'meeting'] as const).map((c) => ({
+                options={(['general', 'mahfil', 'madrasa', 'meeting', 'news'] as const).map((c) => ({
                   value: c,
                   label: noticeT(c),
                 }))}
               />
+            </Field>
+            <Field label={t('content.kind')}>
+              <AppSelect
+                value={kind ?? 'notice'}
+                onChange={(v) => setKind(v as Notice['kind'])}
+                options={[
+                  { value: 'notice', label: t('content.newNotice') },
+                  { value: 'blog', label: t('content.newBlogPost') },
+                ]}
+              />
+            </Field>
+            <Field label={t('content.status')}>
+              <AppSelect
+                value={status}
+                onChange={setStatus}
+                options={(['draft', 'published', 'scheduled', 'archived'] as const).map((s) => ({
+                  value: s,
+                  label: s === 'published' ? t('status.published') : s === 'draft' ? t('status.draft') : s,
+                }))}
+              />
+            </Field>
+            <Field label={t('content.publishedAt')}>
+              <input className="inp" type="datetime-local" dir="ltr" value={publishedAtLocal} onChange={(e) => setPublishedAtLocal(e.target.value)} />
+            </Field>
+            <Field label={t('content.expiresAt')}>
+              <input className="inp" type="datetime-local" dir="ltr" value={expiresAtLocal} onChange={(e) => setExpiresAtLocal(e.target.value)} />
             </Field>
             <Field label={t('content.colDate')}>
               <input className="inp" type="date" dir="ltr" value={dateISO} onChange={(e) => setDateISO(e.target.value)} />
@@ -398,6 +563,23 @@ export function NoticeEditorForm({
               placeholder={lang === 'bn' ? 'নোটিশের লেখা লিখুন…' : 'Write the notice…'}
               minHeight={190}
             />
+          </Field>
+          <CoverField
+            label={t('content.cover')}
+            mediaUrl={coverUrl}
+            onChange={(id, url) => { setCoverId(id); setCoverUrl(url); }}
+          />
+          <Field label={`${t('content.excerpt')} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
+            <textarea className="inp" rows={2} dir={lang === 'en' ? 'ltr' : undefined} value={pick(excerpt, lang)} onChange={(e) => setExcerpt((v) => setLangField(v, lang, e.target.value))} />
+          </Field>
+          <Field label={t('content.tags')}>
+            <input className="inp" dir="ltr" value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="winter, relief" />
+          </Field>
+          <Field label={`${t('content.seoTitle')} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
+            <input className="inp" dir={lang === 'en' ? 'ltr' : undefined} value={pick(seoTitle, lang)} onChange={(e) => setSeoTitle((v) => setLangField(v, lang, e.target.value))} />
+          </Field>
+          <Field label={`${t('content.seoDescription')} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
+            <textarea className="inp" rows={2} maxLength={320} dir={lang === 'en' ? 'ltr' : undefined} value={pick(seoDescription, lang)} onChange={(e) => setSeoDescription((v) => setLangField(v, lang, e.target.value))} />
           </Field>
 
           <div>

@@ -13,8 +13,8 @@ from rest_framework.views import APIView
 from apps.core.viewsets import ActionPermissionMixin
 from apps.users.permissions import IsSuperAdmin
 
-from .models import NisabRate, PrayerSetting
-from .serializers import NisabRateSerializer
+from .models import Dhikr, District, Dua, NisabRate, PrayerSetting
+from .serializers import DhikrSerializer, DistrictSerializer, DuaSerializer, NisabRateSerializer
 
 DISTRICTS = [
     # Default first: Brahmanbaria (Darbar location: Nasirnagar, Brahmanbaria)
@@ -187,10 +187,62 @@ class StaticListView(APIView):
 class DistrictsView(StaticListView):
     items = DISTRICTS
 
+    def get(self, request):
+        rows = District.objects.filter(is_published=True)
+        if not rows.exists():
+            return Response(self.items)
+        return Response(DistrictSerializer(rows, many=True).data)
+
 
 class DhikrsView(StaticListView):
     items = DHIKRS
 
+    def get(self, request):
+        rows = Dhikr.objects.filter(is_published=True)
+        if not rows.exists():
+            return Response(self.items)
+        return Response(DhikrSerializer(rows, many=True).data)
+
 
 class DuasView(StaticListView):
-    items = []  # empty until scholars approve a source (frontend decision D8)
+    items = []  # DB-backed; empty until scholars publish approved duas
+
+    def get(self, request):
+        rows = Dua.objects.filter(is_published=True)
+        return Response(DuaSerializer(rows, many=True).data)
+
+
+class _IslamicContentViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
+    permission_classes_by_action = {
+        "GET": [AllowAny],
+        "HEAD": [AllowAny],
+        "OPTIONS": [AllowAny],
+        "default": [IsSuperAdmin],
+    }
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        from apps.users.permissions import get_role
+
+        if get_role(getattr(self.request, "user", None)) == "super_admin":
+            return qs
+        return qs.filter(is_published=True)
+
+
+class DistrictViewSet(_IslamicContentViewSet):
+    queryset = District.objects.all()
+    serializer_class = DistrictSerializer
+    lookup_field = "code"
+    search_fields = ["name_bn", "name_en", "code"]
+
+
+class DhikrViewSet(_IslamicContentViewSet):
+    queryset = Dhikr.objects.all()
+    serializer_class = DhikrSerializer
+
+
+class DuaViewSet(_IslamicContentViewSet):
+    queryset = Dua.objects.all()
+    serializer_class = DuaSerializer
+    filterset_fields = ["category", "is_published"]
+    search_fields = ["title_bn", "title_en", "arabic"]

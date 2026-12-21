@@ -27,6 +27,27 @@ class Institution(AuditedModel):
     contact_note_en = models.TextField(blank=True, default="")
     students_label_bn = models.CharField(max_length=160, blank=True, default="")
     students_label_en = models.CharField(max_length=160, blank=True, default="")
+    cover_image = models.ForeignKey(
+        "content.MediaAsset",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    logo_image = models.ForeignKey(
+        "content.MediaAsset",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    address_bn = models.TextField(blank=True, default="")
+    address_en = models.TextField(blank=True, default="")
+    contact_phone = models.CharField(max_length=32, blank=True, default="")
+    contact_email = models.EmailField(blank=True, default="")
+    established_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    students_count = models.PositiveIntegerField(null=True, blank=True)
+    map_query = models.CharField(max_length=200, blank=True, default="")
 
     class Meta:
         ordering = ["id"]

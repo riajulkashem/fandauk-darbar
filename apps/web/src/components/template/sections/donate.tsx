@@ -12,11 +12,15 @@ export function DonateSection({
   standalone = false,
   initialPurpose,
   initialAmount,
+  initialProjectCode,
+  initialTripCode,
 }: {
   locale: Locale;
   standalone?: boolean;
   initialPurpose?: DonationPurposeId;
   initialAmount?: number;
+  initialProjectCode?: string;
+  initialTripCode?: string;
 }) {
   const L = (v: { bn: string; en: string }) => loc(v, locale);
   return (
@@ -41,6 +45,8 @@ export function DonateSection({
         <DonationForm
           initialPurpose={initialPurpose}
           initialAmount={initialAmount}
+          initialProjectCode={initialProjectCode}
+          initialTripCode={initialTripCode}
           showProgress={!API_ENABLED}
         />
       </div>

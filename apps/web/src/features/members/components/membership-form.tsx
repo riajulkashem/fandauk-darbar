@@ -197,6 +197,7 @@ export function MembershipForm({
               type: tierObj.id === 'waqif' ? 'lifetime' : 'complex',
               name,
               mobile: phone,
+              email: m.email || '',
               village: district,
               note: [m.tierName, m.address, m.email].filter(Boolean).join(', '),
               consent: true,

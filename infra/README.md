@@ -1,8 +1,10 @@
 # infra
 
 Deployment assets. Local infrastructure lives in the root
-[`docker-compose.yml`](../docker-compose.yml) (PostgreSQL + Redis only).
-App containers are added once deployment targets are decided (see ADR 0001).
+[`docker-compose.yml`](../docker-compose.yml) (PostgreSQL + Redis).
+App containers (`apps/api/Dockerfile`, `apps/web/Dockerfile`: api,
+celery-worker, celery-beat, web) run under the compose `app` profile:
+`docker compose --profile app up -d --build`.
 
 ## Backups (daily — PRD quality requirement)
 

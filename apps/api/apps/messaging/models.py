@@ -40,6 +40,18 @@ class Campaign(AuditedModel):
     delivered = models.PositiveIntegerField(null=True, blank=True)
     body = models.TextField(blank=True, default="")
     sent_at = models.DateTimeField(null=True, blank=True)
+    scheduled_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    audience_kind = models.CharField(
+        max_length=16,
+        choices=[
+            ("all", "All opted-in contacts"),
+            ("members", "Members only"),
+            ("donors", "Verified donors only"),
+            ("village", "By village"),
+        ],
+        default="all",
+    )
+    audience_value = models.CharField(max_length=160, blank=True, default="")
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -61,3 +73,7 @@ class MessageDelivery(AuditedModel):
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.QUEUED, db_index=True
     )
+    provider_message_id = models.CharField(max_length=120, blank=True, default="")
+    error = models.TextField(blank=True, default="")
+    sent_at = models.DateTimeField(null=True, blank=True)
+    cost = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)

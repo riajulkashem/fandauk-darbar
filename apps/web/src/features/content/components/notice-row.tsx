@@ -20,6 +20,17 @@ export function NoticeRow({
           : 'border-l-4 border-sand py-4 pl-4'
       }
     >
+      {notice.coverImageUrl ? (
+        <Link href={withLocale(locale, `/notices/${notice.slug}`)}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- API-hosted media asset */}
+          <img
+            src={notice.coverImageUrl}
+            alt=""
+            loading="lazy"
+            className="mb-3 aspect-[16/9] w-full max-w-md rounded-2xl object-cover"
+          />
+        </Link>
+      ) : null}
       <p className="text-sm text-text/50">
         {pickLocalized(notice.dateLabel, locale)}
       </p>

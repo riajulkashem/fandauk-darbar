@@ -47,14 +47,30 @@ def get_role(user) -> str | None:
     return profile.role if profile else None
 
 
+def get_all_roles(user) -> tuple[str, ...]:
+    """Primary role plus any secondary roles (multi-role profiles)."""
+    if user is None or not getattr(user, "is_authenticated", False):
+        return ()
+    if getattr(user, "is_superuser", False):
+        return (Role.SUPER_ADMIN,)
+    profile = get_profile(user)
+    if profile is None:
+        return ()
+    roles = [profile.role]
+    for extra in profile.secondary_roles or []:
+        if extra in Role.values and extra not in roles:
+            roles.append(extra)
+    return tuple(roles)
+
+
 class HasRole(BasePermission):
     """Grant when the caller's role is in ``allowed_roles`` (or superuser)."""
 
     allowed_roles: tuple[str, ...] = ()
 
     def has_permission(self, request, view):
-        role = get_role(request.user)
-        return role == Role.SUPER_ADMIN or role in self.allowed_roles
+        roles = get_all_roles(request.user)
+        return Role.SUPER_ADMIN in roles or any(r in self.allowed_roles for r in roles)
 
 
 class IsSuperAdmin(HasRole):

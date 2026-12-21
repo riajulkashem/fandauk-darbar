@@ -17,6 +17,7 @@ class Donation(AuditedModel):
         ALIA = "alia", "Alia Madrasa"
         COMPLEX = "complex", "Complex project"
         MAHFIL = "mahfil", "Mahfil"
+        SAFAR = "safar", "Safar trip"
         GENERAL = "general", "General fund"
 
     class Status(models.TextChoices):
@@ -38,6 +39,27 @@ class Donation(AuditedModel):
     mobile = models.CharField(max_length=20, blank=True, default="")
     email = models.EmailField(blank=True, default="")
     purpose = models.CharField(max_length=16, choices=Purpose.choices, db_index=True)
+    institution = models.ForeignKey(
+        "institutions.Institution",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="donations",
+    )
+    complex_project = models.ForeignKey(
+        "members.ComplexProject",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="donations",
+    )
+    safar_trip = models.ForeignKey(
+        "safar.SafarTrip",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="donations",
+    )
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     channel_code = models.CharField(max_length=32, blank=True, default="")
     channel_bn = models.CharField(max_length=120, blank=True, default="")

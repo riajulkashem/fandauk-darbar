@@ -24,6 +24,19 @@ class SafarTrip(VerifiableModel):
     note_bn = models.TextField(blank=True, default="")
     note_en = models.TextField(blank=True, default="")
     status = models.CharField(max_length=12, choices=Status.choices, db_index=True)
+    start_date = models.DateField(null=True, blank=True, db_index=True)
+    end_date = models.DateField(null=True, blank=True)
+    cost_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    capacity = models.PositiveIntegerField(null=True, blank=True)
+    meeting_point_bn = models.CharField(max_length=200, blank=True, default="")
+    meeting_point_en = models.CharField(max_length=200, blank=True, default="")
+    cover_image = models.ForeignKey(
+        "content.MediaAsset",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     expected_count = models.PositiveIntegerField(default=0)
     registered_count = models.PositiveIntegerField(default=0)
     collected = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -76,6 +89,7 @@ class SafarRegistration(AuditedModel):
     trip = models.ForeignKey(SafarTrip, on_delete=models.CASCADE, related_name="registrations")
     name = models.CharField(max_length=160)
     mobile = models.CharField(max_length=20)
+    email = models.EmailField(blank=True, default="")
     party_size = models.PositiveSmallIntegerField(default=0)
     note = models.TextField(blank=True, default="")
     status = models.CharField(

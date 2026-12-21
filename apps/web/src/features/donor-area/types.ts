@@ -8,6 +8,9 @@ export interface DonorProfile {
   mobile: string;
   email?: string;
   village?: Record<Locale, string>;
+  address?: Record<Locale, string>;
+  photoId?: number | null;
+  photoUrl?: string;
 }
 
 /** Editable self-service profile fields (PATCH /auth/me/). */
@@ -16,6 +19,8 @@ export interface ProfileUpdate {
   name: Record<Locale, string>;
   mobile: string;
   village: Record<Locale, string>;
+  address?: Record<Locale, string>;
+  photoId?: number | null;
 }
 
 /** One row of the donor's own history (sample records + own mock orders). */

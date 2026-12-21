@@ -11,6 +11,11 @@ export interface Activity {
   venue: Record<Locale, string>;
   /** e.g. bimonthly / quarterly recurrence note, when applicable. */
   recurrenceLabel?: Record<Locale, string>;
+  /** Typed fields (API Phase 2) — labels above remain the display text. */
+  dateISO?: string;
+  description?: Record<Locale, string>;
+  coverImageUrl?: string;
+  status?: 'draft' | 'published';
 }
 
 export interface SafarTrip {
@@ -25,4 +30,13 @@ export interface SafarTrip {
   status: 'upcoming' | 'past';
   /** Details awaiting Darbar confirmation — render VerifyTag. */
   verify?: boolean;
+  /** Typed fields (API Phase 2); labels remain display text. */
+  startDateISO?: string;
+  endDateISO?: string;
+  costAmount?: number;
+  capacity?: number;
+  meetingPoint?: Record<Locale, string>;
+  coverImageUrl?: string;
+  registeredCount?: number;
+  collected?: number;
 }

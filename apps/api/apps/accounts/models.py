@@ -25,6 +25,30 @@ class Fund(AuditedModel):
         return self.code
 
 
+class PeriodClose(AuditedModel):
+    """Locked accounting period: post_entry refuses entries dated inside."""
+
+    year = models.PositiveSmallIntegerField()
+    month = models.PositiveSmallIntegerField()
+    locked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    locked_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-year", "-month"]
+        constraints = [
+            models.UniqueConstraint(fields=["year", "month"], name="uniq_period_close")
+        ]
+
+    def __str__(self):
+        return f"{self.year}-{self.month:02d}"
+
+
 class LedgerEntry(AuditedModel):
     class Kind(models.TextChoices):
         INCOME = "income", "Income"
@@ -52,6 +76,27 @@ class LedgerEntry(AuditedModel):
         null=True,
         blank=True,
         related_name="recorded_entries",
+    )
+    voucher = models.FileField(upload_to="vouchers/%Y/%m/", blank=True, default="")
+    # Maker-checker: manual entries by non-super admins start pending and
+    # are excluded from computed totals until a super admin approves.
+    # System postings (donations/safar/institution) pass verified=True.
+    class Verification(models.TextChoices):
+        PENDING = "pending", "Pending approval"
+        VERIFIED = "verified", "Verified"
+
+    verification_status = models.CharField(
+        max_length=12,
+        choices=Verification.choices,
+        default=Verification.VERIFIED,
+        db_index=True,
+    )
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
     )
     reverses = models.OneToOneField(
         "self",

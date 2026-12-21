@@ -20,6 +20,11 @@ interface ApiActivity {
   venue_en: string;
   recurrence_bn: string;
   recurrence_en: string;
+  date?: string | null;
+  description_bn?: string;
+  description_en?: string;
+  cover_url?: string | null;
+  status?: Activity['status'];
 }
 
 interface ApiSafarTrip {
@@ -39,6 +44,15 @@ interface ApiSafarTrip {
   note_en: string;
   status: SafarTrip['status'];
   verify: boolean;
+  start_date?: string | null;
+  end_date?: string | null;
+  cost_amount?: string | null;
+  capacity?: number | null;
+  meeting_point_bn?: string;
+  meeting_point_en?: string;
+  cover_url?: string | null;
+  registered_count?: number;
+  collected?: string;
 }
 
 const mapActivity = (a: ApiActivity): Activity => ({
@@ -48,6 +62,12 @@ const mapActivity = (a: ApiActivity): Activity => ({
   dateLabel: { bn: a.date_label_bn, en: a.date_label_en },
   venue: { bn: a.venue_bn, en: a.venue_en },
   recurrenceLabel: a.recurrence_bn ? { bn: a.recurrence_bn, en: a.recurrence_en } : undefined,
+  dateISO: a.date ?? undefined,
+  description: a.description_bn || a.description_en
+    ? { bn: a.description_bn ?? '', en: a.description_en ?? '' }
+    : undefined,
+  coverImageUrl: a.cover_url ?? undefined,
+  status: a.status,
 });
 
 const mapTrip = (t: ApiSafarTrip): SafarTrip => ({
@@ -61,6 +81,16 @@ const mapTrip = (t: ApiSafarTrip): SafarTrip => ({
   note: { bn: t.note_bn, en: t.note_en },
   status: t.status,
   verify: t.verify || undefined,
+  startDateISO: t.start_date ?? undefined,
+  endDateISO: t.end_date ?? undefined,
+  costAmount: t.cost_amount != null ? Number(t.cost_amount) : undefined,
+  capacity: t.capacity ?? undefined,
+  meetingPoint: t.meeting_point_bn || t.meeting_point_en
+    ? { bn: t.meeting_point_bn ?? '', en: t.meeting_point_en ?? '' }
+    : undefined,
+  coverImageUrl: t.cover_url ?? undefined,
+  registeredCount: t.registered_count,
+  collected: t.collected != null ? Number(t.collected) : undefined,
 });
 
 export const activitiesRepository: ActivitiesRepository = {

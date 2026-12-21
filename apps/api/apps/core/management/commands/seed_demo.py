@@ -224,6 +224,7 @@ class Command(BaseCommand):
         self._mahfils()
         self._institutions()
         self._content()
+        self._typed_content()
         self._activities_safar(persons)
         self._messaging(persons)
         self._tools_settings()
@@ -451,6 +452,7 @@ class Command(BaseCommand):
             Notice.objects.update_or_create(
                 slug=slug,
                 defaults={
+                    "kind": "notice", "status": "published", "published_at": timezone.now(),
                     "date": notice_dates.get(slug),
                     "category": cat, "pinned": pinned, "sort_order": idx,
                     "date_label_bn": dl[0], "date_label_en": dl[1],
@@ -459,6 +461,23 @@ class Command(BaseCommand):
                     "institution": Institution.objects.filter(slug=inst_slug).first() if inst_slug else None,
                 },
             )
+        # Sample blog post (Article kind=blog, served at /blog).
+        Notice.objects.update_or_create(
+            slug="winter-assistance-2026",
+            defaults={
+                "kind": "blog", "status": "published", "published_at": timezone.now(),
+                "category": "general", "pinned": False, "sort_order": 0,
+                "date": date(2026, 12, 10),
+                "date_label_bn": "১০ ডিসেম্বর ২০২৬", "date_label_en": "10 December 2026",
+                "title_bn": "শীতকালীন সহায়তা কার্যক্রমের প্রস্তুতি",
+                "title_en": "Preparing the winter assistance program",
+                "excerpt_bn": "এই শীতে দরবারের পক্ষ থেকে অসহায় পরিবারের মধ্যে শীতবস্ত্র বিতরণের পরিকল্পনা ও অংশগ্রহণের উপায়।",
+                "excerpt_en": "How the Darbar is preparing to distribute winter clothing to families in need this season, and how to take part.",
+                "body_bn": "প্রতি বছরের মতো এ বছরও শীতকালীন সহায়তা কার্যক্রমের প্রস্তুতি চলছে। স্বেচ্ছাসেবক ও দাতাদের অংশগ্রহণের জন্য যোগাযোগ পৃষ্ঠা থেকে বার্তা পাঠানোর অনুরোধ করা হলো।",
+                "body_en": "Preparations are under way for this year's winter assistance program, as every year. Volunteers and donors are invited to get in touch via the contact page.",
+                "institution": None,
+            },
+        )
         # Gallery albums (album_id, year, category, title, media[(kind,label_bn,label_en,duration,consent,tone)])
         albums = [
             ("annual-mahfil-2026", "2026", "mahfil", ("বার্ষিক মাহফিল ২০২৬", "Annual Mahfil 2026"), [
@@ -581,6 +600,70 @@ class Command(BaseCommand):
         }
         for key, value in settings_data.items():
             SiteSetting.objects.update_or_create(key=key, defaults={"value": value})
+
+    def _typed_content(self):
+        """Typed Leadership/History rows mirroring the composite JSON,
+        plus districts/dhikrs/committee-types for the DB-backed tools."""
+        from apps.content.models import HistoryEntry, LeadershipEntry
+        from apps.core.models import SiteSetting as _SS
+        from apps.islamic_tools.models import Dhikr, District
+        from apps.islamic_tools.views import DHIKRS, DISTRICTS
+        from apps.members.models import CommitteeType
+
+        about = _SS.objects.filter(key="about_content").first()
+        leadership = (about.value or {}).get("leadership", []) if about else []
+        for idx, entry in enumerate(leadership):
+            LeadershipEntry.objects.update_or_create(
+                name_en=entry["name"]["en"],
+                defaults={
+                    "name_bn": entry["name"]["bn"],
+                    "role_bn": entry["role"]["bn"],
+                    "role_en": entry["role"]["en"],
+                    "verify": bool(entry.get("verify")),
+                    "sort_order": idx,
+                },
+            )
+        hist = _SS.objects.filter(key="history_entries").first()
+        for idx, entry in enumerate((hist.value or []) if hist else []):
+            HistoryEntry.objects.update_or_create(
+                date_label_en=entry["dateLabel"]["en"],
+                title_en=entry["title"]["en"],
+                defaults={
+                    "date_label_bn": entry["dateLabel"]["bn"],
+                    "title_bn": entry["title"]["bn"],
+                    "body_bn": entry["body"]["bn"],
+                    "body_en": entry["body"]["en"],
+                    "verify": bool(entry.get("verify")),
+                    "sort_order": idx,
+                },
+            )
+        for idx, d in enumerate(DISTRICTS):
+            District.objects.update_or_create(
+                code=d["id"],
+                defaults={
+                    "name_bn": d["name"]["bn"], "name_en": d["name"]["en"],
+                    "latitude": d["latitude"], "longitude": d["longitude"],
+                    "sort_order": idx, "is_published": True,
+                },
+            )
+        for idx, dh in enumerate(DHIKRS):
+            Dhikr.objects.update_or_create(
+                name_en=dh["name"]["en"],
+                defaults={
+                    "arabic": dh["arabic"],
+                    "name_bn": dh["name"]["bn"],
+                    "verify": dh.get("verify", True),
+                    "sort_order": idx, "is_published": True,
+                },
+            )
+        for slug, bn, en in [
+            ("complex-management", "কমপ্লেক্স পরিচালনা কমিটি", "Complex management committee"),
+            ("general", "সাধারণ কমিটি", "General committee"),
+            ("seva", "খেদমত কমিটি", "Service (seva) committee"),
+        ]:
+            CommitteeType.objects.update_or_create(
+                slug=slug, defaults={"name_bn": bn, "name_en": en}
+            )
 
     def _activities_safar(self, persons):
         acts = [

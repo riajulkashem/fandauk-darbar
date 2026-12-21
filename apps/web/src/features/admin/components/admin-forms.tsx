@@ -98,7 +98,8 @@ export function LedgerEntryForm({
   funds: Array<{ code: string; label: string }>;
 }) {
   const t = useTranslations('admin');
-  const { submit, busy } = useAdminFormAction();
+  const router = useRouter();
+  const { busy } = useAdminFormAction();
   const [open, setOpen] = useState(false);
 
   if (!open) {
@@ -114,20 +115,44 @@ export function LedgerEntryForm({
       className="grid gap-3 rounded-xl border border-[var(--adm-line)] bg-white p-4 sm:grid-cols-3"
       onSubmit={async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        const get = values(new FormData(e.currentTarget));
-        const ok = await submit('/api/v1/accounts/ledger/', {
-          fund_code: get('fund'),
-          kind: get('kind'),
-          amount: get('amount'),
-          category_bn: get('category_bn'),
-          category_en: get('category_en') || get('category_bn'),
-          description_bn: get('desc_bn'),
-          description_en: get('desc_en') || get('desc_bn'),
-          source_type: 'manual',
-          source_ref: '',
-          date: get('date') || undefined,
-        });
-        if (ok) setOpen(false);
+        const fd = new FormData(e.currentTarget);
+        const get = values(fd);
+        if (!API_ENABLED) {
+          fdsToast(t('actions.demoSubmitNote'), 'info');
+          setOpen(false);
+          return;
+        }
+        try {
+          const entry = await apiJson<{ id: number }>('/api/v1/accounts/ledger/', {
+            method: 'POST',
+            body: JSON.stringify({
+              fund_code: get('fund'),
+              kind: get('kind'),
+              amount: get('amount'),
+              category_bn: get('category_bn'),
+              category_en: get('category_en') || get('category_bn'),
+              description_bn: get('desc_bn'),
+              description_en: get('desc_en') || get('desc_bn'),
+              source_type: 'manual',
+              source_ref: '',
+              date: get('date') || undefined,
+            }),
+          });
+          const file = fd.get('voucher');
+          if (file instanceof File && file.size > 0) {
+            const form = new FormData();
+            form.append('file', file);
+            await apiFetch(`/api/v1/accounts/ledger/${entry.id}/voucher/`, {
+              method: 'POST',
+              body: form,
+            });
+          }
+          fdsToast(t('actions.saved'), 'ok');
+          setOpen(false);
+          router.refresh();
+        } catch {
+          fdsToast(t('actions.requestFailed'), 'err');
+        }
       }}
     >
       <Field label={t('accounts.colFund')}>
@@ -149,6 +174,9 @@ export function LedgerEntryForm({
       <BnEnFields bnLabel={`${t('accounts.colDescription')} (বাংলা)`} enLabel={`${t('accounts.colDescription')} (English)`} prefix="desc" />
       <Field label={t('accounts.colDate')}>
         <input name="date" type="date" className="inp" dir="ltr" />
+      </Field>
+      <Field label={t('content.voucher')}>
+        <input name="voucher" type="file" accept=".pdf,image/jpeg,image/png,image/webp" className="inp" />
       </Field>
       <div className="flex items-end gap-2">
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
@@ -445,6 +473,9 @@ export function CampaignComposer({
                 title_en: get('title'),
                 channel: get('channel') || 'sms',
                 body: get('body'),
+                audience_kind: get('audience') || 'all',
+                audience_value: get('audience_value'),
+                scheduled_at: get('scheduled_at') || null,
               }),
             },
           );
@@ -475,6 +506,23 @@ export function CampaignComposer({
       </Field>
       <Field label={t('messages.colBody')} className="sm:col-span-2">
         <textarea name="body" className="inp" rows={3} required />
+      </Field>
+      <Field label={t('content.messagesAudience')}>
+        <AppSelect
+          name="audience"
+          options={[
+            { value: 'all', label: locale === 'bn' ? 'সব সম্মতিপ্রাপ্ত' : 'All consented' },
+            { value: 'members', label: locale === 'bn' ? 'সদস্যগণ' : 'Members' },
+            { value: 'donors', label: locale === 'bn' ? 'দাতাগণ' : 'Donors' },
+            { value: 'village', label: locale === 'bn' ? 'গ্রাম অনুযায়ী' : 'By village' },
+          ]}
+        />
+      </Field>
+      <Field label={t('content.messagesVillage')}>
+        <input name="audience_value" className="inp" />
+      </Field>
+      <Field label={t('content.messagesSchedule')}>
+        <input name="scheduled_at" type="datetime-local" className="inp" dir="ltr" />
       </Field>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <button type="submit" className="btn-gold !px-4 !py-2 !text-[13px]" disabled={busy}>
@@ -885,3 +933,130 @@ export function MonthlyReportButton({ label }: { label: string }) {
   );
 }
 
+
+
+export function LedgerApproveButton({ entryId, label }: { entryId: string; label: string }) {
+  const router = useRouter();
+  const t = useTranslations('admin');
+  const [busy, setBusy] = useState(false);
+  if (!API_ENABLED) return null;
+  return (
+    <button
+      type="button"
+      className="btn-gold !px-2.5 !py-1 text-[11.5px]"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await apiJson(`/api/v1/accounts/ledger/${entryId}/approve/`, {
+            method: 'POST',
+            body: '{}',
+          });
+          fdsToast(t('actions.saved'), 'ok');
+          router.refresh();
+        } catch {
+          fdsToast(t('actions.requestFailed'), 'err');
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {label}
+    </button>
+  );
+}
+
+export function FundCreateForm() {
+  const t = useTranslations('admin');
+  const { submit, busy } = useAdminFormAction();
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <button type="button" className="btn-line !px-3 !py-1.5 !text-[12px]" onClick={() => setOpen(true)}>
+        {t('content.newFund')}
+      </button>
+    );
+  }
+  return (
+    <form
+      className="mt-3 grid gap-3 rounded-xl border border-[var(--adm-line)] bg-white p-4 sm:grid-cols-4"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const get = values(new FormData(e.currentTarget));
+        const ok = await submit('/api/v1/accounts/funds/', {
+          code: get('code'),
+          name_bn: get('name_bn'),
+          name_en: get('name_en') || get('name_bn'),
+          sort_order: Number(get('sort_order') || 0),
+        });
+        if (ok) setOpen(false);
+      }}
+    >
+      <Field label={t('content.fundCode')}>
+        <input name="code" className="inp" required dir="ltr" />
+      </Field>
+      <Field label={`${t('content.newFund')} (বাংলা)`}>
+        <input name="name_bn" className="inp" required />
+      </Field>
+      <Field label={`${t('content.newFund')} (English)`}>
+        <input name="name_en" className="inp" dir="ltr" />
+      </Field>
+      <div className="flex items-end gap-2">
+        <button type="submit" className="btn-gold !px-3 !py-2 !text-[12px]" disabled={busy}>
+          {t('actions.save')}
+        </button>
+        <button type="button" className="btn-line !px-3 !py-2 !text-[12px]" onClick={() => setOpen(false)}>
+          {t('actions.cancel')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function PeriodCloseForm() {
+  const t = useTranslations('admin');
+  const { submit, busy } = useAdminFormAction();
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <button type="button" className="btn-line !px-3 !py-1.5 !text-[12px]" onClick={() => setOpen(true)}>
+        {t('content.closePeriod')}
+      </button>
+    );
+  }
+  return (
+    <form
+      className="mt-3 grid gap-3 rounded-xl border border-[var(--adm-line)] bg-white p-4 sm:grid-cols-3"
+      onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const get = values(new FormData(e.currentTarget));
+        const ok = await submit('/api/v1/accounts/periods/', {
+          year: Number(get('year')),
+          month: Number(get('month')),
+        });
+        if (ok) setOpen(false);
+      }}
+    >
+      <Field label={t('content.periodYear')}>
+        <input name="year" type="number" className="inp" dir="ltr" required defaultValue={new Date().getFullYear()} />
+      </Field>
+      <Field label={t('content.periodMonth')}>
+        <AppSelect
+          name="month"
+          options={Array.from({ length: 12 }, (_, i) => ({
+            value: String(i + 1),
+            label: String(i + 1).padStart(2, '0'),
+          }))}
+        />
+      </Field>
+      <div className="flex items-end gap-2">
+        <button type="submit" className="btn-gold !px-3 !py-2 !text-[12px]" disabled={busy}>
+          {t('content.closePeriod')}
+        </button>
+        <button type="button" className="btn-line !px-3 !py-2 !text-[12px]" onClick={() => setOpen(false)}>
+          {t('actions.cancel')}
+        </button>
+      </div>
+    </form>
+  );
+}

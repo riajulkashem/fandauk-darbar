@@ -96,6 +96,7 @@ export function SafarRegistrationForm({
                   trip_slug: values.trip,
                   name: values.name,
                   mobile: values.phone,
+                  email: values.email || '',
                   party_size: values.partySize ? Number(values.partySize) : 0,
                   note: '',
                 }),
@@ -118,6 +119,10 @@ export function SafarRegistrationForm({
 
         <FormField label={t('phone')} htmlFor="safar-phone" error={errorText(errors.phone?.message)}>
           <input id="safar-phone" type="tel" autoComplete="tel" inputMode="tel" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.phone?.message)))} aria-invalid={Boolean(errors.phone)} {...register('phone')} />
+        </FormField>
+
+        <FormField label={t('email')} htmlFor="safar-email" error={errorText(errors.email?.message)}>
+          <input id="safar-email" type="email" autoComplete="email" dir="ltr" className={cn(fieldInputClass, fieldErrorClass(errorText(errors.email?.message)))} aria-invalid={Boolean(errors.email)} {...register('email')} />
         </FormField>
 
         <FormField label={t('trip')} htmlFor="safar-trip" error={errorText(errors.trip?.message)}>

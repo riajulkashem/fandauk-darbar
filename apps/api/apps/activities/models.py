@@ -21,6 +21,24 @@ class Activity(AuditedModel):
     venue_en = models.CharField(max_length=200, blank=True, default="")
     recurrence_bn = models.CharField(max_length=120, blank=True, default="")
     recurrence_en = models.CharField(max_length=120, blank=True, default="")
+    # Typed fields (Phase 2): date/description/cover/status alongside the
+    # legacy *_label strings the public template still renders.
+    date = models.DateField(null=True, blank=True, db_index=True)
+    description_bn = models.TextField(blank=True, default="")
+    description_en = models.TextField(blank=True, default="")
+    cover_image = models.ForeignKey(
+        "content.MediaAsset",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    status = models.CharField(
+        max_length=12,
+        choices=[("draft", "Draft"), ("published", "Published")],
+        default="published",
+        db_index=True,
+    )
 
     class Meta:
         ordering = ["id"]

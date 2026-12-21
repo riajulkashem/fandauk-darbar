@@ -54,6 +54,44 @@ closes, or a design decision changes. Detailed history:
   intentionally empty pending scholar-approved source (decision D8).
 - **Messaging:** contacts + campaigns + deliveries with consent gating;
   Celery dispatch is a mock provider locally.
+- **Editorial foundation (Phase 1):** shared `MediaAsset` library
+  (consent-gated serving, covers + rich-text inline images);
+  `Article` unifies notices/news/blog (former `Notice`, renamed in
+  place — `/content/notices/` is a kind-filtered alias, `/blog` routes
+  added); `Page`/`Article` gained cover image, excerpt, author,
+  publish window (scheduled/expiry), SEO fields and template; rich
+  text now allows images/tables; drafts/scheduled/expired rows are
+  editor-only at the API (no more frontend-only draft hiding);
+  per-route `generateMetadata` (CMS pages, notices, blog,
+  institutions) and a sitemap that includes CMS pages/blog with real
+  last-modified dates. Admin Page/Notice editors expose cover picker,
+  excerpt, kind/status, publish window, tags and SEO fields.
+- **Audit remainder (all Phases 2–4 except Mahfil):** public `/search`
+  (grouped API results); typed `LeadershipEntry`/`HistoryEntry` models +
+  endpoints wired into About/History with composite fallback; public
+  totals endpoint now consumed by the donate page (plus campaign
+  progress cards); typed Activity/Safar/Institution fields (dates,
+  amounts, capacity, covers, addresses) with Safar derived counts,
+  registration→participant approval flow and participant pay initiation;
+  Donation FKs to institution/project/trip (+ `safar` purpose, fund
+  `safar` seeded); ledger vouchers, maker-checker pending approvals
+  (excluded from totals until super-admin approval), period locks,
+  Fund CRUD, PeriodClose APIs + admin controls; transactional email
+  notifications with `EmailNotification` log (donation receipts with
+  PDF, membership/safar/contact outcomes, OTP codes); messaging
+  provider seam (honest SENT vs DELIVERED), scheduled campaigns +
+  Celery Beat, audience segments (members/donors/village); DB-backed
+  District/Dhikr/Dua content (super-admin managed, published-only
+  reads, static-list fallback); donor self-registration + email OTP
+  login, multi-role profiles (`secondary_roles`), Person photo/email/
+  address (profile form updated), `CommitteeType`, membership
+  dates/fees/status choices; content revision snapshots; pluggable
+  file storage (`DJANGO_FILE_STORAGE`); web/api/celery Dockerfiles +
+  compose `app` profile; CI e2e job (Playwright, mock mode) and an
+  API-mode login-loop regression spec. Login redirect loop fixed:
+  the login form no longer auto-redirects from unverified
+  localStorage in API mode (stale sessions clear and stay on the form).
+  Mahfil Phase-2 items (slots/datetimes/series) intentionally untouched.
 - **Ops:** `scripts/backup.sh` (`make backup`, 30-day retention);
   `seed_demo` management command for demo data.
 

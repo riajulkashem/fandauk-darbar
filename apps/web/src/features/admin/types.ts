@@ -76,6 +76,8 @@ export interface LedgerEntry {
   recordedById: string;
   /** API mode: recorder display name from the backend. */
   recordedByName?: L;
+  verificationStatus?: 'pending' | 'verified';
+  voucherUrl?: string;
 }
 
 export interface FundSummary {
@@ -227,6 +229,16 @@ export interface ContentPageRow {
   body?: L;
   /** API mode: last-updated timestamp for the list row. */
   updatedAt?: string;
+  /** Editorial foundation fields (API mode; mock rows may omit). */
+  coverImageId?: number | null;
+  coverImageUrl?: string;
+  excerpt?: L;
+  template?: string;
+  publishedAt?: string;
+  expiresAt?: string | null;
+  seoTitle?: L;
+  seoDescription?: L;
+  authorName?: string;
 }
 
 export interface AdminSettings {

@@ -1,20 +1,45 @@
 import type { Locale } from '@/i18n/routing';
 
-export type NoticeCategory = 'mahfil' | 'madrasa' | 'meeting' | 'general';
+export type NoticeCategory =
+  | 'mahfil'
+  | 'madrasa'
+  | 'meeting'
+  | 'news'
+  | 'general';
+
+/** Editorial kind of an Article row (backend `kind`). */
+export type ArticleKind = 'notice' | 'news' | 'blog';
+export type ArticleStatus = 'draft' | 'published' | 'scheduled' | 'archived';
+
+/** Shared editorial fields (backend EditorialFields). API mode only. */
+export interface EditorialFields {
+  status?: ArticleStatus;
+  excerpt?: Record<Locale, string>;
+  coverImageId?: number | null;
+  coverImageUrl?: string;
+  authorName?: string;
+  publishedAt?: string;
+  expiresAt?: string | null;
+  seoTitle?: Record<Locale, string>;
+  seoDescription?: Record<Locale, string>;
+  seoImageUrl?: string;
+}
 
 /** A CMS page (Page model) served at /{slug} — published only. */
-export interface CmsPage {
+export interface CmsPage extends EditorialFields {
   slug: string;
   title: Record<Locale, string>;
   /** Rich-text HTML (sanitized server-side) or legacy plain text. */
   body: Record<Locale, string>;
   status: 'published' | 'draft';
   updatedAt?: string;
+  template?: string;
 }
 
-export interface Notice {
+export interface Notice extends EditorialFields {
   id: string;
   slug: string;
+  kind?: ArticleKind;
   /** ISO date (API mode) — template adapters need it; mock notices omit it. */
   dateISO?: string;
   category: NoticeCategory;
@@ -25,13 +50,20 @@ export interface Notice {
   /** Institution slug this notice belongs to, when relevant. */
   institutionSlug?: string;
   attachments?: { label: Record<Locale, string>; href: string }[];
+  tags?: Array<{ slug: string; name: Record<Locale, string> }>;
 }
+
+/** Blog/news face of the Article model (kind=blog). */
+export type Article = Notice;
 
 export interface LeadershipEntry {
   name: Record<Locale, string>;
   role: Record<Locale, string>;
   /** Name/title/photo awaiting Darbar confirmation — render VerifyTag. */
   verify: boolean;
+  photoUrl?: string;
+  bio?: Record<Locale, string>;
+  quote?: Record<Locale, string>;
 }
 
 export interface AboutContent {

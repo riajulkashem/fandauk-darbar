@@ -2,12 +2,15 @@
 
 from decimal import Decimal, InvalidOperation
 
+from django.utils import timezone
+from rest_framework import status as drf_status
 from rest_framework import viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
+from apps.core.notifications import send_notification
 from apps.core.viewsets import ActionPermissionMixin, StatusActionMixin
 from apps.users.models import Person
 from apps.users.permissions import (
@@ -33,6 +36,7 @@ class SafarTripViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
     filterset_fields = ["status"]
     permission_classes_by_action = {
         "add_participant": [IsFinanceReader],
+        "pay_participant": [IsAuthenticated],
         "default": [ReadOnlyOrEditor],
     }
 
@@ -69,6 +73,64 @@ class SafarTripViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
             SafarParticipantSerializer(participant, context={"role": "accountant"}).data,
             status=201,
         )
+
+
+    @action(detail=True, methods=["post"], url_path=r"participants/(?P<participant_id>[0-9]+)/pay")
+    def pay_participant(self, request, slug=None, participant_id=None):
+        """Create a pending safar donation for a participant's balance.
+
+        The donor (own participant row) or finance may start payment;
+        the returned donation then flows through the normal shurjoPay
+        initiate -> verify path, and verification credits the
+        participant (see donations.services.verify_donation).
+        """
+        from apps.donations.models import Donation, PaymentTransaction
+        from apps.donations.services import mock_provider_enabled, new_transaction_ref
+
+        trip = self.get_object()
+        participant = trip.participants.filter(pk=participant_id).first()
+        if participant is None:
+            _raise_404()
+        role = get_role(request.user)
+        person = get_person(request.user)
+        is_own = person is not None and participant.person_id == person.pk
+        if not is_own and role not in ("super_admin", "accountant"):
+            return Response({"detail": "Forbidden."}, status=drf_status.HTTP_403_FORBIDDEN)
+        balance = participant.due - participant.paid
+        if balance <= 0:
+            return Response({"detail": "Nothing due for this participant."}, status=drf_status.HTTP_400_BAD_REQUEST)
+        donation = Donation.objects.create(
+            person=participant.person,
+            donor_name_bn=participant.person.name_bn,
+            donor_name_en=participant.person.name_en,
+            anonymous=False,
+            mobile=participant.person.mobile,
+            purpose=Donation.Purpose.SAFAR,
+            safar_trip=trip,
+            amount=balance,
+            transaction_ref=new_transaction_ref(),
+            date=timezone.localdate(),
+        )
+        PaymentTransaction.objects.create(
+            donation=donation,
+            provider=(
+                PaymentTransaction.Provider.MOCK
+                if mock_provider_enabled()
+                else PaymentTransaction.Provider.SHURJOPAY
+            ),
+            provider_txn_id=donation.transaction_ref,
+            payload={"source": "safar-participant-pay"},
+        )
+        return Response(
+            {"donation_id": donation.pk, "transaction_ref": donation.transaction_ref},
+            status=drf_status.HTTP_201_CREATED,
+        )
+
+
+def _raise_404():
+    from django.http import Http404
+
+    raise Http404
 
 
 class SafarRegistrationViewSet(
@@ -110,13 +172,49 @@ class SafarRegistrationViewSet(
         self.perform_create(serializer)
         return DRFResponse(serializer.data, status=status.HTTP_201_CREATED)
 
+    def perform_status_change(self, reg, new_status):
+        super().perform_status_change(reg, new_status)
+        if new_status == SafarRegistration.Status.APPROVED:
+            import re
+            import secrets
+
+            code = re.sub(r"[^a-z0-9]+", "-", reg.name.lower()).strip("-")[:40] or "safar-member"
+            person, _ = Person.objects.get_or_create(
+                mobile=reg.mobile,
+                defaults={
+                    "code": f"{code}-{secrets.token_hex(2)}",
+                    "name_bn": reg.name,
+                    "name_en": reg.name,
+                    "email": reg.email,
+                },
+            )
+            participant, _created = SafarParticipant.objects.get_or_create(
+                trip=reg.trip,
+                person=person,
+                defaults={"due": reg.trip.cost_amount or 0, "paid": 0},
+            )
+            _ = participant
+        if reg.email:
+            verdict = (
+                "approved / অনুমোদিত"
+                if new_status == SafarRegistration.Status.APPROVED
+                else "received / গৃহীত"
+            )
+            send_notification(
+                recipient=reg.email,
+                subject=f"Fandauk Darbar Sharif — safar registration {verdict}",
+                body=(
+                    f"Your safar registration for {reg.trip.destination_en} was {verdict}.\n"
+                    "আপনার সফর নিবন্ধনের অবস্থা আপডেট হয়েছে।"
+                ),
+                kind="safar_registration",
+                ref=str(reg.pk),
+            )
+
     @action(detail=True, methods=["post"])
     def approve(self, request, pk=None):
         return self.status_action(SafarRegistration.Status.APPROVED)
 
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
-        reg = self.get_object()
-        reg.status = SafarRegistration.Status.REJECTED
-        reg.save(update_fields=["status"])
-        return Response(SafarRegistrationSerializer(reg).data)
+        return self.status_action(SafarRegistration.Status.REJECTED)
