@@ -1,4 +1,4 @@
-import { apiJson, asList, withApiFallback } from '@/lib/api';
+import { API_ENABLED, apiJson, asList, withApiFallback } from '@/lib/api';
 import { activitiesRepository } from '@/features/activities/repository';
 import type { Activity, SafarTrip } from '@/features/activities/types';
 import { contentRepository } from '@/features/content/repository';
@@ -160,6 +160,9 @@ export interface AdminDashboard {
   negativeFunds: FundSummary[];
   myTotalGiven: number;
   myDonationCount: number;
+  /** Transactional emails that failed in the last 7 days (receipts,
+   *  OTP, review outcomes) — SMTP health surfaced on the dashboard. */
+  failedEmails7d: number;
   recentLedger: LedgerEntry[];
   recentAudit: AuditEntry[];
   recentFinanceAudit: AuditEntry[];
@@ -249,6 +252,7 @@ const mockAdminRepository = {
         .filter((d) => d.status === 'verified')
         .reduce((s, d) => s + d.amount, 0),
       myDonationCount: own.filter((d) => d.status === 'verified').length,
+      failedEmails7d: 0,
       recentLedger: [...entries]
         .sort((a, b) => b.dateISO.localeCompare(a.dateISO))
         .slice(0, 5),
@@ -531,6 +535,7 @@ interface ApiDashboard {
   negativeFunds: AdminDashboard['funds'];
   myTotalGiven: number;
   myDonationCount: number;
+  failedEmails7d?: number;
   recentLedger: Array<Parameters<typeof mapLedger>[0] & { dateISO?: string }>;
   recentAudit: AuditEntry[];
   recentFinanceAudit: AuditEntry[];
@@ -540,6 +545,7 @@ async function dashboardFromApi(): Promise<AdminDashboard> {
   const d = await apiJson<ApiDashboard>('/api/v1/admin/dashboard/');
   return {
     ...d,
+    failedEmails7d: d.failedEmails7d ?? 0,
     funds: d.funds.map((f) => ({ ...f, income: Number(f.income), expense: Number(f.expense), balance: Number(f.balance) })),
     negativeFunds: d.funds.filter((f) => Number(f.balance) < 0).map((f) => ({
       fund: f.fund, income: Number(f.income), expense: Number(f.expense), balance: Number(f.balance),
@@ -606,9 +612,28 @@ const settingsComposite = () =>
  * async; pages await them. Role scoping is enforced server-side in
  * API mode and by the mock getters' role checks in mock mode.
  */
+/** The signed-in user's linked person code (API mode) or the demo
+ *  donor id (mock). Used to scope the donor-member preview to the
+ *  real person instead of the hardcoded demo identity. */
+async function currentPersonCode(): Promise<string | null> {
+  if (!API_ENABLED) return DEMO_CURRENT_PERSON_ID;
+  try {
+    const me = await apiJson<{ person?: { code?: string | null } | null }>(
+      '/api/v1/auth/me/',
+    );
+    return me.person?.code ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export const adminRepository = {
-  personName: mockAdminRepository.personName,
-  staffName: mockAdminRepository.staffName,
+  // API rows carry their own display names (recordedByName, actorName,
+  // person names in lists); the demo-name lookups are mock-mode only.
+  personName: (id: string | null | undefined) =>
+    API_ENABLED ? null : mockAdminRepository.personName(id),
+  staffName: (id: string) =>
+    API_ENABLED ? null : mockAdminRepository.staffName(id),
 
   dashboard: (role: AdminRole) =>
     withApiFallback(dashboardFromApi, () => mockAdminRepository.dashboard(role)),
@@ -650,14 +675,19 @@ export const adminRepository = {
       if (!canViewModule(role, 'members')) return [];
       const data = await apiJson<unknown>('/api/v1/persons/?page_size=200');
       const people = asList<ApiPersonRow>(data).map(mapPerson);
-      return role === 'donor_member'
-        ? people.filter((p) => p.id === DEMO_CURRENT_PERSON_ID)
-        : people;
+      if (role === 'donor_member') {
+        const code = await currentPersonCode();
+        return code ? people.filter((p) => p.id === code) : [];
+      }
+      return people;
     }, async () => mockAdminRepository.persons(role)),
 
   committees: (role: AdminRole) =>
     withApiFallback(async () => {
       const data = await apiJson<unknown>('/api/v1/members/committees/?page_size=200');
+      // Donor preview: strip other members' rows (same as the mock).
+      const myCode =
+        role === 'donor_member' ? await currentPersonCode() : null;
       return asList<{
         code: string;
         name_bn: string;
@@ -673,10 +703,12 @@ export const adminRepository = {
         id: c.code,
         name: { bn: c.name_bn, en: c.name_en },
         termLabel: { bn: c.term_bn, en: c.term_en },
-        members: (c.members ?? []).map((m) => ({
-          personId: m.person_code,
-          role: { bn: m.role_bn, en: m.role_en },
-        })),
+        members: (c.members ?? [])
+          .filter((m) => !myCode || m.person_code === myCode)
+          .map((m) => ({
+            personId: m.person_code,
+            role: { bn: m.role_bn, en: m.role_en },
+          })),
       }));
     }, async () => mockAdminRepository.committees(role)),
 
@@ -687,6 +719,9 @@ export const adminRepository = {
       if (!canViewModule(role, 'safar')) return [];
       const trips = await activitiesRepository.safars();
       const data = await apiJson<unknown>('/api/v1/safar/trips/?page_size=200');
+      // Donor preview: resolve the signed-in person's code once.
+      const myCode =
+        role === 'donor_member' ? await currentPersonCode() : null;
       const bySlug = new Map(
         asList<{
           slug: string;
@@ -715,9 +750,9 @@ export const adminRepository = {
         // content role, only own rows for the donor preview.
         if (role === 'content_editor') participants = [];
         if (role === 'donor_member') {
-          participants = participants.filter(
-            (p) => p.personId === DEMO_CURRENT_PERSON_ID,
-          );
+          participants = myCode
+            ? participants.filter((p) => p.personId === myCode)
+            : [];
         }
         const admin: SafarAdminTrip = {
           slug: trip.slug,
@@ -812,13 +847,51 @@ export const adminRepository = {
   contactInfo: (role: AdminRole) => mockAdminRepository.contactInfo(role),
 
   /**
-   * CMS composites (home intro / about / history) from the public seams.
-   * No outer withApiFallback: contentRepository already falls back to
-   * mock (and logs) once — nesting doubled the log lines and, in
-   * production, re-ran the failing request.
+   * CMS composites (home intro / hero / lineage / about / leadership /
+   * history) from the public seams. No outer withApiFallback:
+   * contentRepository already falls back to mock (and logs) once —
+   * nesting doubled the log lines and, in production, re-ran the
+   * failing request.
    */
   homeIntro: async (role: AdminRole) =>
     canViewModule(role, 'content') ? contentRepository.homeIntro() : null,
+
+  hero: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.hero() : null,
+
+  lineage: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.lineage() : null,
+
+  /** Typed leadership rows (with API ids) for the নেতৃত্ব tab sync. */
+  leadership: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.leadership() : [],
+
+  historySection: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.historySection() : null,
+
+  /** Mahfil section copy doc for the copy editor on /admin/mahfil. */
+  mahfilSection: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.mahfilSection() : null,
+
+  /** Donate section copy doc for the editor on /admin/donations. */
+  donateSection: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.donateSection() : null,
+
+  /** Consolidated section-headings doc (overview editor). */
+  sectionHeadings: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.sectionHeadings() : null,
+
+  /** Membership section doc for the editor on /admin/members. */
+  membershipSection: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.membershipSection() : null,
+
+  /** Contact section doc for the CMS contact panel. */
+  contactSection: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.contactSection() : null,
+
+  /** Gallery books & audio doc for the CMS gallery panel. */
+  galleryMedia: async (role: AdminRole) =>
+    canViewModule(role, 'content') ? contentRepository.galleryMedia() : null,
 
   aboutContent: async (role: AdminRole) =>
     canViewModule(role, 'content') ? contentRepository.about() : null,

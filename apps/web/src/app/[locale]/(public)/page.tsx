@@ -23,6 +23,7 @@ import {
 } from '@/lib/template-adapters';
 import { activitiesRepository } from '@/features/activities/repository';
 import { contentRepository } from '@/features/content/repository';
+import { donationRepository } from '@/features/donations/repository';
 import { galleryRepository } from '@/features/gallery/repository';
 import { institutionRepository } from '@/features/institutions/repository';
 import { mahfilRepository } from '@/features/mahfil/repository';
@@ -37,13 +38,30 @@ import type { Locale } from '@/i18n/routing';
  */
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const locale = (await params).locale as Locale;
-  const [districts, settings, contact, dhikrs, duas] = await Promise.all([
-    prayerRepository.districts(),
-    prayerRepository.settings(),
-    contentRepository.contact(),
-    API_ENABLED ? prayerRepository.dhikrs() : undefined,
-    API_ENABLED ? prayerRepository.duas() : undefined,
-  ]);
+  const [districts, settings, contact, dhikrs, duas, hero, lineage, historySection, mahfilSection, donateSection, sectionHeadings, membershipSection, contactSection, galleryMedia] =
+    await Promise.all([
+      prayerRepository.districts(),
+      prayerRepository.settings(),
+      contentRepository.contact(),
+      API_ENABLED ? prayerRepository.dhikrs() : undefined,
+      API_ENABLED ? prayerRepository.duas() : undefined,
+      contentRepository.hero(),
+      contentRepository.lineage(),
+      contentRepository.historySection(),
+      contentRepository.mahfilSection(),
+      contentRepository.donateSection(),
+      contentRepository.sectionHeadings(),
+      contentRepository.membershipSection(),
+      contentRepository.contactSection(),
+      contentRepository.galleryMedia(),
+    ]);
+  // Fund-card progress: real totals only (publish_totals gated).
+  const donateTotals = await donationRepository.publicTotals();
+  const raisedByFund = donateTotals.publishTotals
+    ? Object.fromEntries(
+        donateTotals.funds.map((f) => [f.fund, Number(f.balance)]),
+      )
+    : undefined;
   // API mode: sections render repository data; mock mode keeps template data.
   const [
     events,
@@ -63,7 +81,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
           activitiesRepository.safars(),
         ]).then(([acts, safars]) => activitiesToTpl(acts, safars)),
         galleryRepository.albums().then(albumsToGallery),
-        contentRepository.about().then(leadershipToPirs),
+        contentRepository.leadership().then((leadership) => leadershipToPirs({ leadership })),
         contentRepository.history().then(historyToTimeline),
       ])
     : [undefined, undefined, undefined, undefined, undefined, undefined, undefined];
@@ -71,24 +89,47 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   return (
     <>
       <HomeAmbience />
-      <HeroSection locale={locale} todayISO={todayDhakaISO()} />
-      <AboutSection locale={locale} pirs={tplPirs} />
-      <HistorySection locale={locale} entries={tplTimeline} />
-      <MahfilSection locale={locale} events={events} />
-      <DonateSection locale={locale} />
-      <InstitutionsSection locale={locale} institutions={tplInstitutions} />
-      <ActivitiesSection locale={locale} activities={tplActivities} />
-      <GallerySection locale={locale} items={tplGallery} />
-      <NoticesSection locale={locale} notices={tplNotices} />
+      <HeroSection locale={locale} todayISO={todayDhakaISO()} hero={hero} />
+      <AboutSection locale={locale} lineage={lineage} pirs={tplPirs} />
+      <HistorySection locale={locale} section={historySection} entries={tplTimeline} />
+      <MahfilSection locale={locale} section={mahfilSection} events={events} />
+      <DonateSection
+        locale={locale}
+        section={donateSection}
+        raisedByFund={raisedByFund}
+      />
+      <InstitutionsSection
+        locale={locale}
+        institutions={tplInstitutions}
+        heading={sectionHeadings.institutions.heading}
+        stripStats={sectionHeadings.institutions.stripStats}
+      />
+      <ActivitiesSection
+        locale={locale}
+        activities={tplActivities}
+        heading={sectionHeadings.activities.heading}
+      />
+      <GallerySection
+        locale={locale}
+        items={tplGallery}
+        heading={sectionHeadings.gallery.heading}
+        media={galleryMedia}
+      />
+      <NoticesSection
+        locale={locale}
+        notices={tplNotices}
+        heading={sectionHeadings.notices.heading}
+      />
       <ToolsSection
         locale={locale}
+        heading={sectionHeadings.tools.heading}
         districts={districts}
         settings={settings}
         dhikrs={dhikrs}
         duas={duas}
       />
-      <MembershipSection locale={locale} />
-      <ContactSection locale={locale} contact={contact} />
+      <MembershipSection locale={locale} section={membershipSection} />
+      <ContactSection locale={locale} contact={contact} section={contactSection} />
     </>
   );
 }

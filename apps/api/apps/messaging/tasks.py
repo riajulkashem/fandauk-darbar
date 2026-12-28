@@ -34,7 +34,13 @@ def send_via_provider(campaign, delivery):
     person = contact.person
     mobile = getattr(person, "mobile", "") if person else ""
     if not url:
-        # Mock transport: accepted locally, not provider-confirmed.
+        if getattr(settings, "MESSAGING_REQUIRE_PROVIDER", False):
+            return (
+                MessageDelivery.Status.FAILED,
+                "",
+                "Messaging provider is not configured.",
+            )
+        # Mock transport (local/test only): accepted locally, not provider-confirmed.
         return MessageDelivery.Status.SENT, "", ""
     payload = {
         "to": mobile,

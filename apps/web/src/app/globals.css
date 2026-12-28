@@ -306,6 +306,11 @@ section[id^="sec-"]{scroll-margin-top:92px}
   }
 }
 
+/* Tiro Bangla only ships weight 400 — never let utilities synthesize a
+   bold (Chrome's fake-bold slices Bengali glyph tops/conjuncts).
+   Unlayered on purpose: beats the layered font-bold utility. */
+.font-bnD{font-weight:400}
+
 /* Hero canvas entrance fade (legacy hero-dome, retained for admin/legacy). */
 @keyframes hero-fadein {
   from { opacity: 0; }

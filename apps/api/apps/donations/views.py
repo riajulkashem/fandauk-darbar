@@ -32,6 +32,7 @@ from .services import (
     DEFAULT_BANK_DETAILS,
     mock_provider_enabled,
     new_transaction_ref,
+    normalize_channel,
     verify_donation,
 )
 
@@ -122,6 +123,13 @@ class DonationViewSet(
         )
 
     def create(self, request, *args, **kwargs):
+        # Fail fast when no gateway can take payment — never persist an
+        # orphaned pending donation that initiate() will only 503 on.
+        if not mock_provider_enabled() and not shurjopay.is_configured():
+            return Response(
+                {"detail": "Payment gateway is not configured yet.", "code": "payment_not_configured"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         serializer = DonationCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         d = serializer.validated_data
@@ -133,21 +141,28 @@ class DonationViewSet(
             else:
                 person = get_person(request.user)
         # Optional target resolution (campaigns): institution / complex
-        # project / safar trip by slug. Unknown slugs are ignored (the
-        # purpose fund posting stays authoritative).
+        # project / safar trip by slug. Unknown slugs are rejected —
+        # silently donating to the general fund hides broken links.
         institution = complex_project = safar_trip = None
         if d.get("institution_slug"):
             from apps.institutions.models import Institution
 
             institution = Institution.objects.filter(slug=d["institution_slug"]).first()
+            if institution is None:
+                return Response({"detail": "Unknown institution."}, status=status.HTTP_400_BAD_REQUEST)
         if d.get("project_code"):
             from apps.members.models import ComplexProject
 
             complex_project = ComplexProject.objects.filter(code=d["project_code"]).first()
+            if complex_project is None:
+                return Response({"detail": "Unknown project."}, status=status.HTTP_400_BAD_REQUEST)
         if d.get("trip_slug"):
             from apps.safar.models import SafarTrip
 
             safar_trip = SafarTrip.objects.filter(slug=d["trip_slug"]).first()
+            if safar_trip is None:
+                return Response({"detail": "Unknown safar trip."}, status=status.HTTP_400_BAD_REQUEST)
+        channel_code, channel_bn, channel_en = normalize_channel(d["method"] or "")
         with transaction.atomic():
             donation = Donation.objects.create(
                 person=None if d["anonymous"] else person,
@@ -161,9 +176,9 @@ class DonationViewSet(
                 email=d["email"] or "",
                 purpose=d["purpose"],
                 amount=d["amount"],
-                channel_code=d["method"] or "",
-                channel_bn=d["method"] or "",
-                channel_en=d["method"] or "",
+                channel_code=channel_code,
+                channel_bn=channel_bn,
+                channel_en=channel_en,
                 transaction_ref=new_transaction_ref(),
                 date=timezone.localdate(),
             )
@@ -181,7 +196,13 @@ class DonationViewSet(
         out = DonationSerializer(donation).data
         return Response(out, status=status.HTTP_201_CREATED)
 
-    @action(detail=False, methods=["get"], url_path="by-ref")
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="by-ref",
+        throttle_classes=[ScopedRateThrottle],
+        throttle_scope="donation_by_ref",
+    )
     def by_ref(self, request):
         """Public order lookup by transaction ref (minimal non-PII payload)."""
         ref = request.query_params.get("ref", "")
@@ -350,7 +371,10 @@ class BankDetailsView(APIView):
     authentication_classes = []
 
     def get(self, request):
-        return Response(get_setting("bank_details", DEFAULT_BANK_DETAILS))
+        stored = get_setting("bank_details", None)
+        if not stored:
+            return Response(DEFAULT_BANK_DETAILS)
+        return Response({**stored, "configured": True})
 
 
 # ----------------------------------------------------------------------

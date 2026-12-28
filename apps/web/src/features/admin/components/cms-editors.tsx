@@ -12,9 +12,10 @@
  */
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { AppSelect } from '@/components/ui/app-select';
-import { API_ENABLED } from '@/lib/api';
+import { API_ENABLED, apiJson } from '@/lib/api';
+import { fdsToast } from '@/components/template/toast';
 import { cn } from '@/lib/utils';
 import type { HistoryEntry, Notice } from '@/features/content/types';
 import { useAdminFormAction } from './admin-forms';
@@ -74,6 +75,40 @@ function SwitchRow({ label, checked, onChange }: { label: string; checked: boole
   );
 }
 
+/** Collapsible drawer form section — keeps long editors scannable;
+ *  advanced groups (SEO) start collapsed. */
+function FormSection({
+  title,
+  defaultOpen = true,
+  children,
+}: {
+  title: string;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section className="rounded-lg border border-[var(--adm-line)]">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[13px] font-bold"
+      >
+        <ChevronDown
+          size={15}
+          aria-hidden="true"
+          className={cn('transition-transform', !open && '-rotate-90')}
+        />
+        {title}
+      </button>
+      {open ? (
+        <div className="space-y-4 border-t border-[var(--adm-line)] p-3">{children}</div>
+      ) : null}
+    </section>
+  );
+}
+
 type Lang = 'bn' | 'en';
 const pick = (v: Record<Lang, string>, lang: Lang) => v[lang];
 const setLangField = (v: Record<Lang, string>, lang: Lang, val: string) => ({ ...v, [lang]: val });
@@ -119,11 +154,10 @@ export function PageEditorForm({
   const [seoDescription, setSeoDescription] = useState<Record<Lang, string>>(initial?.seoDescription ?? { bn: '', en: '' });
   const [coverId, setCoverId] = useState<number | null>(initial?.coverImageId ?? null);
   const [coverUrl, setCoverUrl] = useState(initial?.coverImageUrl ?? '');
-  const [template, setTemplate] = useState(initial?.template ?? 'standard');
   const [publishedAtLocal, setPublishedAtLocal] = useState(toLocalInput(initial?.publishedAt));
   const [expiresAtLocal, setExpiresAtLocal] = useState(toLocalInput(initial?.expiresAt));
 
-  const snapshot = JSON.stringify({ title, body, slug, published, excerpt, seoTitle, seoDescription, coverId, coverUrl, template, publishedAtLocal, expiresAtLocal });
+  const snapshot = JSON.stringify({ title, body, slug, published, excerpt, seoTitle, seoDescription, coverId, coverUrl, publishedAtLocal, expiresAtLocal });
   const initialSnapshot = useMemo(
     () =>
       JSON.stringify({
@@ -136,7 +170,6 @@ export function PageEditorForm({
         seoDescription: initial?.seoDescription ?? { bn: '', en: '' },
         coverId: initial?.coverImageId ?? null,
         coverUrl: initial?.coverImageUrl ?? '',
-        template: initial?.template ?? 'standard',
         publishedAtLocal: toLocalInput(initial?.publishedAt),
         expiresAtLocal: toLocalInput(initial?.expiresAt),
       }),
@@ -166,7 +199,6 @@ export function PageEditorForm({
       seo_description_bn: seoDescription.bn,
       seo_description_en: seoDescription.en,
       cover_image: coverId,
-      template,
       published_at: fromLocalInput(publishedAtLocal),
       expires_at: fromLocalInput(expiresAtLocal),
     };
@@ -181,7 +213,6 @@ export function PageEditorForm({
       coverImageId: coverId,
       coverImageUrl: coverUrl || undefined,
       excerpt: { bn: excerpt.bn, en: excerpt.en },
-      template,
       publishedAt: fromLocalInput(publishedAtLocal) ?? undefined,
       expiresAt: fromLocalInput(expiresAtLocal),
       seoTitle: { bn: seoTitle.bn, en: seoTitle.en },
@@ -189,6 +220,7 @@ export function PageEditorForm({
       authorName: initial?.authorName,
     };
     if (!API_ENABLED) {
+      fdsToast(t('actions.demoSubmitNote'), 'info');
       onSaved(saved);
       onClose();
       return;
@@ -220,6 +252,7 @@ export function PageEditorForm({
               onChange={setPublished}
             />
           </div>
+          <FormSection title={t('content.formContent')}>
           <Field label={`${t('content.colTitle')} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
             <input
               className="inp"
@@ -269,17 +302,8 @@ export function PageEditorForm({
               onChange={(e) => setExcerpt((v) => setLangField(v, lang, e.target.value))}
             />
           </Field>
-          <Field label={t('content.template') ?? 'Template'}>
-            <AppSelect
-              value={template}
-              onChange={setTemplate}
-              options={[
-                { value: 'standard', label: lang === 'bn' ? 'সাধারণ' : 'Standard' },
-                { value: 'landing', label: lang === 'bn' ? 'ল্যান্ডিং' : 'Landing' },
-                { value: 'minimal', label: lang === 'bn' ? 'সরল' : 'Minimal' },
-              ]}
-            />
-          </Field>
+          </FormSection>
+          <FormSection title={t('content.formSettings')}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t('content.publishedAt')}>
               <input className="inp" type="datetime-local" dir="ltr" value={publishedAtLocal} onChange={(e) => setPublishedAtLocal(e.target.value)} />
@@ -288,12 +312,15 @@ export function PageEditorForm({
               <input className="inp" type="datetime-local" dir="ltr" value={expiresAtLocal} onChange={(e) => setExpiresAtLocal(e.target.value)} />
             </Field>
           </div>
+          </FormSection>
+          <FormSection title={t('content.formSeo')} defaultOpen={false}>
           <Field label={`${t('content.seoTitle')} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
             <input className="inp" dir={lang === 'en' ? 'ltr' : undefined} value={pick(seoTitle, lang)} onChange={(e) => setSeoTitle((v) => setLangField(v, lang, e.target.value))} />
           </Field>
           <Field label={`${t('content.seoDescription')} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
             <textarea className="inp" rows={2} maxLength={320} dir={lang === 'en' ? 'ltr' : undefined} value={pick(seoDescription, lang)} onChange={(e) => setSeoDescription((v) => setLangField(v, lang, e.target.value))} />
           </Field>
+          </FormSection>
         </div>
         <DrawerFooter busy={busy} onCancel={onClose} saveLabel={t('actions.save')} />
       </form>
@@ -443,6 +470,7 @@ export function NoticeEditorForm({
       authorName: initial?.authorName,
     };
     if (!API_ENABLED) {
+      fdsToast(t('actions.demoSubmitNote'), 'info');
       onSaved(saved);
       onClose();
       return;
@@ -471,6 +499,7 @@ export function NoticeEditorForm({
             <LangTabs lang={lang} onChange={setLang} />
             <SwitchRow label={t('content.pinned')} checked={pinned} onChange={setPinned} />
           </div>
+          <FormSection title={t('content.formContent')}>
           <Field label={`${t('content.colTitle')} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
             <input
               className="inp"
@@ -575,12 +604,15 @@ export function NoticeEditorForm({
           <Field label={t('content.tags')}>
             <input className="inp" dir="ltr" value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="winter, relief" />
           </Field>
+          </FormSection>
+          <FormSection title={t('content.formSeo')} defaultOpen={false}>
           <Field label={`${t('content.seoTitle')} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
             <input className="inp" dir={lang === 'en' ? 'ltr' : undefined} value={pick(seoTitle, lang)} onChange={(e) => setSeoTitle((v) => setLangField(v, lang, e.target.value))} />
           </Field>
           <Field label={`${t('content.seoDescription')} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
             <textarea className="inp" rows={2} maxLength={320} dir={lang === 'en' ? 'ltr' : undefined} value={pick(seoDescription, lang)} onChange={(e) => setSeoDescription((v) => setLangField(v, lang, e.target.value))} />
           </Field>
+          </FormSection>
 
           <div>
             <p className="lbl">{t('content.attachments')}</p>
@@ -646,8 +678,11 @@ export function HistoryEntryEditor({
   const [title, setTitle] = useState<Record<Lang, string>>(initial?.title ?? { bn: '', en: '' });
   const [body, setBody] = useState<Record<Lang, string>>(initial?.body ?? { bn: '', en: '' });
   const [verify, setVerify] = useState(initial?.verify ?? false);
+  const [imageId, setImageId] = useState<number | null>(initial?.imageId ?? null);
+  const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? '');
+  const [busy, setBusy] = useState(false);
 
-  const snapshot = JSON.stringify({ dateLabel, title, body, verify });
+  const snapshot = JSON.stringify({ dateLabel, title, body, verify, imageId, imageUrl });
   const initialSnapshot = useMemo(
     () =>
       JSON.stringify({
@@ -655,20 +690,62 @@ export function HistoryEntryEditor({
         title: initial?.title ?? { bn: '', en: '' },
         body: initial?.body ?? { bn: '', en: '' },
         verify: initial?.verify ?? false,
+        imageId: initial?.imageId ?? null,
+        imageUrl: initial?.imageUrl ?? '',
       }),
     [initial],
   );
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    onSaved({
+    const entry: HistoryEntry = {
       id: initial?.id ?? `history-${Date.now().toString(36)}`,
+      pk: initial?.pk,
       dateLabel,
       title,
       body,
+      imageId: imageId ?? undefined,
+      imageUrl: imageUrl || undefined,
       verify: verify || undefined,
+    };
+    // Typed-row writes (POST new / PATCH by pk) with returned pk
+    // adoption; the old composite-blob write was invisible on DBs
+    // seeded with typed rows.
+    if (!API_ENABLED) {
+      fdsToast(t('actions.demoSubmitNote'), 'info');
+      onSaved(entry);
+      onClose();
+      return;
+    }
+    setBusy(true);
+    const payload = JSON.stringify({
+      date_label_bn: dateLabel.bn,
+      date_label_en: dateLabel.en,
+      title_bn: title.bn,
+      title_en: title.en,
+      body_bn: body.bn,
+      body_en: body.en,
+      verify,
+      image: imageId,
     });
-    onClose();
+    try {
+      const saved = initial?.pk
+        ? await apiJson<{ id: number }>(`/api/v1/content/history-entries/${initial.pk}/`, {
+            method: 'PATCH',
+            body: payload,
+          })
+        : await apiJson<{ id: number }>('/api/v1/content/history-entries/', {
+            method: 'POST',
+            body: payload,
+          });
+      fdsToast(t('actions.saved'), 'ok');
+      onSaved({ ...entry, pk: saved.id, id: initial?.id ?? `history-${saved.id}` });
+      onClose();
+    } catch {
+      fdsToast(t('actions.requestFailed'), 'err');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -710,8 +787,16 @@ export function HistoryEntryEditor({
               minHeight={190}
             />
           </Field>
+          <CoverField
+            label={t('content.entryImage')}
+            mediaUrl={imageUrl || undefined}
+            onChange={(id, url) => {
+              setImageId(id);
+              setImageUrl(url);
+            }}
+          />
         </div>
-        <DrawerFooter busy={false} onCancel={onClose} saveLabel={t('actions.save')} />
+        <DrawerFooter busy={busy} onCancel={onClose} saveLabel={t('actions.save')} />
       </form>
     </CmsDrawer>
   );

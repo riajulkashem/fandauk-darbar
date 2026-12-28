@@ -2,12 +2,14 @@
 contact messages (public create, editor review), and composite JSON
 endpoints shaped exactly like the frontend content repository."""
 
+import json
 import mimetypes
+import re
 import uuid
 from pathlib import Path
 
 from django.db.models import Prefetch
-from django.http import FileResponse, Http404
+from django.http import Http404, HttpResponse, StreamingHttpResponse
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -22,6 +24,108 @@ MAX_IMAGE_BYTES = 10 * 1024 * 1024
 ALLOWED_VIDEO_EXTS = {".mp4"}
 ALLOWED_VIDEO_TYPES = {"video/mp4"}
 MAX_VIDEO_BYTES = 100 * 1024 * 1024
+ALLOWED_AUDIO_EXTS = {".mp3", ".m4a", ".ogg", ".wav"}
+ALLOWED_AUDIO_TYPES = {
+    "audio/mpeg",
+    "audio/mp3",
+    "audio/mp4",
+    "audio/x-m4a",
+    "audio/m4a",
+    "audio/aac",
+    "audio/ogg",
+    "audio/wav",
+    "audio/x-wav",
+}
+MAX_AUDIO_BYTES = 50 * 1024 * 1024
+# Composite section documents (hero/lineage/gallery media/...) are small
+# JSON blobs edited from the CMS; cap their size and string length so a
+# malformed or copied-in giant payload cannot break public renders.
+MAX_COMPOSITE_BYTES = 256 * 1024
+MAX_COMPOSITE_STRING = 50_000
+
+
+def _composite_payload_error(payload):
+    """Return (message, status) when a composite payload is out of bounds."""
+    try:
+        raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    except (TypeError, ValueError):
+        return "Payload is not valid JSON.", status.HTTP_400_BAD_REQUEST
+    if len(raw) > MAX_COMPOSITE_BYTES:
+        return "Payload is too large.", status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+
+    def too_long(value):
+        if isinstance(value, str):
+            return len(value) > MAX_COMPOSITE_STRING
+        if isinstance(value, dict):
+            return any(too_long(v) for v in value.values())
+        if isinstance(value, list):
+            return any(too_long(v) for v in value)
+        return False
+
+    if too_long(payload):
+        return "A text value is too long.", status.HTTP_400_BAD_REQUEST
+    return None
+
+
+def _serve_storage_file(storage_file, request, content_type, cache_control):
+    """Stream a stored file with HTTP Range support (206 partial content).
+
+    Django's FileResponse does not answer Range requests; iOS Safari
+    refuses to play/seek HTML5 audio without byte-range responses, so
+    audio and gallery media are streamed through this helper.
+    """
+    try:
+        size = storage_file.size
+    except Exception as exc:
+        raise Http404 from exc
+    start, end = 0, size - 1
+    code = 200
+    range_header = (request.META.get("HTTP_RANGE") or "").strip()
+    match = re.match(r"^bytes=(\d*)-(\d*)$", range_header) if range_header else None
+    if match and (match.group(1) or match.group(2)):
+        if match.group(1):
+            start = int(match.group(1))
+            end = int(match.group(2)) if match.group(2) else size - 1
+        else:
+            suffix = int(match.group(2))
+            start = max(0, size - suffix)
+            end = size - 1
+        if start >= size or start > end:
+            resp = HttpResponse(status=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE)
+            resp["Content-Range"] = f"bytes */{size}"
+            return resp
+        end = min(end, size - 1)
+        code = 206
+
+    length = max(0, end - start + 1)
+
+    def stream():
+        if request.method == "HEAD":
+            return
+        fh = storage_file.open("rb")
+        try:
+            fh.seek(start)
+            remaining = length
+            while remaining > 0:
+                chunk = fh.read(min(64 * 1024, remaining))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+                yield chunk
+        finally:
+            fh.close()
+
+    resp = StreamingHttpResponse(
+        stream(),
+        status=code,
+        content_type=content_type or "application/octet-stream",
+    )
+    resp["Content-Length"] = str(length)
+    resp["Accept-Ranges"] = "bytes"
+    if code == 206:
+        resp["Content-Range"] = f"bytes {start}-{end}/{size}"
+    resp["Cache-Control"] = cache_control
+    return resp
 
 
 def _validate_upload(upload):
@@ -57,7 +161,26 @@ def _validate_upload(upload):
             raise ValueError("File signature does not match MP4 format.")
         return "video", f"{uuid.uuid4().hex}.mp4"
 
-    raise ValueError("Only JPEG, PNG, WebP images and MP4 videos are allowed.")
+    if ext in ALLOWED_AUDIO_EXTS:
+        if ctype not in ALLOWED_AUDIO_TYPES:
+            raise ValueError("Unsupported audio content type.")
+        if upload.size > MAX_AUDIO_BYTES:
+            raise ValueError("Audio exceeds 50 MB limit.")
+        header = upload.read(16)
+        upload.seek(0)
+        valid_sig = (
+            header.startswith((b"ID3", b"OggS"))
+            or (len(header) > 1 and header[0] == 0xFF and (header[1] & 0xE0) == 0xE0)
+            or (len(header) >= 8 and header[4:8] == b"ftyp")
+            or (header[:4] == b"RIFF" and header[8:12] == b"WAVE")
+        )
+        if not valid_sig:
+            raise ValueError("File signature does not match an allowed audio format.")
+        return "audio", f"{uuid.uuid4().hex}{ext}"
+
+    raise ValueError(
+        "Only JPEG, PNG, WebP images, MP4 videos and MP3/M4A/OGG/WAV audio are allowed."
+    )
 
 from django.db.models import Q
 from django.utils import timezone
@@ -244,7 +367,7 @@ class MediaAssetViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
         "GET": [AllowAny],
         "default": [IsEditorOrSuper],
     }
-    filterset_fields = ["guardian_consent"]
+    filterset_fields = ["guardian_consent", "kind"]
     search_fields = ["title", "alt_bn", "alt_en", "caption_bn", "caption_en"]
 
     def get_queryset(self):
@@ -264,15 +387,16 @@ class MediaAssetViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
             kind, safe_name = _validate_upload(upload)
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        if kind != "image":
+        if kind not in ("image", "audio"):
             return Response(
-                {"detail": "Media library assets must be images."},
+                {"detail": "Media library assets must be images or audio."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         upload.name = safe_name
         asset = MediaAsset.objects.create(
             title=request.data.get("title", ""),
             file=upload,
+            kind=kind,
             alt_bn=request.data.get("alt_bn", ""),
             alt_en=request.data.get("alt_en", ""),
             caption_bn=request.data.get("caption_bn", ""),
@@ -299,15 +423,14 @@ class MediaAssetFileView(APIView):
         if not asset.guardian_consent and not _is_editor(request):
             raise Http404
         content_type, _ = mimetypes.guess_type(asset.file.name)
-        try:
-            fh = asset.file.open("rb")
-        except FileNotFoundError as exc:
-            raise Http404 from exc
-        resp = FileResponse(fh, content_type=content_type or "application/octet-stream")
-        resp["Cache-Control"] = (
-            "public, max-age=86400" if asset.guardian_consent else "private, no-store"
+        return _serve_storage_file(
+            asset.file,
+            request,
+            content_type or "application/octet-stream",
+            "public, max-age=86400" if asset.guardian_consent else "private, no-store",
         )
-        return resp
+
+    head = get
 
 
 class GalleryAlbumViewSet(viewsets.ModelViewSet):
@@ -413,15 +536,14 @@ class GalleryMediaFileView(APIView):
         ):
             raise Http404
         content_type, _ = mimetypes.guess_type(media.file.name)
-        try:
-            fh = media.file.open("rb")
-        except FileNotFoundError as exc:
-            raise Http404 from exc
-        resp = FileResponse(fh, content_type=content_type or "application/octet-stream")
-        resp["Cache-Control"] = (
-            "public, max-age=86400" if media.guardian_consent else "private, no-store"
+        return _serve_storage_file(
+            media.file,
+            request,
+            content_type or "application/octet-stream",
+            "public, max-age=86400" if media.guardian_consent else "private, no-store",
         )
-        return resp
+
+    head = get
 
 
 class LeadershipEntryViewSet(viewsets.ModelViewSet):
@@ -469,7 +591,8 @@ class SearchView(APIView):
     """Public site search across pages, articles, institutions, activities, gallery."""
 
     permission_classes = [AllowAny]
-    authentication_classes = []
+    # Default authenticators stay on so _publicly_visible can honour
+    # editor visibility (drafts/scheduled) for signed-in staff.
 
     def get(self, request):
         q = (request.query_params.get("q") or "").strip()
@@ -552,6 +675,11 @@ class ContactMessageViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
             return [ScopedRateThrottle()]
         return super().get_throttles()
 
+    def perform_create(self, serializer):
+        # Anonymous creates must not pre-set status (a pre-read/replied
+        # message would hide from the editor inbox).
+        serializer.save(status=ContactMessage.Status.NEW)
+
     def perform_update(self, serializer):
         instance = serializer.save()
         if instance.status == ContactMessage.Status.REPLIED and instance.email:
@@ -584,6 +712,9 @@ class CompositeView(APIView):
     Reads stay public/anonymous; writes (CMS editing in /admin/content)
     require an editor/super-admin token and replace the whole setting
     value, whose shape must match the GET payload (dict or list).
+    PATCH payloads are contract-checked against
+    apps.content.schemas.COMPOSITE_SCHEMAS: known keys must carry the
+    declared types, unknown keys are rejected with a 400.
     """
 
     permission_classes = [AllowAny]
@@ -594,12 +725,12 @@ class CompositeView(APIView):
     def get_authenticators(self):
         if self.request.method == "GET":
             return []
-        from rest_framework.authentication import (
-            SessionAuthentication,
+        from rest_framework.authentication import SessionAuthentication
+
+        from apps.users.authentication import (
+            CookieTokenAuthentication,
             TokenAuthentication,
         )
-
-        from apps.users.authentication import CookieTokenAuthentication
 
         return [TokenAuthentication(), CookieTokenAuthentication(), SessionAuthentication()]
 
@@ -637,6 +768,24 @@ class CompositeView(APIView):
                 {"detail": f"Expected a JSON {expected.__name__} payload."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        bad = _composite_payload_error(request.data)
+        if bad is not None:
+            message, code = bad
+            return Response({"detail": message}, status=code)
+        # Per-document contract check: known keys must carry the
+        # declared types and unknown keys are rejected — a CMS save can
+        # never persist arbitrary garbage (the phantom-chips class).
+        from .schemas import validate_document
+
+        errors = validate_document(self.setting_key, request.data)
+        if errors:
+            return Response(
+                {
+                    "detail": "Document does not match its contract.",
+                    "errors": errors[:20],
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         from .serializers import clean_rich_text_deep
 
         SiteSetting.objects.update_or_create(
@@ -663,3 +812,101 @@ class ContactInfoView(CompositeView):
 class HomeIntroView(CompositeView):
     setting_key = "home_intro"
     default = {"bn": "", "en": ""}
+
+
+class HeroView(CompositeView):
+    """Home hero section document (badges/title/subtitle/CTAs/stats/
+    daily routine/quotes). Shape is owned by the frontend contract
+    (HeroContent); the frontend normalizes partial payloads, so the
+    empty-DB default is simply {}."""
+
+    setting_key = "hero_content"
+    default = {}
+
+
+class LineageView(CompositeView):
+    """Lineage section document (heading/calligraphy/intro/stats/
+    shajrah chain). Shape is owned by the frontend contract
+    (LineageContent); the frontend normalizes partial payloads and
+    falls back to template defaults, so the empty-DB default is {}."""
+
+    setting_key = "lineage_content"
+    default = {}
+
+
+class HistorySectionView(CompositeView):
+    """History section document (section heading). Shape is owned by
+    the frontend contract (HistorySectionContent); the frontend
+    normalizes partial payloads and falls back to template defaults,
+    so the empty-DB default is {}."""
+
+    setting_key = "history_section"
+    default = {}
+
+
+class MahfilSectionView(CompositeView):
+    """Mahfil section document (section copy: heading, chip and
+    button labels). Shape is owned by the frontend contract
+    (MahfilSectionContent); the frontend normalizes partial payloads
+    and falls back to template defaults, so the empty-DB default
+    is {}."""
+
+    setting_key = "mahfil_section"
+    default = {}
+
+
+class DonateSectionView(CompositeView):
+    """Donate section document (heading, fund cards with editorial
+    goals, payment method chips). Shape is owned by the frontend
+    contract (DonateSectionContent); raised figures come from
+    public-totals, never from this doc. The frontend normalizes
+    partial payloads and falls back to template defaults, so the
+    empty-DB default is {}."""
+
+    setting_key = "donate_section"
+    default = {}
+
+
+class SectionHeadingsView(CompositeView):
+    """Consolidated section-headings document (institutions strip
+    stats, activities/gallery/notices/tools headings). Shape is
+    owned by the frontend contract (SectionHeadingsContent); the
+    frontend normalizes partial payloads and falls back to the
+    template defaults, so the empty-DB default is {}."""
+
+    setting_key = "section_headings"
+    default = {}
+
+
+class MembershipSectionView(CompositeView):
+    """Membership section document (heading, intro, duties, quotes,
+    chips, free note). Shape is owned by the frontend contract
+    (MembershipSectionContent); the frontend normalizes partial
+    payloads and falls back to template defaults, so the empty-DB
+    default is {}."""
+
+    setting_key = "membership_section"
+    default = {}
+
+
+class ContactSectionView(CompositeView):
+    """Contact section document (heading, road/rail/etiquette lists).
+    Address/phones/hours live in contact_info, not here. Shape is
+    owned by the frontend contract (ContactSectionContent); the
+    frontend normalizes partial payloads and falls back to template
+    defaults, so the empty-DB default is {}."""
+
+    setting_key = "contact_section"
+    default = {}
+
+
+class GalleryMediaView(CompositeView):
+    """Gallery books & audio document (tab labels, books with reading
+    excerpts, audio tracks with recording URLs — synth presets stay
+    code-side as the no-recording fallback). Shape is owned by the
+    frontend contract (GalleryMediaContent); the frontend normalizes
+    partial payloads and falls back to template defaults, so the
+    empty-DB default is {}."""
+
+    setting_key = "gallery_media"
+    default = {}

@@ -8,7 +8,10 @@
 import type { Locale } from '@/i18n/routing';
 import { bnD, loc } from '@/lib/template';
 import { ContactForm } from '@/features/content/components/contact-form';
-import type { ContactInfo } from '@/features/content/types';
+import type {
+  ContactInfo,
+  ContactSectionContent,
+} from '@/features/content/types';
 
 /** Bracketed seed placeholders are status notes, not values — show the text without brackets. */
 function clean(v: string): string {
@@ -18,71 +21,20 @@ import { withLocale } from '@/lib/utils';
 import { SanctuaryMap } from '../art';
 import { Corners, SecHead } from '../primitives';
 import { TplIcon } from '../tpl-icon';
-
-const ROAD: Array<{ bn: string; en: string }> = [
-  {
-    bn: 'ঢাকা → বায়েজিদ/সায়েদাবাদ থেকে বাস → ভৈরব বাজার (২.৫ ঘণ্টা)',
-    en: 'Dhaka → Bayezid/Sayedabad bus → Bhairab Bazar (2.5 hrs)',
-  },
-  {
-    bn: 'ভৈরব → ব্রাহ্মণবাড়িয়া সদর (৩০ মি.) → নাসিরনগর (১ ঘণ্টা)',
-    en: 'Bhairab → Brahmanbaria Sadar (30 min) → Nasirnagar (1 hr)',
-  },
-  {
-    bn: 'নাসিরনগর বাজার → সিএনজি/অটোতে ফান্দাউক (৯ কিমি, ২০ মি.)',
-    en: 'Nasirnagar Bazar → CNG/auto to Fandauk (9 km, 20 min)',
-  },
-];
-const RAIL: Array<{ bn: string; en: string }> = [
-  {
-    bn: 'ঢাকা কমলাপুর → আখাউড়া জংশন (আন্তঃনগর, ~২ ঘণ্টা)',
-    en: 'Dhaka Kamalapur → Akhaura Jn (intercity, ~2 hrs)',
-  },
-  {
-    bn: 'আখাউড়া → ব্রাহ্মণবাড়িয়া সদর (১৫ মি.) → বাসে নাসিরনগর',
-    en: 'Akhaura → Brahmanbaria Sadar (15 min) → bus to Nasirnagar',
-  },
-  {
-    bn: 'মাহফিলের দিনে আখাউড়া থেকে বিশেষ শাটল সার্ভিস চলে',
-    en: 'Special shuttle runs from Akhaura on Mahfil day',
-  },
-];
-const ETIQUETTE: Array<{ bn: string; en: string }> = [
-  {
-    bn: 'অজুসহ পবিত্র অবস্থায় প্রবেশ করুন; তোরণে দুআ পড়ুন',
-    en: 'Enter in wudu; recite the entry dua at the gate',
-  },
-  {
-    bn: 'মাজারে সালাম পেশ করে কিবলামুখী হয়ে দুআ করুন',
-    en: 'Offer salam at the mazar, then face qibla for dua',
-  },
-  {
-    bn: 'জিকির হালকায় মোবাইল সাইলেন্ট রাখুন',
-    en: 'Silence phones during zikr circles',
-  },
-  {
-    bn: 'নারী-পুরুষ পৃথক ব্লক ও কাতার মেনে চলুন',
-    en: 'Observe separate blocks and rows',
-  },
-  {
-    bn: 'লঙ্গরে অপচয় করবেন না; আগে মেহমানদের সুযোগ দিন',
-    en: 'Avoid waste at langar; let guests go first',
-  },
-  {
-    bn: 'অসুস্থ ও বয়স্কদের আসনে অগ্রাধিকার দিন',
-    en: 'Give seating priority to the elderly and unwell',
-  },
-];
+import { VerifyTagClient } from '@/components/ui/verify-tag-client';
 
 export function ContactSection({
   locale,
   standalone = false,
   contact,
+  section,
 }: {
   locale: Locale;
   standalone?: boolean;
   /** Repository contact data (both modes); falls back to template copy. */
   contact?: ContactInfo;
+  /** CMS contact-section document (contact_section setting). */
+  section: ContactSectionContent;
 }) {
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
   const steps = (arr: Array<{ bn: string; en: string }>) =>
@@ -111,10 +63,7 @@ export function ContactSection({
           fullPageHref={
             standalone ? undefined : withLocale(locale, '/contact')
           }
-          title={L({
-            bn: 'জিয়ারত গাইড ও যোগাযোগ',
-            en: 'Visitor Guide & Contact',
-          })}
+          title={L(section.heading)}
         />
 
         <div className="mb-6 grid gap-5 lg:grid-cols-3">
@@ -133,20 +82,33 @@ export function ContactSection({
                     bn: 'ফান্দাউক দরবার শরীফ, ফান্দাউক গ্রাম, নাসিরনগর উপজেলা, ব্রাহ্মণবাড়িয়া-৩৪৬০, বাংলাদেশ।',
                     en: 'Fandauk Darbar Sharif, Fandauk Village, Nasirnagar Upazila, Brahmanbaria-3460, Bangladesh.',
                   })}
+              {contact?.mapQuery ? (
+                <div className="mt-1.5">
+                  <a
+                    className="gold-text font-bold"
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contact.mapQuery)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {L({ bn: 'মানচিত্রে দেখুন', en: 'Open in maps' })}
+                  </a>
+                </div>
+              ) : null}
             </div>
             <div className="mt-3 space-y-2 text-[13px]">
-              {(contact?.phones ?? ['+880 1711-234567']).map((phone) => (
+              {(contact?.phones ?? []).filter((ph) => !ph.trim().startsWith('[')).map((phone) => (
                 <div key={phone} className="flex items-center gap-2">
                   <TplIcon name="phone" size={14} className="gold-text" />{' '}
                   <span className="font-bold" dir="ltr">
                     {clean(phone)}
                   </span>
+                  {contact?.phonesNeedVerification ? <VerifyTagClient locale={locale} /> : null}
                 </div>
               ))}
               <div className="flex items-center gap-2">
                 <TplIcon name="mail" size={14} className="gold-text" />{' '}
                 <span className="font-bold">
-                  {contact ? clean(L(contact.email)) : 'info@fandaukdarbar.org'}
+                  {contact && !L(contact.email).trim().startsWith('[') ? clean(L(contact.email)) : ''}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -169,7 +131,7 @@ export function ContactSection({
               {L({ bn: 'সড়কপথে', en: 'By Road' })}
             </div>
             <ol className="muted mt-3 list-none space-y-2 text-[13px]">
-              {steps(ROAD)}
+              {steps(section.road)}
             </ol>
           </div>
 
@@ -179,7 +141,7 @@ export function ContactSection({
               {L({ bn: 'রেলপথে', en: 'By Rail' })}
             </div>
             <ol className="muted mt-3 list-none space-y-2 text-[13px]">
-              {steps(RAIL)}
+              {steps(section.rail)}
             </ol>
           </div>
         </div>
@@ -231,8 +193,8 @@ export function ContactSection({
                 })}
               </div>
               <ul className="muted grid gap-x-5 gap-y-2 text-[12.5px] sm:grid-cols-2">
-                {ETIQUETTE.map((s) => (
-                  <li key={s.en} className="flex gap-2">
+                {section.etiquette.map((s, i) => (
+                  <li key={i} className="flex gap-2">
                     <span
                       className="flex-none"
                       style={{ color: 'var(--ok)' }}

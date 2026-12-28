@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { DonateSectionCopyForm } from '@/features/admin/components/admin-forms';
 import { ReviewActions } from '@/features/admin/components/review-actions';
 import { TableFilter } from '@/features/admin/components/table-filter';
 import {
@@ -37,7 +38,10 @@ export default async function AdminDonationsPage({
   }
 
   const purposes = await getTranslations({ locale, namespace: 'donations.purposes' });
-  const donations = await adminRepository.donations(role);
+  const [donations, donateSection] = await Promise.all([
+    adminRepository.donations(role),
+    adminRepository.donateSection(role),
+  ]);
   const isDonorView = role === 'donor_member';
   const statusLabel = (s: string) =>
     s === 'verified'
@@ -53,6 +57,8 @@ export default async function AdminDonationsPage({
         summary={isDonorView ? t('dashboard.donorNote') : t('donations.summary')}
       />
       <p className="muted mb-6 text-sm leading-6">{t('donations.note')}</p>
+
+      {donateSection ? <DonateSectionCopyForm initial={donateSection} /> : null}
 
       <SectionCard title={t('donations.title')}>
         <TableFilter

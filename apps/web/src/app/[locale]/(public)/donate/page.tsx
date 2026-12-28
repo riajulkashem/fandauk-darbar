@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { DonateSection } from '@/components/template/sections/donate';
 import { donationRepository } from '@/features/donations/repository';
-import type { DonationPurposeId } from '@/features/donations/types';
+import { contentRepository } from '@/features/content/repository';
+import type { DonationPurposeId, PublicTotals } from '@/features/donations/types';
 import { API_ENABLED, apiJson } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import type { Locale } from '@/i18n/routing';
@@ -16,16 +17,6 @@ interface Campaign {
   percent: number;
   deadline: string | null;
   donate_url: string;
-}
-
-interface PublicTotals {
-  publishTotals: boolean;
-  funds: Array<{
-    fund: string;
-    income: string;
-    expense: string;
-    balance: string;
-  }>;
 }
 
 export default async function DonatePage({
@@ -45,6 +36,11 @@ export default async function DonatePage({
       ? Number(amount)
       : undefined;
 
+  const donateSection = await contentRepository.donateSection();
+  // Bank transfer block: rendered only when the Darbar has confirmed
+  // real account details (empty/unconfigured hides it entirely).
+  const bank = API_ENABLED ? await donationRepository.bankDetails() : null;
+  const bankVisible = Boolean(bank?.configured && bank.accountNo);
   let campaigns: Campaign[] = [];
   let totals: PublicTotals | null = null;
   if (API_ENABLED) {
@@ -56,23 +52,83 @@ export default async function DonatePage({
     } catch {
       campaigns = [];
     }
-    try {
-      totals = await apiJson<PublicTotals>('/api/v1/content/public-totals/');
-    } catch {
-      totals = null;
-    }
+    totals = await donationRepository.publicTotals();
   }
+  // Fund-card progress: real totals only (publish_totals gated).
+  const raisedByFund = totals?.publishTotals
+    ? Object.fromEntries(
+        totals.funds.map((f) => [f.fund, Number(f.balance)]),
+      )
+    : undefined;
 
   return (
     <>
       <DonateSection
         locale={locale}
         standalone
+        section={donateSection}
+        raisedByFund={raisedByFund}
         initialPurpose={initialPurpose}
         initialAmount={initialAmount}
         initialProjectCode={typeof project === 'string' ? project : undefined}
         initialTripCode={typeof trip === 'string' ? trip : undefined}
       />
+      {bankVisible && bank ? (
+        <section className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+          <div className="glass rounded-3xl p-6" data-reveal>
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold">
+              {locale === 'bn' ? 'ব্যাংক ট্রান্সফার' : 'Bank transfer'}
+            </h2>
+            <p className="muted mt-1 text-[12.5px]">
+              {locale === 'bn'
+                ? 'সরাসরি ব্যাংকে দান পাঠাতে চাইলে নিচের অ্যাকাউন্ট ব্যবহার করুন — রসিদের জন্য অফিসে জানান।'
+                : 'Prefer to give directly? Use the account below and inform the office for a receipt.'}
+            </p>
+            <div className="hairline my-4" />
+            <dl className="grid gap-3 text-[13.5px] sm:grid-cols-2">
+              <div>
+                <dt className="muted text-[11px] font-bold">
+                  {locale === 'bn' ? 'ব্যাংক' : 'Bank'}
+                </dt>
+                <dd className="mt-0.5 font-bold">
+                  {pickLocalized(bank.bankName, locale)}
+                </dd>
+              </div>
+              <div>
+                <dt className="muted text-[11px] font-bold">
+                  {locale === 'bn' ? 'হিসাবের নাম' : 'Account name'}
+                </dt>
+                <dd className="mt-0.5 font-bold">
+                  {pickLocalized(bank.accountName, locale)}
+                </dd>
+              </div>
+              <div>
+                <dt className="muted text-[11px] font-bold">
+                  {locale === 'bn' ? 'অ্যাকাউন্ট নম্বর' : 'Account number'}
+                </dt>
+                <dd className="mt-0.5 font-bold tabular-nums" dir="ltr">
+                  {bank.accountNo}
+                </dd>
+              </div>
+              <div>
+                <dt className="muted text-[11px] font-bold">
+                  {locale === 'bn' ? 'শাখা' : 'Branch'}
+                </dt>
+                <dd className="mt-0.5 font-bold">
+                  {pickLocalized(bank.branch, locale)}
+                </dd>
+              </div>
+            </dl>
+            {bank.verify ? (
+              <p className="muted mt-4 text-[11.5px]">
+                {locale === 'bn'
+                  ? 'অ্যাকাউন্টের তথ্য দরবার অফিস কর্তৃক নিশ্চিত।'
+                  : 'Account details confirmed by the Darbar office.'}
+              </p>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
       {campaigns.length ? (
         <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
           <h2 className="font-display text-xl font-bold">

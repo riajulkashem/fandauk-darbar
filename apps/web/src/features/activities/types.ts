@@ -28,6 +28,8 @@ export interface SafarTrip {
   seatsLabel: Record<Locale, string>;
   note: Record<Locale, string>;
   status: 'upcoming' | 'past';
+  /** Itinerary steps for the modal: day label + stop description. */
+  itinerary: Array<{ d: Record<Locale, string>; t: Record<Locale, string> }>;
   /** Details awaiting Darbar confirmation — render VerifyTag. */
   verify?: boolean;
   /** Typed fields (API Phase 2); labels remain display text. */

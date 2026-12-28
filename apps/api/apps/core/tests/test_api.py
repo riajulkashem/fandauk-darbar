@@ -407,7 +407,8 @@ def test_password_reset_flow(make_user, settings, mailoutbox):
 
 
 @pytest.mark.django_db
-def test_seed_demo_is_idempotent():
+def test_seed_demo_is_idempotent(settings):
+    settings.DEBUG = True
     call_command("seed_demo", verbosity=0)
     counts1 = (Person.objects.count(), LedgerEntry.objects.count(), Donation.objects.count())
     call_command("seed_demo", verbosity=0)
@@ -419,3 +420,12 @@ def test_seed_demo_is_idempotent():
         s=__import__("django.db.models", fromlist=["Sum"]).Sum("amount")
     )["s"]
     assert total_income > 0
+
+
+@pytest.mark.django_db
+def test_seed_demo_refused_when_debug_off(settings):
+    from django.core.management.base import CommandError
+
+    settings.DEBUG = False
+    with pytest.raises(CommandError):
+        call_command("seed_demo", verbosity=0)

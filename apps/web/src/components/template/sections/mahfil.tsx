@@ -9,6 +9,9 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Locale } from '@/i18n/routing';
 import { ECAT, EVENTS } from '@/lib/template-data';
+import type { TplEventCard } from '@/lib/template-adapters';
+import type { MahfilSectionContent } from '@/features/content/types';
+import { VerifyTagClient } from '@/components/ui/verify-tag-client';
 import {
   MBN,
   MEN,
@@ -21,13 +24,12 @@ import { withLocale } from '@/lib/utils';
 import { AppSelect } from '@/components/ui/app-select';
 import { API_ENABLED, apiJson } from '@/lib/api';
 import { ShamsaSvg, QrSvg, hashStr, mulberry } from '../art';
-import { Corners, SecHead, TemplateModal, dispCls } from '../primitives';
+import { Corners, SecHead, SectionEmpty, TemplateModal, dispCls } from '../primitives';
 import { TplIcon } from '../tpl-icon';
 import { fdsCopyText, fdsToast } from '../toast';
 
 
 
-type TplEvent = (typeof EVENTS)[number];
 type EcatKey = keyof typeof ECAT;
 
 interface GuestPass {
@@ -69,7 +71,7 @@ function useCountdown(targetTs: number) {
   return parts;
 }
 
-function downloadPass(p: GuestPass, locale: Locale, eventList: TplEvent[] = EVENTS) {
+function downloadPass(p: GuestPass, locale: Locale, eventList: TplEventCard[] = EVENTS) {
   const ev = eventList.find((e) => e.id === p.event) ?? eventList[0];
   const L = (v: { bn: string; en: string }) => loc(v, locale);
   const ready =
@@ -201,13 +203,16 @@ export function MahfilSection({
   locale,
   standalone = false,
   events,
+  section,
 }: {
   locale: Locale;
   standalone?: boolean;
   /** API mode: repository mahfils mapped to the template event shape. */
-  events?: TplEvent[];
+  events?: TplEventCard[];
+  /** CMS mahfil-section document (backend `mahfil_section` setting). */
+  section: MahfilSectionContent;
 }) {
-  const eventList = events ?? EVENTS;
+  const eventList: TplEventCard[] = events ?? EVENTS;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
   const [filter, setFilter] = useState<string>('all');
   // Hero tile + countdown follow the actual next major gathering: the
@@ -221,7 +226,7 @@ export function MahfilSection({
   const cd = useCountdown(
     nextEvent ? Date.parse(`${nextEvent.date}T09:00:00+06:00`) : 0,
   );
-  const [passEvent, setPassEvent] = useState<TplEvent | null>(null);
+  const [passEvent, setPassEvent] = useState<TplEventCard | null>(null);
   const [passData, setPassData] = useState<GuestPass | null>(null);
   const [formError, setFormError] = useState(false);
 
@@ -250,8 +255,9 @@ export function MahfilSection({
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const name = String(fd.get('pname') ?? '').trim();
+    const mobile = String(fd.get('pmobile') ?? '').trim();
     const district = String(fd.get('pdistrict') ?? '').trim();
-    if (!name || !district || !passEvent) {
+    if (!name || !mobile || !district || !passEvent) {
       setFormError(true);
       fdsToast(
         locale === 'bn'
@@ -274,7 +280,7 @@ export function MahfilSection({
             method: 'POST',
             body: JSON.stringify({
               name,
-              mobile: '',
+              mobile,
               district,
               preferred_date: passEvent.date,
               event_type_bn: String(fd.get('pgroup') ?? ''),
@@ -316,10 +322,7 @@ export function MahfilSection({
           n={3}
           locale={locale}
           fullPageHref={standalone ? undefined : withLocale(locale, '/mahfil')}
-          title={L({
-            bn: 'মাহফিল ক্যালেন্ডার ও বুকিং',
-            en: 'Mahfil Calendar & Booking',
-          })}
+          title={L(section.heading)}
         />
 
         <div
@@ -334,10 +337,7 @@ export function MahfilSection({
             <div>
               <span className="chip cat-gold mb-2">
                 <TplIcon name="star" size={13} />{' '}
-                {L({
-                  bn: 'পরবর্তী বড় আয়োজন',
-                  en: 'Next Major Gathering',
-                })}
+                {L(section.nextChip)}
               </span>
               <h3
                 className={`${dispCls(locale)} text-2xl font-bold sm:text-3xl`}
@@ -381,20 +381,14 @@ export function MahfilSection({
               onClick={() => setPassEvent(nextEvent ?? eventList[0])}
             >
               <TplIcon name="ticket" size={16} />{' '}
-              {L({
-                bn: 'ডিজিটাল মেহমান পাস',
-                en: 'Digital Guest Pass',
-              })}
+              {L(section.passButton)}
             </button>
             <Link
               href={withLocale(locale, '/mahfil/book')}
               className="btn-line"
             >
               <TplIcon name="cal" size={16} />{' '}
-              {L({
-                bn: 'মজলিস বুকিং রিকোয়েস্ট',
-                en: 'Majlis Booking Request',
-              })}
+              {L(section.bookButton)}
             </Link>
           </div>
         </div>
@@ -423,6 +417,7 @@ export function MahfilSection({
           })}
         </div>
 
+        {eventList.length === 0 ? <SectionEmpty locale={locale} /> : null}
         <div
           id="event-grid"
           className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
@@ -463,6 +458,7 @@ export function MahfilSection({
                     <span className={`chip ${cat.cls}`}>{L(cat)}</span>
                     <h3 className="mt-2 text-[15px] leading-snug font-bold">
                       {L(e.t)}
+                      {e.verify ? <VerifyTagClient locale={locale} /> : null}
                     </h3>
                     <div className="muted mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px]">
                       <span className="inline-flex items-center gap-1">
@@ -483,13 +479,13 @@ export function MahfilSection({
                     onClick={() => setPassEvent(e)}
                   >
                     <TplIcon name="ticket" size={14} />{' '}
-                    {L({ bn: 'মেহমান পাস', en: 'Guest Pass' })}
+                    {L(section.cardPassButton)}
                   </button>
                   <Link
                     href={withLocale(locale, `/mahfil/book?event=${e.id}`)}
                     className="btn-gold flex-1 !py-2 text-[12.5px]"
                   >
-                    {L({ bn: 'বুকিং', en: 'Book' })}
+                    {L(section.cardBookButton)}
                   </Link>
                 </div>
               </article>
@@ -539,6 +535,22 @@ export function MahfilSection({
                   className={formError ? 'inp err' : 'inp'}
                   id="pass-name"
                   name="pname"
+                  required
+                />
+              </div>
+              <div>
+                <label className="lbl" htmlFor="pass-mobile">
+                  {L({
+                    bn: 'মোবাইল নম্বর *',
+                    en: 'Mobile number *',
+                  })}
+                </label>
+                <input
+                  className={formError ? 'inp err' : 'inp'}
+                  id="pass-mobile"
+                  name="pmobile"
+                  inputMode="tel"
+                  placeholder="01XXXXXXXXX"
                   required
                 />
               </div>

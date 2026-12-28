@@ -145,11 +145,13 @@ export function dispCls(locale: Locale): string {
   return locale === 'bn' ? 'font-bnD' : 'font-enD';
 }
 
-/** Template L(): pick active language from a {bn,en} (or plain string). */
+/** Template L(): pick active language from a {bn,en} (or plain string).
+ *  Tolerates missing/partial values (empty DB API payloads) — returns ''. */
 export function loc(
-  value: string | { bn: string; en: string },
+  value: string | { bn?: string; en?: string } | null | undefined,
   locale: Locale,
 ): string {
   if (typeof value === 'string') return value;
-  return value[locale] ?? value.bn;
+  if (!value) return '';
+  return value[locale] ?? value.bn ?? value.en ?? '';
 }

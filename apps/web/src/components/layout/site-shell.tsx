@@ -19,7 +19,10 @@ export async function SiteShell({
   children: React.ReactNode;
 }) {
   const common = await getTranslations({ locale, namespace: 'common' });
-  const contact = await contentRepository.contact();
+  const [contact, galleryMedia] = await Promise.all([
+    contentRepository.contact(),
+    contentRepository.galleryMedia(),
+  ]);
 
   return (
     <div className="content-layer flex min-h-screen flex-col">
@@ -34,6 +37,7 @@ export async function SiteShell({
         {children}
       </main>
       <Footer locale={locale} contact={contact} />
+      <Player locale={locale} tracks={galleryMedia.tracks} />
       <ToastRoot />
     </div>
   );

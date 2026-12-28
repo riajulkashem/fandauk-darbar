@@ -10,8 +10,9 @@ import type { Locale } from '@/i18n/routing';
 import { FUNDS, INSTITUTIONS } from '@/lib/template-data';
 import { bnD, loc, tNum } from '@/lib/template';
 import { FUND_TO_PURPOSE } from '@/features/donations/fund-map';
+import type { HeroStat } from '@/features/content/types';
 import { withLocale } from '@/lib/utils';
-import { Corners, SecHead, StatCell, TemplateModal } from '../primitives';
+import { Corners, SecHead, SectionEmpty, StatCell, TemplateModal } from '../primitives';
 import { TplIcon } from '../tpl-icon';
 
 type Inst = (typeof INSTITUTIONS)[number];
@@ -75,7 +76,7 @@ export function InstitutionModalContent({
       </div>
       <div className="hairline my-5" />
       <div className="mb-2.5 text-[14px] font-bold">
-        {L({ bn: 'কার্যক্রমসমূহ', en: 'Programmes' })}
+        {L({ bn: 'কার্যক্রম', en: 'Programmes' })}
       </div>
       <ul className="muted grid gap-2 text-[13px] sm:grid-cols-2">
         {(locale === 'bn' ? inst.prog.bn : inst.prog.en).map((p) => (
@@ -111,11 +112,17 @@ export function InstitutionsSection({
   locale,
   standalone = false,
   institutions,
+  heading,
+  stripStats,
 }: {
   locale: Locale;
   standalone?: boolean;
   /** API mode: repository institutions mapped to the template shape. */
   institutions?: Inst[];
+  /** CMS section heading (section_headings setting). */
+  heading: Record<Locale, string>;
+  /** CMS aggregate figures strip (section_headings setting). */
+  stripStats: HeroStat[];
 }) {
   const instList = institutions ?? INSTITUTIONS;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
@@ -130,43 +137,24 @@ export function InstitutionsSection({
           fullPageHref={
             standalone ? undefined : withLocale(locale, '/institutions')
           }
-          title={L({
-            bn: 'প্রতিষ্ঠান ও সমাজকল্যাণ',
-            en: 'Institutions & Welfare',
-          })}
+          title={L(heading)}
         />
         <div
           className="mb-8 grid grid-cols-2 gap-3.5 lg:grid-cols-4"
           data-reveal
         >
-          <StatCell
-            locale={locale}
-            value={620}
-            suffix="+"
-            label={L({ bn: 'তালিবে ইলম', en: 'Students' })}
-          />
-          <StatCell
-            locale={locale}
-            value={180}
-            label={L({ bn: 'আবাসিক এতিম', en: 'Resident Orphans' })}
-          />
-          <StatCell
-            locale={locale}
-            value={24500}
-            suffix="+"
-            label={L({
-              bn: 'বার্ষিক রোগী সেবা',
-              en: 'Patients / Year',
-            })}
-          />
-          <StatCell
-            locale={locale}
-            value={32000}
-            suffix="+"
-            label={L({ bn: 'বার্ষিক মেহমান', en: 'Guests / Year' })}
-          />
+          {stripStats.map((s, i) => (
+            <StatCell
+              key={i}
+              locale={locale}
+              value={s.value}
+              suffix={s.suffix ?? ''}
+              label={L(s.label)}
+            />
+          ))}
         </div>
 
+        {instList.length === 0 ? <SectionEmpty locale={locale} /> : null}
         <div className="grid gap-5 sm:grid-cols-2">
           {instList.map((it) => (
             <article

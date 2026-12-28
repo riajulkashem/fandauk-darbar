@@ -8,7 +8,7 @@ import {
   TableWrap,
 } from '@/features/admin/components/admin-ui';
 import { VerifyTag } from '@/components/ui/verify-tag';
-import { MahfilCreateForm } from '@/features/admin/components/admin-forms';
+import { MahfilCreateForm, MahfilSectionCopyForm } from '@/features/admin/components/admin-forms';
 import { adminRepository, moduleBlocked } from '@/features/admin/repository';
 import { getCurrentAdminRole } from '@/features/admin/session';
 import type { Locale } from '@/i18n/routing';
@@ -39,8 +39,11 @@ export default async function AdminMahfilPage({
   }
 
   const mahfilT = await getTranslations({ locale, namespace: 'mahfilPage' });
-  const mahfils = await adminRepository.mahfils();
-  const bookings = await adminRepository.bookings(role);
+  const [mahfils, bookings, mahfilSection] = await Promise.all([
+    adminRepository.mahfils(),
+    adminRepository.bookings(role),
+    adminRepository.mahfilSection(role),
+  ]);
   const dISO = (iso: string) => formatDate(locale, new Date(`${iso}T00:00:00+06:00`));
 
   return (
@@ -50,6 +53,8 @@ export default async function AdminMahfilPage({
        
         actions={<MahfilCreateForm />}
       />
+
+      {mahfilSection ? <MahfilSectionCopyForm initial={mahfilSection} /> : null}
 
       <SectionCard title={t('mahfilAdmin.scheduleTitle')}>
         <TableWrap>

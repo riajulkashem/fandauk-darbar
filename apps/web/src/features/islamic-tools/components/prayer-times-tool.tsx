@@ -243,11 +243,10 @@ export function PrayerTimesTool({
             {tFmtDate(locale, todayISO)}
           </div>
           <div className="muted mt-0.5 text-[12px]">
-            {formatCoords(coords, locale)} •{' '}
-            {L({
-              bn: 'হানাফি আসর • ১৮°/১৮° • করাচি পদ্ধতি',
-              en: 'Hanafi Asr • 18°/18° • Karachi method',
-            })}
+            {formatCoords(coords, locale)}
+            {settings?.methodLabel?.[locale]
+              ? ` • ${settings.methodLabel[locale]}`
+              : null}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">

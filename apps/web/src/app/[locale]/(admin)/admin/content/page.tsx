@@ -38,7 +38,7 @@ export default async function AdminContentPage({
     );
   }
 
-  const [pages, notices, albums, contact, about, history, homeIntro, mahfils, activities, institutions] =
+  const [pages, notices, albums, contact, about, history, historySection, homeIntro, hero, lineage, leadership, sectionHeadings, contactSection, galleryMedia, mahfils, activities, institutions] =
     await Promise.all([
       adminRepository.contentPages(role),
       adminRepository.notices(role),
@@ -46,7 +46,14 @@ export default async function AdminContentPage({
       adminRepository.contactInfo(role),
       adminRepository.aboutContent(role),
       adminRepository.historyEntries(role),
+      adminRepository.historySection(role),
       adminRepository.homeIntro(role),
+      adminRepository.hero(role),
+      adminRepository.lineage(role),
+      adminRepository.leadership(role),
+      adminRepository.sectionHeadings(role),
+      adminRepository.contactSection(role),
+      adminRepository.galleryMedia(role),
       adminRepository.mahfils(),
       adminRepository.activities(),
       adminRepository.institutions(role),
@@ -137,6 +144,13 @@ export default async function AdminContentPage({
         about={safeAbout}
         history={safeHistory}
         homeIntro={safeHomeIntro}
+        hero={hero}
+        lineage={lineage}
+        leadership={leadership}
+        historySection={historySection}
+        sectionHeadings={sectionHeadings}
+        contactSection={contactSection}
+        galleryMedia={galleryMedia}
         institutions={institutions.map(({ institution }) => ({
           pk: institution.pk,
           slug: institution.slug,

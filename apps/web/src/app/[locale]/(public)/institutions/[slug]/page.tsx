@@ -15,6 +15,9 @@ import { institutionToTpl } from '@/lib/template-adapters';
 import { institutionRepository } from '@/features/institutions/repository';
 
 export function generateStaticParams() {
+  // API mode: slugs come from the CMS at runtime (dynamic), never from
+  // template data — deleted records must 404, not resurrect.
+  if (API_ENABLED) return [];
   return routing.locales.flatMap((locale) =>
     INSTITUTIONS.map((inst) => ({ locale, slug: inst.slug })),
   );
@@ -51,7 +54,9 @@ export default async function InstitutionDetailPage({
     : null;
   const inst = repoInst
     ? institutionToTpl(repoInst)
-    : INSTITUTIONS.find((i) => i.slug === slug);
+    : API_ENABLED
+      ? null
+      : INSTITUTIONS.find((i) => i.slug === slug);
   if (!inst) notFound();
   const L = (v: { bn: string; en: string }) => loc(v, locale);
 

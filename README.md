@@ -3,6 +3,8 @@
 Bangla-first public website, private admin/accounts system, and Islamic tools
 for Fandauk Darbar Sharif. Product requirements: **[docs/PRD.md](docs/PRD.md)** ·
 User manual (Bangla, simple): **[docs/user-manual-bn.md](docs/user-manual-bn.md)** ·
+Manual end-to-end test guide: **[English](docs/manual-test-guide.md)** · **[সহজ বাংলা](docs/manual-test-guide-bn.md)** ·
+New-machine setup (Windows): **[docs/windows-setup-guide.md](docs/windows-setup-guide.md)** ·
 PRD audit: [docs/audit-prd-implementation.md](docs/audit-prd-implementation.md)
 
 > **Status:** Public website + admin panel delivered (frontend, mock

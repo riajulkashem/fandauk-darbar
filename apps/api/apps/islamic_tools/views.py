@@ -110,10 +110,11 @@ def prayer_payload() -> dict:
         "methodCode": setting.method_code if setting else PrayerSetting.MethodCode.KARACHI,
         "madhab": setting.madhab if setting else PrayerSetting.Madhab.HANAFI,
         "hijriOffsetDays": setting.hijri_offset_days if setting else 0,
+        # No NisabRate row -> null rates, never invented figures/dates.
         "nisab": {
-            "goldPerGram": float(nisab.gold_per_gram) if nisab else 14500,
-            "silverPerGram": float(nisab.silver_per_gram) if nisab else 170,
-            "updatedOnISO": nisab.effective_date.isoformat() if nisab else "2026-12-01",
+            "goldPerGram": float(nisab.gold_per_gram) if nisab else None,
+            "silverPerGram": float(nisab.silver_per_gram) if nisab else None,
+            "updatedOnISO": nisab.effective_date.isoformat() if nisab else None,
             "verify": nisab.verify if nisab else True,
         },
     }
@@ -195,12 +196,13 @@ class DistrictsView(StaticListView):
 
 
 class DhikrsView(StaticListView):
-    items = DHIKRS
+    # DB-only (like Duas): unpublishing every dhikr must not resurrect
+    # code constants. The frontend tasbih tool may fall back to its own
+    # generic phrases in mock mode.
+    items = []
 
     def get(self, request):
         rows = Dhikr.objects.filter(is_published=True)
-        if not rows.exists():
-            return Response(self.items)
         return Response(DhikrSerializer(rows, many=True).data)
 
 

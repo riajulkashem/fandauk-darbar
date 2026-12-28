@@ -12,6 +12,7 @@ import type {
   DonationPurposeId,
   PaymentOrder,
   PaymentStatus,
+  PublicTotals,
 } from './types';
 
 /**
@@ -25,6 +26,8 @@ import type {
 export interface DonationRepository {
   purposes(): Promise<DonationPurposeId[]>;
   bankDetails(): Promise<BankDetails>;
+  /** Public fund totals (publish_totals gated) — fund-card progress source. */
+  publicTotals(): Promise<PublicTotals>;
   createPayment(
     input: CreatePaymentInput,
   ): Promise<{ orderId: string; checkoutUrl?: string }>;
@@ -119,6 +122,13 @@ export const donationRepository: DonationRepository = {
     withApiFallback(
       () => apiJson<BankDetails>('/api/v1/donations/bank-details/'),
       getBankDetails,
+    ),
+  publicTotals: () =>
+    withApiFallback(
+      // publish_totals off (or an API hiccup) degrades to no progress
+      // bars — never fake figures.
+      () => apiJson<PublicTotals>('/api/v1/content/public-totals/'),
+      () => Promise.resolve({ publishTotals: false, funds: [] }),
     ),
   // Writes never fall back to a local fake order in API mode.
   createPayment: (input) =>

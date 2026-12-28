@@ -10,7 +10,7 @@ import type { Locale } from '@/i18n/routing';
 import { ACTIVITIES, ATYPE } from '@/lib/template-data';
 import { bnD, loc } from '@/lib/template';
 import { withLocale } from '@/lib/utils';
-import { SecHead, TemplateModal } from '../primitives';
+import { SecHead, SectionEmpty, TemplateModal } from '../primitives';
 import { TplIcon } from '../tpl-icon';
 
 type Activity = (typeof ACTIVITIES)[number];
@@ -97,11 +97,14 @@ export function ActivitiesSection({
   locale,
   standalone = false,
   activities,
+  heading,
 }: {
   locale: Locale;
   standalone?: boolean;
   /** API mode: repository activities + safars mapped to template shape. */
   activities?: Activity[];
+  /** CMS section heading (section_headings setting). */
+  heading: Record<Locale, string>;
 }) {
   const activityList = activities ?? ACTIVITIES;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
@@ -123,11 +126,9 @@ export function ActivitiesSection({
           fullPageHref={
             standalone ? undefined : withLocale(locale, '/activities')
           }
-          title={L({
-            bn: 'কার্যক্রম ও ইসলাহী সফর',
-            en: 'Activities & Islahi Safar',
-          })}
+          title={L(heading)}
         />
+        {activityList.length === 0 ? <SectionEmpty locale={locale} /> : null}
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {activityList.map((a) => {
             const ty = ATYPE[a.type as keyof typeof ATYPE];

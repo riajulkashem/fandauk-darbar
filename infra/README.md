@@ -46,9 +46,18 @@ deployment decision still to be made with the hosting provider.
   `SECURE_HSTS_INCLUDE_SUBDOMAINS=True`.
 - `apps/web/.env.local`: `NEXT_PUBLIC_USE_API=1`,
   `NEXT_PUBLIC_API_URL` = public API origin.
-- Run `manage.py migrate` (never `seed_demo` on production data),
+- Run `manage.py migrate`, then `manage.py seed_editorial` — the
+  editorial baseline (approved design copy: hero, section headings,
+  donate funds, visitor guide, books, silsila) so a fresh DB renders
+  the real site instead of empty sections. Idempotent and never
+  clobbers later CMS edits; the api container CMD runs it automatically.
+  (Never `seed_demo` on production data.) Then
   `manage.py collectstatic --noinput` (required for WhiteNoise static assets), and
   create staff accounts with `createsuperuser` + role profiles.
+- Production preflight fail-fasts (see `config/settings/production.py`):
+  `SHURJOPAY_USERNAME/PASSWORD`, `EMAIL_HOST`, `DEFAULT_FROM_EMAIL` and
+  `DJANGO_FILE_STORAGE` (object storage) must be set — the API refuses
+  to boot into gateway-down / localhost-SMTP / local-disk mode.
 - shurjoPay return/IPN URLs: register
   `{API_PUBLIC_URL}/api/v1/donations/callback/` and `…/ipn/` with the
   merchant panel if IPN is enabled there.

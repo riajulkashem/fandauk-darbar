@@ -8,7 +8,9 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.db.models import Sum
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.http import require_GET
+from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -25,7 +27,7 @@ from apps.safar.models import SafarRegistration
 from apps.users.models import Role
 from apps.users.permissions import IsSuperAdmin, get_person, get_profile, get_role
 
-from .models import AuditLog, SiteSetting
+from .models import AuditLog, EmailNotification, SiteSetting
 from .serializers import AuditLogSerializer
 from .services import bilingual, get_setting
 
@@ -160,6 +162,13 @@ class AdminDashboardView(APIView):
                 "negativeFunds": [f for f in funds if f["balance"] < 0],
                 "myTotalGiven": _money(own_qs.aggregate(s=Sum("amount"))["s"]) if role == Role.DONOR_MEMBER else 0,
                 "myDonationCount": own_qs.count(),
+                # Failed transactional emails (receipts, OTP, reviews) in
+                # the last 7 days — surfaced so a broken SMTP config is
+                # visible on the dashboard instead of silently swallowed.
+                "failedEmails7d": EmailNotification.objects.filter(
+                    status="failed",
+                    created_at__gte=timezone.now() - timezone.timedelta(days=7),
+                ).count(),
                 "recentLedger": recent_ledger,
                 "recentAudit": AuditLogSerializer(audit_qs[:5], many=True).data,
                 "recentFinanceAudit": AuditLogSerializer(
@@ -285,6 +294,22 @@ class AdminSettingsView(APIView):
     permission_classes = [IsSuperAdmin]
 
     def patch(self, request):
+        if "prayer" in request.data:
+            return Response(
+                {"detail": "Prayer settings are written via /islamic-tools/settings/."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if "bankDetails" in request.data:
+            bank = request.data["bankDetails"]
+            allowed = {"bankName", "accountName", "accountNo", "branch", "verify"}
+            if not isinstance(bank, dict) or not set(bank) <= allowed:
+                return Response(
+                    {"detail": "bankDetails must contain only bankName/accountName/accountNo/branch/verify."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            SiteSetting.objects.update_or_create(
+                key="bank_details", defaults={"value": bank}
+            )
         if "publishTotals" in request.data:
             SiteSetting.objects.update_or_create(
                 key="publish_totals",
@@ -304,7 +329,7 @@ class AdminSettingsView(APIView):
                 "publishTotals": bool(get_setting("publish_totals", False)),
                 "officeNote": get_setting(
                     "office_note",
-                    {"bn": "[কার্যালয়ের সময় ও ফোন যাচাই প্রয়োজন]", "en": "[Office hours & phone to be verified]"},
+                    {"bn": "", "en": ""},
                 ),
             }
         )

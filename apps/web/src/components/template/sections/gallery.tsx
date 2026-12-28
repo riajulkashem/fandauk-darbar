@@ -6,31 +6,62 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { Locale } from '@/i18n/routing';
-import {
-  AUDIO_TRACKS,
-  BOOKS,
-  GALLERY,
-  GCAT,
-  GCATCLS,
-} from '@/lib/template-data';
+import { GALLERY, GCAT, GCATCLS } from '@/lib/template-data';
+import type {
+  GalleryAudioTrack,
+  GalleryBook,
+  GalleryMediaContent,
+} from '@/features/content/types';
 import { bnD, loc } from '@/lib/template';
 import { withLocale } from '@/lib/utils';
 import { BookCover, GalleryArt } from '../art';
-import { SecHead, TemplateModal } from '../primitives';
+import { SecHead, SectionEmpty, TemplateModal } from '../primitives';
 import { TplIcon } from '../tpl-icon';
 
-type GalleryItem = (typeof GALLERY)[number];
-type Book = (typeof BOOKS)[number];
+type GalleryItem = (typeof GALLERY)[number] & {
+  fileUrl?: string;
+  kind?: string;
+  durationLabel?: string;
+};
+
+/** Real uploaded media when present; generated art only as fallback. */
+function GalleryMediaArt({ item, large = false }: { item: GalleryItem; large?: boolean }) {
+  if (item.fileUrl && item.kind === 'video') {
+    return (
+      <video
+        src={item.fileUrl}
+        className="h-full w-full object-cover"
+        controls={large}
+        muted={!large}
+        playsInline
+        preload="metadata"
+      />
+    );
+  }
+  if (item.fileUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- API/media-hosted upload
+      <img src={item.fileUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+    );
+  }
+  return <GalleryArt kind={item.art} seed={large ? `${item.id}L` : item.id} />;
+}
 
 export function GallerySection({
   locale,
   standalone = false,
   items,
+  heading,
+  media,
 }: {
   locale: Locale;
   standalone?: boolean;
   /** API mode: repository albums flattened to template tiles. */
   items?: GalleryItem[];
+  /** CMS section heading (section_headings setting). */
+  heading: Record<Locale, string>;
+  /** CMS books & audio document (backend `gallery_media` setting). */
+  media: GalleryMediaContent;
 }) {
   const galleryList = items ?? GALLERY;
   const L = (v: string | { bn: string; en: string }) => loc(v, locale);
@@ -38,7 +69,7 @@ export function GallerySection({
   const [mediaTab, setMediaTab] = useState<'books' | 'audio'>('books');
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [excerptBook, setExcerptBook] = useState<Book | null>(null);
+  const [excerptBook, setExcerptBook] = useState<GalleryBook | null>(null);
   const [excerptPage, setExcerptPage] = useState(0);
   const [playerState, setPlayerState] = useState({
     index: 0,
@@ -86,12 +117,13 @@ export function GallerySection({
 
   const excerptPages = excerptBook
     ? locale === 'bn'
-      ? excerptBook.ex.map((p) => p.bn)
-      : excerptBook.ex.map((p) => p.en)
+      ? excerptBook.excerpts.map((p) => p.bn)
+      : excerptBook.excerpts.map((p) => p.en)
     : [];
   const excerptP = excerptBook
     ? Math.min(excerptPage, excerptPages.length - 1)
     : 0;
+  const hasSynthTrack = media.tracks.some((t) => !t.fileUrl);
 
   return (
     <section id="sec-gallery" className="sec-pad">
@@ -100,10 +132,7 @@ export function GallerySection({
           n={7}
           locale={locale}
           fullPageHref={standalone ? undefined : withLocale(locale, '/gallery')}
-          title={L({
-            bn: 'গ্যালারি, বয়ান ও প্রকাশনা',
-            en: 'Gallery, Bayan & Publications',
-          })}
+          title={L(heading)}
         />
 
         <div
@@ -124,6 +153,7 @@ export function GallerySection({
           ))}
         </div>
 
+        {galleryList.length === 0 ? <SectionEmpty locale={locale} /> : null}
         <div
           id="gallery-grid"
           className="mb-10 grid grid-cols-2 gap-4 lg:grid-cols-4"
@@ -137,7 +167,7 @@ export function GallerySection({
             >
               <div className="aspect-[400/280] overflow-hidden">
                 <div className="h-full w-full transition-transform duration-500 group-hover:scale-105">
-                  <GalleryArt kind={g.art} seed={g.id} />
+                  <GalleryMediaArt item={g} />
                 </div>
               </div>
               <div className="p-3">
@@ -162,20 +192,14 @@ export function GallerySection({
               onClick={() => setMediaTab('books')}
             >
               <TplIcon name="book" size={14} />{' '}
-              {L({
-                bn: 'কিতাব ও প্রকাশনা',
-                en: 'Books & Publications',
-              })}
+              {L(media.booksTab)}
             </button>
             <button
               className={`jump-pill${mediaTab === 'audio' ? ' on' : ''}`}
               onClick={() => setMediaTab('audio')}
             >
               <TplIcon name="music" size={14} />{' '}
-              {L({
-                bn: 'অডিও বয়ান ও জিকির',
-                en: 'Audio Bayan & Zikr',
-              })}
+              {L(media.audioTab)}
             </button>
           </div>
 
@@ -184,26 +208,26 @@ export function GallerySection({
               id="media-body"
               className="grid grid-cols-2 gap-4 lg:grid-cols-4"
             >
-              {BOOKS.map((b, i) => (
+              {media.books.map((b, i) => (
                 <article
-                  key={b.id}
+                  key={i}
                   className="glass card-hover flex flex-col overflow-hidden rounded-2xl"
                   data-reveal
                 >
                   <div className="aspect-[160/220] overflow-hidden">
-                    <BookCover title={L(b.t)} year={b.y} index={i} />
+                    <BookCover title={L(b.title)} year={b.year} index={i} />
                   </div>
                   <div className="flex flex-1 flex-col p-3.5">
                     <h4 className="text-[13.5px] leading-snug font-bold">
-                      {L(b.t)}
+                      {L(b.title)}
                     </h4>
                     <div className="muted mt-1 flex-1 text-[10.5px] leading-snug">
-                      {L(b.a)}
+                      {L(b.author)}
                     </div>
                     <div className="muted mt-2 flex items-center justify-between text-[10.5px]">
                       <span>
-                        {locale === 'bn' ? bnD(b.y) : b.y} •{' '}
-                        {locale === 'bn' ? bnD(b.p) : b.p}{' '}
+                        {locale === 'bn' ? bnD(b.year) : b.year} •{' '}
+                        {locale === 'bn' ? bnD(b.pages) : b.pages}{' '}
                         {L({ bn: 'পৃ.', en: 'pp.' })}
                       </span>
                     </div>
@@ -223,7 +247,7 @@ export function GallerySection({
             </div>
           ) : (
             <div id="media-body" className="space-y-3">
-              {AUDIO_TRACKS.map((t, i) => {
+              {media.tracks.map((t: GalleryAudioTrack, i) => {
                 const active =
                   playerState.playing && playerState.index === i;
                 const selected = playerState.index === i;
@@ -258,7 +282,12 @@ export function GallerySection({
                     </button>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-[14.5px] font-bold">
-                        {L(t.t)}
+                        {L(t.title)}
+                        {t.fileUrl ? (
+                          <span className="chip cat-gold">
+                            {L({ bn: 'রেকর্ডিং', en: 'Recording' })}
+                          </span>
+                        ) : null}
                         {selected ? (
                           <span className="chip cat-gold">
                             {playerState.playing
@@ -268,7 +297,7 @@ export function GallerySection({
                         ) : null}
                       </div>
                       <div className="muted mt-0.5 text-[12px]">
-                        {L(t.d)}
+                        {L(t.desc)}
                       </div>
                     </div>
                     <div
@@ -284,6 +313,7 @@ export function GallerySection({
                   </div>
                 );
               })}
+              {hasSynthTrack ? (
               <div className="glass-soft muted flex gap-2.5 rounded-2xl p-4 text-[12px]">
                 <TplIcon
                   name="info"
@@ -292,11 +322,12 @@ export function GallerySection({
                 />
                 <span>
                   {L({
-                    bn: 'এই জিকির-অ্যাম্বিয়েন্স Web Audio API দিয়ে সরাসরি সংশ্লেষিত হয় — কোনো অডিও ফাইল লাগে না। নিচের প্লেয়ার বার থেকে যেকোনো সময় চালু/বন্ধ করুন।',
-                    en: 'This zikr ambience is synthesised live with the Web Audio API — no audio files needed. Start or stop it anytime from the bottom player bar.',
+                    bn: 'চিহ্নিত জিকির-অ্যাম্বিয়েন্স Web Audio API দিয়ে সরাসরি সংশ্লেষিত হয় — কোনো অডিও ফাইল লাগে না। নিচের প্লেয়ার বার থেকে যেকোনো সময় চালু/বন্ধ করুন।',
+                    en: 'The zikr ambience tracks are synthesised live with the Web Audio API — no audio files needed. Start or stop them anytime from the bottom player bar.',
                   })}
                 </span>
               </div>
+              ) : null}
             </div>
           )}
         </div>
@@ -315,10 +346,7 @@ export function GallerySection({
               style={{ border: '1px solid var(--glass-border)' }}
             >
               <div className="aspect-[400/280]">
-                <GalleryArt
-                  kind={lightboxItem.art}
-                  seed={lightboxItem.id + 'L'}
-                />
+                <GalleryMediaArt item={lightboxItem} large />
               </div>
             </div>
             <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
@@ -374,18 +402,18 @@ export function GallerySection({
                 style={{ border: '1px solid var(--glass-border)' }}
               >
                 <BookCover
-                  title={L(excerptBook.t)}
-                  year={excerptBook.y}
-                  index={BOOKS.indexOf(excerptBook)}
+                  title={L(excerptBook.title)}
+                  year={excerptBook.year}
+                  index={Math.max(0, media.books.indexOf(excerptBook))}
                 />
               </div>
               <div>
                 <h2 className="text-lg leading-snug font-bold">
-                  {L(excerptBook.t)}
+                  {L(excerptBook.title)}
                 </h2>
                 <div className="muted mt-1 text-[12px]">
-                  {L(excerptBook.a)} •{' '}
-                  {locale === 'bn' ? bnD(excerptBook.y) : excerptBook.y}
+                  {L(excerptBook.author)} •{' '}
+                  {locale === 'bn' ? bnD(excerptBook.year) : excerptBook.year}
                 </div>
                 <span className="chip cat-gold mt-2">
                   {L({ bn: 'নির্বাচিত অংশ', en: 'Excerpt' })}{' '}

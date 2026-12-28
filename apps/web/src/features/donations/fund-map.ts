@@ -1,4 +1,4 @@
-import type { DonationPurposeId } from './types';
+import { DONATION_PURPOSE_IDS, type DonationPurposeId } from './types';
 import { METHODS, type FUNDS } from '@/lib/template-data';
 import type { Locale } from '@/i18n/routing';
 
@@ -30,6 +30,21 @@ export function methodLabel(raw: string | undefined): string {
   );
   return hit ? hit.id : raw;
 }
+
+/** Purpose-specific receipt labels (mirrors the backend
+ *  PURPOSE_CATEGORY) — a safar receipt must not say "Mahfil fund". */
+export const PURPOSE_LABELS: Record<
+  (typeof DONATION_PURPOSE_IDS)[number],
+  Record<'bn' | 'en', string>
+> = {
+  orphanage: { bn: 'এতিমখানা দান', en: 'Orphanage donation' },
+  hafizi: { bn: 'হাফিজিয়া মাদ্রাসা দান', en: 'Hafizi Madrasa donation' },
+  alia: { bn: 'আলিয়া মাদ্রাসা দান', en: 'Alia Madrasa donation' },
+  complex: { bn: 'কমপ্লেক্স প্রকল্প দান', en: 'Complex project donation' },
+  mahfil: { bn: 'মাহফিল দান', en: 'Mahfil donation' },
+  safar: { bn: 'সফর ফি', en: 'Safar fee' },
+  general: { bn: 'সাধারণ দান', en: 'General donation' },
+};
 
 /** Raw order status ('success'/'Verified'/…) → localized label. */
 export function statusLabel(raw: string, locale: Locale): string {

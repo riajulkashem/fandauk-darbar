@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { MembershipSectionCopyForm } from '@/features/admin/components/admin-forms';
 import { TableFilter } from '@/features/admin/components/table-filter';
 import {
   AdminPageHeader,
@@ -41,11 +42,15 @@ export default async function AdminMembersPage({
     );
   }
 
-  const persons = await adminRepository.persons(role);
-  const committees = await adminRepository.committees(role);
-  const projects = await adminRepository.complexProjects();
+  const [persons, committees, projects, membershipSection] = await Promise.all([
+    adminRepository.persons(role),
+    adminRepository.committees(role),
+    adminRepository.complexProjects(),
+    adminRepository.membershipSection(role),
+  ]);
   const projectName = (id: string) =>
     projects.find((p) => p.id === id)?.name ?? null;
+  const personName = (id: string) => persons.find((p) => p.id === id)?.name ?? null;
   const showTotals = role !== 'donor_member';
 
   return (
@@ -54,6 +59,8 @@ export default async function AdminMembersPage({
         title={t('members.title')}
         summary={role === 'donor_member' ? t('dashboard.donorNote') : undefined}
       />
+
+      {membershipSection ? <MembershipSectionCopyForm initial={membershipSection} /> : null}
 
       {showTotals ? (
         <SectionCard title={t('members.title')}>
@@ -143,7 +150,7 @@ export default async function AdminMembersPage({
               <tbody>
                 {committees.flatMap((c) =>
                   c.members.map((m) => {
-                    const person = adminRepository.personName(m.personId);
+                    const person = personName(m.personId);
                     return (
                       <tr key={`${c.id}-${m.personId}`} data-status="">
                         <td className="font-semibold">

@@ -7,6 +7,7 @@ import {
 } from '@/features/admin/components/admin-ui';
 import { VerifyTag } from '@/components/ui/verify-tag';
 import {
+  BankDetailsForm,
   NisabForm,
   PrayerSettingsForm,
   PublishTotalsForm,
@@ -71,16 +72,16 @@ export default async function AdminSettingsPage({
           <dl className="grid gap-4 text-sm sm:grid-cols-3">
             <div>
               <dt className="muted text-[12px] font-bold">{t('settings.goldPerGram')}</dt>
-              <dd className="mt-1 font-semibold tabular-nums">{taka(prayer.nisab.goldPerGram)}</dd>
+              <dd className="mt-1 font-semibold tabular-nums">{prayer.nisab.goldPerGram != null ? taka(prayer.nisab.goldPerGram) : '—'}</dd>
             </div>
             <div>
               <dt className="muted text-[12px] font-bold">{t('settings.silverPerGram')}</dt>
-              <dd className="mt-1 font-semibold tabular-nums">{taka(prayer.nisab.silverPerGram)}</dd>
+              <dd className="mt-1 font-semibold tabular-nums">{prayer.nisab.silverPerGram != null ? taka(prayer.nisab.silverPerGram) : '—'}</dd>
             </div>
             <div>
               <dt className="muted text-[12px] font-bold">{t('settings.updatedOn')}</dt>
               <dd className="mt-1 font-semibold">
-                {formatDate(locale, new Date(`${prayer.nisab.updatedOnISO}T00:00:00+06:00`))}
+                {prayer.nisab.updatedOnISO ? formatDate(locale, new Date(`${prayer.nisab.updatedOnISO}T00:00:00+06:00`)) : '—'}
               </dd>
             </div>
           </dl>
@@ -96,31 +97,24 @@ export default async function AdminSettingsPage({
           <dl className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
             <div>
               <dt className="muted text-[12px] font-bold">{t('settings.bankName')}</dt>
-              <dd className="mt-1">{pickLocalized(bank.bankName, locale)}</dd>
+              <dd className="mt-1">{pickLocalized(bank.bankName, locale) || '—'}</dd>
             </div>
             <div>
               <dt className="muted text-[12px] font-bold">{t('settings.accountName')}</dt>
-              <dd className="mt-1">{pickLocalized(bank.accountName, locale)}</dd>
+              <dd className="mt-1">{pickLocalized(bank.accountName, locale) || '—'}</dd>
             </div>
             <div>
               <dt className="muted text-[12px] font-bold">{t('settings.accountNo')}</dt>
-              <dd className="mt-1 tabular-nums">{bank.accountNo}</dd>
+              <dd className="mt-1 tabular-nums">{bank.accountNo || '—'}</dd>
             </div>
             <div>
               <dt className="muted text-[12px] font-bold">{t('settings.branch')}</dt>
-              <dd className="mt-1">{pickLocalized(bank.branch, locale)}</dd>
+              <dd className="mt-1">{pickLocalized(bank.branch, locale) || '—'}</dd>
             </div>
           </dl>
+          <BankDetailsForm initial={bank} />
         </SectionCard>
       ) : null}
-
-      <SectionCard title={t('settings.contactTitle')}>
-        <p className="text-sm">
-          <span className="muted font-bold">{t('settings.officeNote')}: </span>
-          {settings ? pickLocalized(settings.officeNote, locale) : '—'}
-          <VerifyTag locale={locale} />
-        </p>
-      </SectionCard>
     </section>
   );
 }

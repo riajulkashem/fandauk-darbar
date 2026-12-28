@@ -108,6 +108,9 @@ def get_token(force: bool = False) -> dict:
 # ----------------------------------------------------------------------
 def initiate_payment(donation, *, return_url: str, cancel_url: str, client_ip: str = "") -> dict:
     """POST /secret-pay. Returns {checkout_url, sp_order_id, raw}."""
+    if not donation.mobile:
+        # Never send a fabricated customer identity to the real gateway.
+        raise ShurjoPayError("Donor mobile number is required to start payment.")
     auth = get_token()
     fields = {
         "prefix": getattr(settings, "SHURJOPAY_PREFIX", "sp"),
@@ -124,8 +127,8 @@ def initiate_payment(donation, *, return_url: str, cancel_url: str, client_ip: s
         "customer_address": "Fandauk, Nasirnagar, Brahmanbaria",
         "customer_city": "Brahmanbaria",
         "customer_country": "BD",
-        "customer_phone": donation.mobile or "01700000000",
-        "customer_email": donation.email or "donor@example.com",
+        "customer_phone": donation.mobile,
+        "customer_email": donation.email or "",
         "client_ip": client_ip or "127.0.0.1",
         "value1": donation.purpose,
         "value2": str(donation.id),

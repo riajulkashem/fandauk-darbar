@@ -23,9 +23,11 @@ def _client_for(email, role, person=None):
 
 @pytest.mark.django_db
 def test_trip_counts_are_derived_from_participants():
+    # The stored registered_count/collected columns were removed
+    # (safar/0007): the API derives both from participant rows only.
     trip = SafarTrip.objects.create(
         slug="mushapur-2026", destination_bn="মুছাপুর", destination_en="Mushapur",
-        status="upcoming", registered_count=999, collected=Decimal(999999),
+        status="upcoming",
         cost_amount=Decimal(4500), capacity=52,
     )
     person = Person.objects.create(

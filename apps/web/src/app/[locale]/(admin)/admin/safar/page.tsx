@@ -7,7 +7,7 @@ import {
   TableWrap,
 } from '@/features/admin/components/admin-ui';
 import { VerifyTag } from '@/components/ui/verify-tag';
-import { ParticipantCreateForm } from '@/features/admin/components/admin-forms';
+import { ParticipantCreateForm, SafarItineraryForm } from '@/features/admin/components/admin-forms';
 import { adminRepository, moduleBlocked } from '@/features/admin/repository';
 import { getCurrentAdminRole } from '@/features/admin/session';
 import { canViewFinance } from '@/features/admin/access';
@@ -33,6 +33,9 @@ export default async function AdminSafarPage({
 
   const trips = await adminRepository.safars(role);
   const hidePayments = !canViewFinance(role);
+  const persons = await adminRepository.persons(role);
+  const personName = (id: string) =>
+    persons.find((p) => p.id === id)?.name ?? null;
   const taka = (n: number) => `৳ ${formatMoney(locale, n)}`;
   const payTone = { paid: 'ok', partial: 'warn', unpaid: 'err' } as const;
   const payLabel = {
@@ -51,7 +54,7 @@ export default async function AdminSafarPage({
               slug: trip.slug,
               label: pickLocalized(trip.destination, locale),
             }))}
-            persons={(await adminRepository.persons(role)).map((p) => ({
+            persons={persons.map((p) => ({
               code: p.id,
               label: pickLocalized(p.name, locale),
             }))}
@@ -106,7 +109,7 @@ export default async function AdminSafarPage({
                     </thead>
                     <tbody>
                       {participants.map((p) => {
-                        const person = adminRepository.personName(p.personId);
+                        const person = personName(p.personId);
                         return (
                           <tr key={p.personId} data-status={p.status}>
                             <td className="font-semibold">
@@ -165,6 +168,8 @@ export default async function AdminSafarPage({
                 ) : null}
               </div>
             ) : null}
+
+            <SafarItineraryForm slug={trip.slug} initial={trip.itinerary} />
           </SectionCard>
         </div>
       ))}

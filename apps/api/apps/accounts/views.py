@@ -1,7 +1,9 @@
 """Accounts API: funds with computed summaries + the ledger (finance only)."""
 
 import csv
+import uuid
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
@@ -66,8 +68,9 @@ class FundViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
                 qs = qs.filter(date__year=latest.year, date__month=latest.month)
 
         lines: list[tuple[str, int, bool]] = [
-            ("FANDAUK DARBAR SHARIF", 18, True),
-            (f"Monthly Accounts Report - {label}", 14, False),
+            ("ফান্দাউক দরবার শরীফ", 18, True),
+            ("FANDAUK DARBAR SHARIF", 11, False),
+            (f"মাসিক হিসাব প্রতিবেদন — Monthly Accounts Report: {label}", 13, False),
             ("", 12, False),
         ]
         income_total = Decimal(0)
@@ -87,10 +90,11 @@ class FundViewSet(ActionPermissionMixin, viewsets.ModelViewSet):
             )
         lines += [
             ("", 12, False),
-            (f"Total income: {income_total}", 13, True),
-            (f"Total expense: {expense_total}", 13, True),
-            (f"Net balance: {income_total - expense_total}", 13, True),
-            ("Totals computed from ledger entries (system-generated).", 11, False),
+            (f"মোট আয় / Total income: {income_total}", 13, True),
+            (f"মোট ব্যয় / Total expense: {expense_total}", 13, True),
+            (f"নিট জমা / Net balance: {income_total - expense_total}", 13, True),
+            ("মোট হিসাব লেজার এন্ট্রি থেকে গণনা করা (সিস্টেম কর্তৃক তৈরি)।", 10, False),
+            ("Totals computed from ledger entries (system-generated).", 10, False),
         ]
         pdf = build_pdf(lines, title=f"Monthly Report {label}")
         response = HttpResponse(pdf, content_type="application/pdf")
@@ -207,9 +211,45 @@ class LedgerEntryViewSet(
             return Response({"detail": "No file uploaded (field: file)."}, status=status.HTTP_400_BAD_REQUEST)
         if upload.size > 10 * 1024 * 1024:
             return Response({"detail": "Voucher exceeds 10 MB limit."}, status=status.HTTP_400_BAD_REQUEST)
+        # Vouchers are documents, not arbitrary uploads: PDF/PNG/JPEG/WebP
+        # only, signature-checked, stored under a generated name.
+        ext = Path(upload.name or "").suffix.lower()
+        if ext not in (".pdf", ".png", ".jpg", ".jpeg", ".webp"):
+            return Response(
+                {"detail": "Voucher must be a PDF, PNG, JPEG or WebP file."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        header = upload.read(16)
+        upload.seek(0)
+        valid_sig = header.startswith(
+            (b"%PDF-", b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")
+        ) or (header[:4] == b"RIFF" and header[8:12] == b"WEBP")
+        if not valid_sig:
+            return Response(
+                {"detail": "Voucher file signature does not match an allowed format."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        upload.name = f"{uuid.uuid4().hex}{ext}"
         entry.voucher = upload
         entry.save(update_fields=["voucher"])
         return Response(LedgerEntrySerializer(entry, context={"request": request}).data)
+
+    @action(detail=True, methods=["get"], url_path="voucher-file")
+    def voucher_file(self, request, pk=None):
+        """Stream the voucher file — finance roles only.
+
+        Raw ``/media/`` is never publicly served (a proxy exposing it
+        would leak finance documents), so voucher links point here.
+        """
+        from apps.content.views import _serve_storage_file
+
+        entry = self.get_object()
+        if not entry.voucher:
+            return Response(
+                {"detail": "No voucher attached to this entry."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return _serve_storage_file(entry.voucher, request, "application/pdf", "private")
 
     @action(detail=False, methods=["get"])
     def export(self, request):

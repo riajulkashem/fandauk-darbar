@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Script from 'next/script';
 import {
   Amiri,
   Cinzel_Decorative,
@@ -126,11 +125,19 @@ export default async function LocaleLayout({
       suppressHydrationWarning
       className={fontVars}
     >
+      {/* Template boot (fds-theme from localStorage, before paint).
+          Raw <script> in <head> of the root layout: server-rendered
+          once, never rendered by React on the client (next/script
+          inline beforeInteractive triggers React's script-tag
+          warning under Next 16 on client re-renders). */}
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('fds-theme')||'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="antialiased">
-        {/* Template boot (fds-theme from localStorage, before paint). */}
-        <Script id="fds-boot" strategy="beforeInteractive">
-          {`(function(){try{var t=localStorage.getItem('fds-theme')||'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`}
-        </Script>
         <NextIntlClientProvider locale={locale} messages={messages}>
           {children}
         </NextIntlClientProvider>

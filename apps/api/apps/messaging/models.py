@@ -76,4 +76,3 @@ class MessageDelivery(AuditedModel):
     provider_message_id = models.CharField(max_length=120, blank=True, default="")
     error = models.TextField(blank=True, default="")
     sent_at = models.DateTimeField(null=True, blank=True)
-    cost = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)

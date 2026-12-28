@@ -14,8 +14,9 @@ Demo logins (local development only):
 from datetime import date
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth.models import User
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from apps.accounts.models import Fund, LedgerEntry
@@ -39,11 +40,24 @@ from apps.members.models import (
     Membership,
     MembershipApplication,
 )
-from apps.messaging.models import Campaign, Contact
+from apps.messaging.models import Campaign, Contact, MessageDelivery
 from apps.safar.models import SafarExpense, SafarParticipant, SafarRegistration, SafarTrip
 from apps.users.models import Person, Profile, Role
 
 D = Decimal
+
+# Demo dates are anchored to the 2026-12-24 design snapshot; shift them
+# by the same offset on every seed run so the demo calendar stays
+# "current" (upcoming mahfils stay upcoming, reports stay recent).
+_SEED_ANCHOR = date(2026, 12, 24)
+
+
+def rel(value):
+    if isinstance(value, str):
+        value = date.fromisoformat(value)
+    if isinstance(value, date):
+        return value + (date.today() - _SEED_ANCHOR)
+    return value
 
 
 def bn_en(bn, en):
@@ -144,14 +158,14 @@ LEDGER = [
 
 # person_code, purpose, amount, channel_bn, channel_en, txn_ref, status, receipt_no, date, anonymous
 DONATIONS = [
-    ("p-rafikul", "hafizi", 6000, "bKash Merchant (shurjoPay)", "bKash Merchant (shurjoPay)", "SP-88190", "verified", "RCP-2026-914", "2026-12-12", False),
-    ("demo-donor", "orphanage", 5000, "Islami Bank PLC", "Islami Bank PLC", "IBB-4471", "verified", "RCP-2026-901", "2026-12-10", False),
-    ("p-selim", "complex", 10000, "bKash Merchant (shurjoPay)", "bKash Merchant (shurjoPay)", "SP-88213", "pending", None, "2026-12-12", False),
-    (None, "general", 2000, "Nagad Merchant", "Nagad Merchant", "NGD-90334", "pending", None, "2026-12-11", True),
-    ("p-ayesha", "mahfil", 1500, "Rocket", "Rocket", "RKT-77120", "pending", None, "2026-12-11", False),
+    ("p-rafikul", "hafizi", 6000, "shurjoPay", "shurjoPay", "SP-88190", "verified", "RCP-2026-914", "2026-12-12", False),
+    ("demo-donor", "orphanage", 5000, "Bank transfer", "Bank transfer", "IBB-4471", "verified", "RCP-2026-901", "2026-12-10", False),
+    ("p-selim", "complex", 10000, "shurjoPay", "shurjoPay", "SP-88213", "pending", None, "2026-12-12", False),
+    (None, "general", 2000, "shurjoPay", "shurjoPay", "NGD-90334", "pending", None, "2026-12-11", True),
+    ("p-ayesha", "mahfil", 1500, "shurjoPay", "shurjoPay", "RKT-77120", "pending", None, "2026-12-11", False),
     ("p-abdullah", "alia", 3000, "Card (shurjoPay)", "Card (shurjoPay)", "SP-87901", "verified", "RCP-2026-877", "2026-12-06", False),
-    ("p-nurul", "orphanage", 10000, "Islami Bank PLC", "Islami Bank PLC", "IBB-4390", "verified", "RCP-2026-860", "2026-12-02", False),
-    ("p-tanvir", "general", 500, "bKash Merchant (shurjoPay)", "bKash Merchant (shurjoPay)", "SP-87877", "failed", None, "2026-12-01", False),
+    ("p-nurul", "orphanage", 10000, "Bank transfer", "Bank transfer", "IBB-4390", "verified", "RCP-2026-860", "2026-12-02", False),
+    ("p-tanvir", "general", 500, "shurjoPay", "shurjoPay", "SP-87877", "failed", None, "2026-12-01", False),
     ("p-kamal", "hafizi", 4000, "ব্যাংক ট্রান্সফার", "Bank transfer", "BNK-SLIP-12", "pending", None, "2026-12-09", False),
 ]
 
@@ -178,25 +192,25 @@ MAHFILS = [
     ("m-weekly-milad", "slot-dec-weekly", "weekly", "brahmanbaria", ("ব্রাহ্মণবাড়িয়া", "Brahmanbaria"), "2026-12-17", "8:00 PM",
      ("সাপ্তাহিক মিলাদ মাহফিল (বৃহস্পতিবার)", "Weekly Milad Mahfil (Thursday)"), ("দরবার শরীফ", "Darbar Sharif"), "requested", True),
     ("m-weekly-2", "slot-dec-weekly-2", "weekly", "cumilla", ("কুমিল্লা", "Cumilla"), "2026-12-24", "8:00 PM",
-     ("সাপ্তাহিক মিলাদ মাহফিল (বৃহস্পতিবার)", "Weekly Milad Mahfil (Thursday)"), ("[স্থান যাচাই প্রয়োজন]", "[Venue to be verified]"), "open", True),
-    ("m-annual-isale-sawab", "slot-isale-sawab", "annual", "brahmanbaria", ("ব্রাহ্মণবাড়িয়া", "Brahmanbaria"), "2027-02-26", "[সময় যাচাই প্রয়োজন]",
+     ("সাপ্তাহিক মিলাদ মাহফিল (বৃহস্পতিবার)", "Weekly Milad Mahfil (Thursday)"), ("ফান্দাউক দরবার শরীফ", "Fandauk Darbar Sharif"), "open", True),
+    ("m-annual-isale-sawab", "slot-isale-sawab", "annual", "brahmanbaria", ("ব্রাহ্মণবাড়িয়া", "Brahmanbaria"), "2027-02-26", "বাদ আসর",
      ("বার্ষিক ইসালে সাওয়াব মাহফিল (ফাল্গুনের শেষ শুক্রবার)", "Annual Isale Sawab Mahfil (last Friday of Falgun)"), ("দরবার শরীফ প্রাঙ্গণ", "Darbar Sharif premises"), "booked", True),
     ("m-monthly-jan", None, "monthly", "brahmanbaria", ("ব্রাহ্মণবাড়িয়া", "Brahmanbaria"), "2027-01-16", "3:00 PM",
      ("মাসিক মাহফিল ও জিকির মজলিস", "Monthly Mahfil & Zikir Majlis"), ("দরবার শরীফ প্রাঙ্গণ", "Darbar Sharif premises"), "booked", False),
     ("m-special-dec", "slot-dec-special", "other", "dhaka", ("ঢাকা", "Dhaka"), "2026-12-28", "6:00 PM",
-     ("বিশেষ মিলাদ ও দোয়া মাহফিল", "Special Milad & Dua Mahfil"), ("[স্থান যাচাই প্রয়োজন]", "[Venue to be verified]"), "requested", False),
+     ("বিশেষ মিলাদ ও দোয়া মাহফিল", "Special Milad & Dua Mahfil"), ("ফান্দাউক দরবার শরীফ", "Fandauk Darbar Sharif"), "requested", False),
     ("m-past-nov", None, "monthly", "brahmanbaria", ("ব্রাহ্মণবাড়িয়া", "Brahmanbaria"), "2026-11-20", "3:00 PM",
      ("মাসিক মাহফিল ও জিকির মজলিস", "Monthly Mahfil & Zikir Majlis"), ("দরবার শরীফ প্রাঙ্গণ", "Darbar Sharif premises"), "completed", False),
     ("m-past-oct", None, "monthly", "brahmanbaria", ("ব্রাহ্মণবাড়িয়া", "Brahmanbaria"), "2026-10-17", "3:00 PM",
      ("মাসিক মাহফিল ও জিকির মজলিস", "Monthly Mahfil & Zikir Majlis"), ("দরবার শরীফ প্রাঙ্গণ", "Darbar Sharif premises"), "completed", False),
     ("m-past-aug", None, "monthly", "sylhet", ("সিলেট", "Sylhet"), "2026-08-21", "4:00 PM",
-     ("মাসিক মাহফিল (সিলেট)", "Monthly Mahfil (Sylhet)"), ("[স্থান যাচাই প্রয়োজন]", "[Venue to be verified]"), "completed", False),
+     ("মাসিক মাহফিল (সিলেট)", "Monthly Mahfil (Sylhet)"), ("ফান্দাউক দরবার শরীফ", "Fandauk Darbar Sharif"), "completed", False),
     ("m-weekly-jan", "slot-jan-weekly", "weekly", "cumilla", ("কুমিল্লা", "Cumilla"), "2027-01-08", "8:00 PM",
-     ("সাপ্তাহিক মিলাদ মাহফিল (বৃহস্পতিবার)", "Weekly Milad Mahfil (Thursday)"), ("[স্থান যাচাই প্রয়োজন]", "[Venue to be verified]"), "open", True),
+     ("সাপ্তাহিক মিলাদ মাহফিল (বৃহস্পতিবার)", "Weekly Milad Mahfil (Thursday)"), ("ফান্দাউক দরবার শরীফ", "Fandauk Darbar Sharif"), "open", True),
     ("m-monthly-feb", None, "monthly", "brahmanbaria", ("ব্রাহ্মণবাড়িয়া", "Brahmanbaria"), "2027-02-20", "3:00 PM",
      ("মাসিক মাহফিল ও জিকির মজলিস", "Monthly Mahfil & Zikir Majlis"), ("দরবার শরীফ প্রাঙ্গণ", "Darbar Sharif premises"), "booked", False),
     ("m-annual-mar", "slot-annual-2027", "annual", "dhaka", ("ঢাকা", "Dhaka"), "2027-03-05", "9:00 AM",
-     ("বার্ষিক ওয়াজ মাহফিল", "Annual Waz Mahfil"), ("[স্থান যাচাই প্রয়োজন]", "[Venue to be verified]"), "open", False),
+     ("বার্ষিক ওয়াজ মাহফিল", "Annual Waz Mahfil"), ("ফান্দাউক দরবার শরীফ", "Fandauk Darbar Sharif"), "open", False),
     ("m-other-jan", "slot-jan-special", "other", "brahmanbaria", ("ব্রাহ্মণবাড়িয়া", "Brahmanbaria"), "2027-01-25", "6:00 PM",
      ("বিশেষ দোয়া মাহফিল", "Special Dua Mahfil"), ("দরবার শরীফ", "Darbar Sharif"), "requested", False),
 ]
@@ -215,6 +229,11 @@ class Command(BaseCommand):
     help = "Seed the fictional demo dataset (dev only)."
 
     def handle(self, *args, **options):
+        if not settings.DEBUG:
+            raise CommandError(
+                "seed_demo is disabled when DEBUG=False (it creates known-credential "
+                "demo accounts). Run it only against a local development database."
+            )
         persons = self._persons()
         users = self._users(persons)
         self._funds()
@@ -285,10 +304,15 @@ class Command(BaseCommand):
 
     def _ledger(self, recorded_by):
         for _id, d, fund_code, kind, cat, desc, amount, source_type, ref in LEDGER:
-            LedgerEntry.objects.get_or_create(
-                fund__code=fund_code, date=d, kind=kind, amount=D(amount), source_ref=ref,
+            # Identity: (fund, kind, source) — date stays in defaults so
+            # re-seeding refreshes the shifted demo dates instead of
+            # duplicating rows.
+            LedgerEntry.objects.update_or_create(
+                fund__code=fund_code, kind=kind, source_ref=ref,
                 source_type=source_type,
                 defaults={
+                    "date": rel(d),
+                    "amount": D(amount),
                     "fund": Fund.objects.get(code=fund_code),
                     "category_bn": cat[0], "category_en": cat[1],
                     "description_bn": desc[0], "description_en": desc[1],
@@ -311,7 +335,7 @@ class Command(BaseCommand):
                     "amount": D(amount),
                     "channel_bn": cbn,
                     "channel_en": cen,
-                    "channel_code": cbn,
+                    "channel_code": "bank" if cen == "Bank transfer" else "shurjopay",
                     "status": status_name,
                     "date": d,
                 },
@@ -319,7 +343,7 @@ class Command(BaseCommand):
             PaymentTransaction.objects.get_or_create(
                 donation=donation, provider_txn_id=txn_ref,
                 defaults={
-                    "provider": "bank" if "ব্যাংক" in cbn else "shurjopay",
+                    "provider": "bank" if cen == "Bank transfer" else "shurjopay",
                     "status": "success" if status_name == "verified" else (
                         "failed" if status_name == "failed" else "initiated"
                     ),
@@ -389,7 +413,7 @@ class Command(BaseCommand):
                 defaults={
                     "title_bn": title[0], "title_en": title[1], "type": typ,
                     "district_code": dcode, "district_bn": dist[0], "district_en": dist[1],
-                    "date": d, "venue_bn": venue[0], "venue_en": venue[1],
+                    "date": rel(d), "venue_bn": venue[0], "venue_en": venue[1],
                     "time_label": time_label, "status": status_name, "verify": verify,
                 },
             )
@@ -453,7 +477,7 @@ class Command(BaseCommand):
                 slug=slug,
                 defaults={
                     "kind": "notice", "status": "published", "published_at": timezone.now(),
-                    "date": notice_dates.get(slug),
+                    "date": rel(notice_dates.get(slug)),
                     "category": cat, "pinned": pinned, "sort_order": idx,
                     "date_label_bn": dl[0], "date_label_en": dl[1],
                     "title_bn": title[0], "title_en": title[1],
@@ -467,7 +491,7 @@ class Command(BaseCommand):
             defaults={
                 "kind": "blog", "status": "published", "published_at": timezone.now(),
                 "category": "general", "pinned": False, "sort_order": 0,
-                "date": date(2026, 12, 10),
+                "date": rel(date(2026, 12, 10)),
                 "date_label_bn": "১০ ডিসেম্বর ২০২৬", "date_label_en": "10 December 2026",
                 "title_bn": "শীতকালীন সহায়তা কার্যক্রমের প্রস্তুতি",
                 "title_en": "Preparing the winter assistance program",
@@ -532,18 +556,18 @@ class Command(BaseCommand):
             },
             "contact_info": {
                 "address": {"bn": "ফান্দাউক, নাসিরনগর, ব্রাহ্মণবাড়িয়া", "en": "Fandauk, Nasirnagar, Brahmanbaria"},
-                "phones": ["[ফোন নম্বর শীঘ্রই যুক্ত হবে]", "[আরেকটি নম্বর শীঘ্রই যুক্ত হবে]"],
+                "phones": [],
                 "phonesNeedVerification": True,
-                "email": {"bn": "[ইমেইল শীঘ্রই যুক্ত হবে]", "en": "[Email coming soon]"},
-                "officeHours": {"bn": "[কার্যালয়ের সময় শীঘ্রই যুক্ত হবে]", "en": "[Office hours coming soon]"},
+                "email": {"bn": "", "en": ""},
+                "officeHours": {"bn": "", "en": ""},
                 "officeHoursNeedVerification": True,
                 "mapQuery": "Fandauk, Nasirnagar, Brahmanbaria",
             },
             "bank_details": {
-                "bankName": {"bn": "[ব্যাংকের নাম যাচাই প্রয়োজন]", "en": "[Bank name to be verified]"},
-                "accountName": {"bn": "[হিসাবের নাম যাচাই প্রয়োজন]", "en": "[Account name to be verified]"},
-                "accountNo": "[0000 0000 0000]",
-                "branch": {"bn": "[শাখা যাচাই প্রয়োজন]", "en": "[Branch to be verified]"},
+                "bankName": {"bn": "", "en": ""},
+                "accountName": {"bn": "", "en": ""},
+                "accountNo": "",
+                "branch": {"bn": "", "en": ""},
                 "verify": True,
             },
             "about_content": {
@@ -596,7 +620,7 @@ class Command(BaseCommand):
                           "en": "Fandauk Madinat-ul-Ulum Hafizia Madrasa was founded."}},
             ],
             "publish_totals": False,
-            "office_note": {"bn": "[কার্যালয়ের সময় ও ফোন যাচাই প্রয়োজন]", "en": "[Office hours & phone to be verified]"},
+            "office_note": {"bn": "", "en": ""},
         }
         for key, value in settings_data.items():
             SiteSetting.objects.update_or_create(key=key, defaults={"value": value})
@@ -670,15 +694,15 @@ class Command(BaseCommand):
             ("sample-activity-1", "village", ("গ্রামভিত্তিক সভা — কেন্দ্রীয় পাড়া", "Village meeting — central para"),
              ("আগামী শুক্রবার, বাদ জুমা", "Next Friday, after Jumu'ah"), ("দরবার শরীফ", "Darbar Sharif"), None),
             ("sample-activity-2", "village", ("গ্রামভিত্তিক সভা — উত্তর পাড়া", "Village meeting — north para"),
-             ("আগামী শনিবার, বাদ মাগরিব", "Next Saturday, after Maghrib"), ("[স্থান যাচাই প্রয়োজন]", "[Venue to be verified]"), None),
+             ("আগামী শনিবার, বাদ মাগরিব", "Next Saturday, after Maghrib"), ("ফান্দাউক দরবার শরীফ", "Fandauk Darbar Sharif"), None),
             ("sample-activity-3", "darbar", ("মাহফিল প্রস্তুতি কার্যক্রম", "Mahfil preparation activities"),
              ("প্রতিদিন বিকেল থেকে", "Daily from afternoon"), ("দরবার শরীফ প্রাঙ্গণ", "Darbar Sharif premises"), None),
             ("sample-activity-4", "recurring", ("দ্বিমাসিক জিকির মজলিস", "Bimonthly zikir majlis"),
              ("মাসের দ্বিতীয় বৃহস্পতিবার", "Second Thursday of the month"), ("দরবার শরীফ প্রাঙ্গণ", "Darbar Sharif premises"), ("দ্বিমাসিক", "Bimonthly")),
             ("sample-activity-5", "recurring", ("ত্রৈমাসিক পর্যালোচনা সভা", "Quarterly review meeting"),
-             ("ত্রৈমাসিকের শেষ শুক্রবার", "Last Friday of the quarter"), ("[স্থান যাচাই প্রয়োজন]", "[Venue to be verified]"), ("ত্রৈমাসিক", "Quarterly")),
+             ("ত্রৈমাসিকের শেষ শুক্রবার", "Last Friday of the quarter"), ("ফান্দাউক দরবার শরীফ", "Fandauk Darbar Sharif"), ("ত্রৈমাসিক", "Quarterly")),
             ("sample-activity-6", "village", ("গ্রামভিত্তিক সভা — দক্ষিণ পাড়া", "Village meeting — south para"),
-             ("আগামী রবিবার, বাদ আসর", "Next Sunday, after Asr"), ("[স্থান যাচাই প্রয়োজন]", "[Venue to be verified]"), None),
+             ("আগামী রবিবার, বাদ আসর", "Next Sunday, after Asr"), ("ফান্দাউক দরবার শরীফ", "Fandauk Darbar Sharif"), None),
             ("sample-activity-7", "darbar", ("দরবার পরিষ্কার-পরিচ্ছন্নতা কার্যক্রম", "Darbar cleaning activity"),
              ("প্রতি শুক্রবার সকাল ৯টা", "Every Friday at 9 AM"), ("দরবার শরীফ প্রাঙ্গণ", "Darbar Sharif premises"), None),
             ("sample-activity-8", "recurring", ("মাসিক পর্যালোচনা সভা", "Monthly review meeting"),
@@ -698,17 +722,17 @@ class Command(BaseCommand):
             ("mushapur", "upcoming", ("মুছাপুর", "Mushapur"),
              ("[তারিখ শীঘ্রই ঘোষণা হবে]", "[Date to be announced]"),
              ("ফান্দাউক থেকে মুছাপুর (যাতায়াতের ব্যবস্থা যাচাই প্রয়োজন)", "Fandauk to Mushapur (transport to be verified)"),
-             ("[খরচ যাচাই প্রয়োজন]", "[Cost to be verified]"), ("[আসন সংখ্যা যাচাই প্রয়োজন]", "[Seat count to be verified]"),
+             ("খরচ জানতে যোগাযোগ করুন", "Contact office for cost"), ("আসন জানতে যোগাযোগ করুন", "Contact office for seats"),
              ("সফরে অংশগ্রহণে আগ্রহীদের নিবন্ধনের অনুরোধ পাঠান। নিশ্চিতকরণের জন্য দরবার থেকে কল করা হবে।",
-              "Those wishing to join the safar are requested to register. The Darbar will call to confirm."), True, 45, 28, 27000),
+              "Those wishing to join the safar are requested to register. The Darbar will call to confirm."), True, 45),
             ("mushapur-2025", "past", ("মুছাপুর", "Mushapur"),
              ("২০২৫ [সঠিক তারিখ যাচাই প্রয়োজন]", "2025 [exact date to be verified]"),
              ("ফান্দাউক থেকে মুছাপুর", "Fandauk to Mushapur"),
-             ("[খরচ যাচাই প্রয়োজন]", "[Cost to be verified]"), ("[আসন সংখ্যা যাচাই প্রয়োজন]", "[Seat count to be verified]"),
-             ("২০২৫ সালের সফর সম্পন্ন হয়েছে।", "The 2025 safar has been completed."), True, 52, 52, 78000),
+             ("খরচ জানতে যোগাযোগ করুন", "Contact office for cost"), ("আসন জানতে যোগাযোগ করুন", "Contact office for seats"),
+             ("২০২৫ সালের সফর সম্পন্ন হয়েছে।", "The 2025 safar has been completed."), True, 52),
         ]
         trip_objs = {}
-        for slug, status_name, dest, dl, route, cost, seats, note, verify, expected, registered, collected in trips:
+        for slug, status_name, dest, dl, route, cost, seats, note, verify, expected in trips:
             trip, _ = SafarTrip.objects.update_or_create(
                 slug=slug,
                 defaults={
@@ -719,7 +743,9 @@ class Command(BaseCommand):
                     "seats_label_bn": seats[0], "seats_label_en": seats[1],
                     "note_bn": note[0], "note_en": note[1],
                     "status": status_name, "verify": verify,
-                    "expected_count": expected, "registered_count": registered, "collected": D(collected),
+                    # registered_count/collected are DERIVED from the
+                    # participant rows below — never fabricated.
+                    "expected_count": expected,
                 },
             )
             trip_objs[slug] = trip
@@ -729,10 +755,6 @@ class Command(BaseCommand):
             ("p-rafikul", 4500, 4500), ("p-kamal", 4500, 7000),
         ]
         for pcode, due, paid in participants:
-            SafarParticipant.objects.get_or_create(
-                trip=trip_objs["mushapur"], person=persons[pcode],
-                defaults={"due": D(due), "paid": D(paid)},
-            )
             SafarParticipant.objects.update_or_create(
                 trip=trip_objs["mushapur"], person=persons[pcode],
                 defaults={"due": D(due), "paid": D(paid)},
@@ -805,22 +827,44 @@ class Command(BaseCommand):
             Contact.objects.update_or_create(
                 person=persons[code], defaults={"channels": channels, "opted_in": opted}
             )
-        for title, channel, status_name, recipients, delivered, sent in [
-            (("ডিসেম্বর মাসিক মাহফিলের ঘোষণা", "December monthly mahfil announcement"), "sms", "sent", 142, 138, "2026-12-01"),
-            (("শীতকালীন সহায়তা তহবিলের আহ্বান", "Winter assistance fund appeal"), "whatsapp", "sent", 96, 91, "2026-11-24"),
-            (("বার্ষিক মাহফিল প্রস্তুতি সভার নোটিশ", "Annual mahfil preparation meeting notice"), "sms", "draft", 35, None, None),
+        for title, channel, status_name, sent in [
+            (("ডিসেম্বর মাসিক মাহফিলের ঘোষণা", "December monthly mahfil announcement"), "sms", "sent", "2026-12-01"),
+            (("শীতকালীন সহায়তা তহবিলের আহ্বান", "Winter assistance fund appeal"), "whatsapp", "sent", "2026-11-24"),
+            (("বার্ষিক মাহফিল প্রস্তুতি সভার নোটিশ", "Annual mahfil preparation meeting notice"), "sms", "draft", None),
         ]:
             defaults = {
                 "channel": channel, "status": status_name,
-                "recipients": recipients, "delivered": delivered,
+                # Counters derive from actual MessageDelivery rows below
+                # — never fabricated totals.
+                "recipients": 0, "delivered": 0,
             }
             if sent:
                 defaults["sent_at"] = timezone.make_aware(
-                    timezone.datetime.fromisoformat(sent + "T09:00:00")
+                    timezone.datetime.combine(rel(sent), timezone.datetime.min.time()).replace(hour=9)
                 )
-            Campaign.objects.get_or_create(
+            campaign, _ = Campaign.objects.update_or_create(
                 title_bn=title[0], title_en=title[1], channel=channel, defaults=defaults
             )
+            if status_name == "sent":
+                audience = [
+                    contact for contact in Contact.objects.filter(opted_in=True)
+                    .select_related("person")
+                    if channel in (contact.channels or [])
+                ]
+                deliveries = []
+                for i, contact in enumerate(audience):
+                    delivery, _ = MessageDelivery.objects.update_or_create(
+                        campaign=campaign, contact=contact,
+                        # Most rows delivered, a few only accepted — an
+                        # honest funnel, not a 100% fantasy.
+                        defaults={"status": "delivered" if i % 5 else "sent"},
+                    )
+                    deliveries.append(delivery)
+                campaign.recipients = len(deliveries)
+                campaign.delivered = sum(
+                    1 for d in deliveries if d.status == "delivered"
+                )
+                campaign.save(update_fields=["recipients", "delivered"])
 
     def _tools_settings(self):
         PrayerSetting.objects.update_or_create(
@@ -832,7 +876,7 @@ class Command(BaseCommand):
             },
         )
         NisabRate.objects.get_or_create(
-            effective_date=date(2026, 12, 1),
+            effective_date=rel(date(2026, 12, 1)),
             defaults={"gold_per_gram": D("14500"), "silver_per_gram": D("170"), "verify": True},
         )
 

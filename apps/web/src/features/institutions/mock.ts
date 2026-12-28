@@ -76,12 +76,12 @@ const institutions: Institution[] = [
     },
     details: [
       {
-        bn: 'দরবারের অধীনে পরিচালিত অন্যান্য প্রতিষ্ঠানসমূহের তথ্য এই পৃষ্ঠায় ধারাবাহিকভাবে যুক্ত হবে।',
+        bn: 'দরবারের অধীনে পরিচালিত অন্যান্য প্রতিষ্ঠানের তথ্য এই পৃষ্ঠায় ধারাবাহিকভাবে যুক্ত হবে।',
         en: 'Information about the Darbar’s other institutions will be added to this page in due course.',
       },
     ],
     historyLine: {
-      bn: 'দরবারের অন্যান্য প্রতিষ্ঠানসমূহের ইতিহাস ধারাবাহিকভাবে যুক্ত হবে।',
+      bn: 'দরবারের অন্যান্য প্রতিষ্ঠানের ইতিহাস ধারাবাহিকভাবে যুক্ত হবে।',
       en: 'The history of the Darbar’s other institutions will be added in due course.',
     },
     classesList: [],

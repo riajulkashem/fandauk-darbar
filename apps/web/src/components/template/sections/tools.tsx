@@ -40,6 +40,7 @@ export function ToolsSection({
   locale,
   standalone = false,
   initialTool = 'zakat',
+  heading,
   districts,
   settings,
   dhikrs,
@@ -48,6 +49,8 @@ export function ToolsSection({
   locale: Locale;
   standalone?: boolean;
   initialTool?: ToolKey;
+  /** CMS section heading (section_headings setting). */
+  heading: Record<Locale, string>;
   districts: DistrictOption[];
   settings: PrayerSettings;
   /** API mode only: repository dhikrs/duas (template data in mock mode). */
@@ -69,7 +72,7 @@ export function ToolsSection({
     ) : tool === 'qibla' ? (
       <QiblaFinder districts={districts} locale={locale} />
     ) : tool === 'zakat' ? (
-      <ZakatCalculator locale={locale} silverRate={settings.nisab.silverPerGram} />
+      <ZakatCalculator locale={locale} silverRate={settings.nisab.silverPerGram ?? undefined} />
     ) : tool === 'tasbih' ? (
       <TasbihCounter locale={locale} dhikrs={dhikrs} />
     ) : tool === 'hijri' ? (
@@ -89,7 +92,7 @@ export function ToolsSection({
           n={9}
           locale={locale}
           fullPageHref={standalone ? undefined : withLocale(locale, '/tools')}
-          title={L({ bn: 'ইসলামী টুলস', en: 'Islamic Tools' })}
+          title={L(heading)}
         />
         <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
           <div

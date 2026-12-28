@@ -42,6 +42,7 @@ interface ApiSafarTrip {
   seats_label_en: string;
   note_bn: string;
   note_en: string;
+  itinerary?: Array<{ d?: { bn?: string; en?: string }; t?: { bn?: string; en?: string } }>;
   status: SafarTrip['status'];
   verify: boolean;
   start_date?: string | null;
@@ -79,6 +80,12 @@ const mapTrip = (t: ApiSafarTrip): SafarTrip => ({
   costLabel: { bn: t.cost_label_bn, en: t.cost_label_en },
   seatsLabel: { bn: t.seats_label_bn, en: t.seats_label_en },
   note: { bn: t.note_bn, en: t.note_en },
+  itinerary: (t.itinerary ?? [])
+    .filter((step) => step && (step.d?.bn || step.d?.en || step.t?.bn || step.t?.en))
+    .map((step) => ({
+      d: { bn: step.d?.bn ?? '', en: step.d?.en ?? '' },
+      t: { bn: step.t?.bn ?? '', en: step.t?.en ?? '' },
+    })),
   status: t.status,
   verify: t.verify || undefined,
   startDateISO: t.start_date ?? undefined,

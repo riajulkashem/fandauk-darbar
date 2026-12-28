@@ -19,6 +19,8 @@ dependencies = [
     "whitenoise>=6.8,<7.0",
     "gunicorn>=27.0,<28.0; sys_platform != 'win32'",
     "bleach>=6.4.0",
+    "fpdf2>=2.8",
+    "uharfbuzz>=0.4",
 ]
 
 [dependency-groups]
@@ -34,7 +36,7 @@ dev = [
 package = false
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "config.settings.local"
+DJANGO_SETTINGS_MODULE = "config.settings.test"
 pythonpath = ["."]
 testpaths = ["apps"]
 

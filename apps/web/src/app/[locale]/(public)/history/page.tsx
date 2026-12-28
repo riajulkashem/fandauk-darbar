@@ -6,8 +6,11 @@ import type { Locale } from '@/i18n/routing';
 
 export default async function HistoryPage({ params }: PageProps<'/[locale]'>) {
   const locale = (await params).locale as Locale;
-  const entries = API_ENABLED
-    ? historyToTimeline(await contentRepository.history())
-    : undefined;
-  return <HistorySection locale={locale} standalone entries={entries} />;
+  const [section, entries] = await Promise.all([
+    contentRepository.historySection(),
+    API_ENABLED
+      ? contentRepository.history().then(historyToTimeline)
+      : Promise.resolve(undefined),
+  ]);
+  return <HistorySection locale={locale} standalone section={section} entries={entries} />;
 }

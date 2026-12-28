@@ -109,7 +109,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # --- REST framework -------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",
+        "apps.users.authentication.TokenAuthentication",
         "apps.users.authentication.CookieTokenAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
@@ -121,7 +121,9 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.MaxPageSizePagination",
     "PAGE_SIZE": 20,
     "DEFAULT_THROTTLE_CLASSES": [
-        "rest_framework.throttling.AnonRateThrottle",
+        # Anon throttle skips safe methods: SSR/build public GETs were
+        # draining the shared bucket and returning 429s (see core.throttling).
+        "apps.core.throttling.SafeReadAnonThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
     "DEFAULT_THROTTLE_RATES": {
@@ -133,6 +135,7 @@ REST_FRAMEWORK = {
         "password_reset": "5/hour",
         "public_form": "20/hour",
         "donation_initiate": "15/min",
+        "donation_by_ref": "30/min",
     },
 }
 
@@ -202,3 +205,6 @@ SMS_PROVIDER_API_KEY = config("SMS_PROVIDER_API_KEY", default="")
 WHATSAPP_PROVIDER_TOKEN = config("WHATSAPP_PROVIDER_TOKEN", default="")
 SMS_PROVIDER_URL = config("SMS_PROVIDER_URL", default="")
 WHATSAPP_PROVIDER_URL = config("WHATSAPP_PROVIDER_URL", default="")
+# Production sets this True: campaign sends are refused (409) when the
+# channel provider is unconfigured instead of fake-marking SENT.
+MESSAGING_REQUIRE_PROVIDER = config("MESSAGING_REQUIRE_PROVIDER", default=False, cast=bool)

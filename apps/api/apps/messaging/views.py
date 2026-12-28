@@ -44,7 +44,24 @@ class CampaignViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def send(self, request, pk=None):
+        from django.conf import settings
+
         campaign = self.get_object()
+        # Production honesty guard: refuse immediate sends when the
+        # channel provider is unconfigured (scheduled sends are checked
+        # again at dispatch time and fail deliveries visibly).
+        if getattr(settings, "MESSAGING_REQUIRE_PROVIDER", False):
+            url = (
+                settings.SMS_PROVIDER_URL
+                if campaign.channel == Campaign.Channel.SMS
+                else settings.WHATSAPP_PROVIDER_URL
+            )
+            scheduled = request.data.get("scheduled_at") or campaign.scheduled_at
+            if not url and not scheduled and not request.data.get("force"):
+                return Response(
+                    {"detail": "Messaging provider is not configured for this channel."},
+                    status=409,
+                )
         contacts = self._audience_contacts(campaign)
         with transaction.atomic():
             campaign.recipients = len(contacts)

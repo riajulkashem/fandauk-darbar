@@ -1,4 +1,5 @@
 import bleach
+from django.conf import settings
 from django.urls import reverse
 from rest_framework import serializers
 
@@ -77,6 +78,13 @@ def media_file_url(asset, serializer, url_name):
     if not asset.guardian_consent and role not in ("super_admin", "content_editor"):
         return None
     path = reverse(url_name, kwargs={"pk": asset.pk})
+    # Use the configured public API origin, not the request Host: SSR
+    # fetches arrive over an internal address (e.g. http://api:8000 in
+    # Docker), and building URLs from that Host leaks an unreachable
+    # origin into the browser. API_PUBLIC_URL is the canonical public base.
+    base = (getattr(settings, "API_PUBLIC_URL", "") or "").rstrip("/")
+    if base:
+        return f"{base}{path}"
     return request.build_absolute_uri(path) if request else path
 
 
@@ -96,7 +104,7 @@ class MediaAssetSerializer(AuditedModelSerializer):
     class Meta:
         model = MediaAsset
         fields = [
-            "id", "title", "file_url",
+            "id", "kind", "title", "file_url",
             "alt_bn", "alt_en", "caption_bn", "caption_en", "credit",
             "guardian_consent", "width", "height", "created_at",
         ]
@@ -235,6 +243,10 @@ class GalleryMediaSerializer(AuditedModelSerializer):
             return None
         path = reverse("gallery-media-file", kwargs={"pk": obj.pk})
         request = self.context.get("request")
+        # Public API origin, not the (possibly internal Docker) Host.
+        base = (getattr(settings, "API_PUBLIC_URL", "") or "").rstrip("/")
+        if base:
+            return f"{base}{path}"
         return request.build_absolute_uri(path) if request else path
 
 
@@ -250,6 +262,8 @@ class ContactMessageSerializer(AuditedModelSerializer):
     class Meta:
         model = ContactMessage
         fields = "__all__"
+        # status stays writable for staff review PATCHes; the public
+        # create path forces it to "new" in the viewset (perform_create).
         read_only_fields = ["created_at"]
 
 
@@ -260,6 +274,7 @@ class LeadershipEntrySerializer(AuditedModelSerializer):
         model = LeadershipEntry
         fields = [
             "id", "person", "name_bn", "name_en", "role_bn", "role_en",
+            "era_bn", "era_en",
             "photo", "photo_url", "bio_bn", "bio_en", "quote_bn", "quote_en",
             "verify", "sort_order",
         ]
@@ -281,6 +296,13 @@ class HistoryEntrySerializer(AuditedModelSerializer):
 
     def get_image_url(self, obj):
         return media_file_url(obj.image, self, "media-asset-file")
+
+    # Drawer editors write TipTap HTML; sanitize like page bodies.
+    def validate_body_bn(self, value):
+        return clean_rich_text(value)
+
+    def validate_body_en(self, value):
+        return clean_rich_text(value)
 
 
 class ContentRevisionSerializer(AuditedModelSerializer):

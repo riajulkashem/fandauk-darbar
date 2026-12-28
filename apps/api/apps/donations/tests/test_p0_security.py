@@ -162,6 +162,8 @@ class TestLateFailureOnVerifiedDonation:
 
     def test_mock_complete_late_failure_returns_409_and_keeps_verified(self, settings):
         settings.DEBUG = True
+        settings.SHURJOPAY_USERNAME = ""
+        settings.SHURJOPAY_PASSWORD = ""
         settings.ENABLE_MOCK_GATEWAY = True
         d = self._verified_donation(
             provider=PaymentTransaction.Provider.MOCK, sp_id="TXN-LATE-1"

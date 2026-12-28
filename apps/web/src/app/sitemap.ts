@@ -2,7 +2,6 @@ import type { MetadataRoute } from 'next';
 import { routing } from '@/i18n/routing';
 import { activitiesRepository } from '@/features/activities/repository';
 import { contentRepository } from '@/features/content/repository';
-import { galleryRepository } from '@/features/gallery/repository';
 import { institutionRepository } from '@/features/institutions/repository';
 
 /**
@@ -42,11 +41,10 @@ function toDate(value?: string): Date | undefined {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
-  const [institutions, notices, albums, safars, pages, posts] =
+  const [institutions, notices, safars, pages, posts] =
     await Promise.all([
       institutionRepository.list(),
       contentRepository.notices.list(),
-      galleryRepository.albums(),
       activitiesRepository.safars(),
       contentRepository.pages(),
       contentRepository.articles.list('blog'),
@@ -73,7 +71,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         path: `/${p.slug}`,
         lastModified: toDate(p.updatedAt ?? p.publishedAt),
       })),
-    ...albums.map((a) => ({ path: `/gallery/${a.id}` })),
+    // Album detail routes only redirect to /gallery — never advertised.
     ...safars.map((s) => ({ path: `/activities/safar/${s.slug}` })),
   ];
 

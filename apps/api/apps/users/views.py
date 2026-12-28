@@ -89,6 +89,7 @@ def _person_payload(person) -> dict | None:
     if person is None:
         return None
     return {
+        "code": person.code,
         "name_bn": person.name_bn,
         "name_en": person.name_en,
         "mobile": person.mobile,

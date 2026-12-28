@@ -17,6 +17,8 @@ export interface Mahfil {
   dateISO: string;
   venue: Record<Locale, string>;
   timeLabel: string;
+  /** Event card description (API desc_bn/desc_en). */
+  description?: Record<Locale, string>;
   status: MahfilStatus;
   /** Recurring-pattern entry awaiting Darbar confirmation — render VerifyTag. */
   verify?: boolean;

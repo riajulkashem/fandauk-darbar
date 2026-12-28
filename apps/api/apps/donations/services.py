@@ -1,6 +1,8 @@
 """Donation verification — the only path from pending to paid/posted."""
 
+import logging
 import secrets
+from datetime import date
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -13,16 +15,32 @@ from apps.core.services import log_audit
 
 from .models import Donation, PaymentTransaction, Receipt, ReceiptCounter
 
+logger = logging.getLogger(__name__)
+
+# Unconfigured shape: empty values + configured=False. Never ship
+# bracket placeholders or fake account numbers as if they were data;
+# consumers must hide the bank section when configured is false.
 DEFAULT_BANK_DETAILS = {
-    "bankName": {"bn": "[ব্যাংকের নাম যাচাই প্রয়োজন]", "en": "[Bank name to be verified]"},
-    "accountName": {
-        "bn": "[হিসাবের নাম যাচাই প্রয়োজন]",
-        "en": "[Account name to be verified]",
-    },
-    "accountNo": "[0000 0000 0000]",
-    "branch": {"bn": "[শাখা যাচাই প্রয়োজন]", "en": "[Branch to be verified]"},
+    "bankName": {"bn": "", "en": ""},
+    "accountName": {"bn": "", "en": ""},
+    "accountNo": "",
+    "branch": {"bn": "", "en": ""},
     "verify": True,
+    "configured": False,
 }
+
+
+def normalize_channel(method: str) -> tuple[str, str, str]:
+    """Server-side channel mapping — clients may no longer dictate
+    channel labels (the old bKash/Nagad chip strings). Anything that
+    mentions shurjoPay, bank transfer, or cash maps to the canonical
+    codes; everything else defaults to the single shurjoPay gateway."""
+    raw = (method or "").lower()
+    if "bank" in raw or "ব্যাংক" in (method or ""):
+        return "bank", "ব্যাংক ট্রান্সফার", "Bank transfer"
+    if "cash" in raw or "নগদে" in (method or ""):
+        return "cash", "নগদ", "Cash"
+    return "shurjopay", "shurjoPay", "shurjoPay"
 
 PURPOSE_CATEGORY = {
     "orphanage": {"bn": "এতিমখানা দান", "en": "Orphanage donation"},
@@ -53,15 +71,20 @@ def _max_existing_receipt_number(year: int) -> int:
 
 
 @transaction.atomic
-def next_receipt_number() -> str:
+def next_receipt_number(donation: Donation) -> str:
     """Next DRB-<year>-NNNNNN, allocated under the counter row lock.
 
     Callers run inside ``verify_donation``'s transaction, so the lock
     is held until the receipt row itself commits: concurrent
     verifications serialize here instead of colliding on Receipt's
-    unique number.
+    unique number. The year follows the DONATION date (a Dec-31 gift
+    verified on Jan-2 keeps its donation-year number; a backdated
+    import gets the year it belongs to), not the verification moment.
     """
-    year = timezone.localdate().year
+    d = donation.date
+    if isinstance(d, str):
+        d = date.fromisoformat(d)
+    year = (d or timezone.localdate()).year
     counter, _created = ReceiptCounter.objects.get_or_create(
         year=year, defaults={"last_number": _max_existing_receipt_number(year)}
     )
@@ -126,7 +149,7 @@ def verify_donation(
         try:
             with transaction.atomic():
                 receipt = Receipt.objects.create(
-                    donation=donation, number=next_receipt_number()
+                    donation=donation, number=next_receipt_number(donation)
                 )
         except IntegrityError:
             # Concurrent verification of the same donation won the race.
@@ -194,8 +217,21 @@ def _email_receipt(donation, receipt):
         pdf_bytes = build_pdf(
             receipt_lines(donation, receipt.number), title="Donation Receipt"
         )
-    except Exception:  # noqa: BLE001 — email must not fail verification
+        note = ""
+    except Exception:  # email must not fail verification
+        # Loud, never silent: log the failure and tell the donor the
+        # attachment is missing instead of quietly dropping it.
+        logger.exception(
+            "Receipt PDF build failed for %s — emailing without attachment",
+            receipt.number,
+        )
         pdf_bytes = None
+        note = (
+            "\n\nনোট: রসিদ PDF সংযুক্ত করা যায়নি — অনুগ্রহ করে আপনার দাতা-এরিয়া থেকে "
+            "রসিড ডাউনলোড করুন।"
+            "\nNote: the receipt PDF could not be attached — please download it "
+            "from your donor account."
+        )
     attachments = (
         [(f"receipt-{receipt.number}.pdf", pdf_bytes, "application/pdf")]
         if pdf_bytes
@@ -209,6 +245,7 @@ def _email_receipt(donation, receipt):
             f"{receipt.number}\n\n"
             "Thank you — your donation has been verified. "
             f"Receipt: {receipt.number}, amount: {donation.amount} BDT."
+            f"{note}"
         ),
         kind="donation_receipt",
         ref=receipt.number,

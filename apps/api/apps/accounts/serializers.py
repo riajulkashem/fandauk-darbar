@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.urls import reverse
 from rest_framework import serializers
 
 from apps.core.serializers import AuditedModelSerializer, related_slug
@@ -51,9 +53,13 @@ class LedgerEntrySerializer(AuditedModelSerializer):
     def get_voucher_url(self, obj):
         if not obj.voucher:
             return None
+        # Finance-gated streaming view, never the raw /media/ path.
+        path = reverse("ledger-voucher-file", kwargs={"pk": obj.pk})
+        base = (getattr(settings, "API_PUBLIC_URL", "") or "").rstrip("/")
         request = self.context.get("request")
-        url = obj.voucher.url
-        return request.build_absolute_uri(url) if request else url
+        if base:
+            return f"{base}{path}"
+        return request.build_absolute_uri(path) if request else path
 
 
 class PeriodCloseSerializer(AuditedModelSerializer):

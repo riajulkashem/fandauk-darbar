@@ -22,10 +22,34 @@ import type {
 
 export type TplPir = (typeof PIRS)[number] & { photoUrl?: string };
 export type TplTimeline = (typeof TIMELINE)[number];
+
+/** Timeline card as rendered by the history section — template shape
+ *  plus the CMS-only extras (verify flag, card image). */
+export type TplTimelineCard = TplTimeline & {
+  /** Entry awaiting Darbar confirmation — render VerifyTag. */
+  verify?: boolean;
+  /** Optional card image (API media asset). */
+  imageUrl?: string;
+};
 export type TplEvent = (typeof EVENTS)[number];
-export type TplNotice = (typeof NOTICES)[number];
+
+/** Event card as rendered by the mahfil section — template shape plus
+ *  the CMS-only verify flag. */
+export type TplEventCard = TplEvent & {
+  /** Mahfil awaiting Darbar confirmation — render VerifyTag. */
+  verify?: boolean;
+};
+export type TplNotice = (typeof NOTICES)[number] & {
+  /** CMS attachments (label pairs + file URL); art only when absent. */
+  attachments?: Array<{ label: Record<'bn' | 'en', string>; href: string }>;
+};
 export type TplInstitution = (typeof INSTITUTIONS)[number];
-export type TplGalleryItem = (typeof GALLERY)[number];
+export type TplGalleryItem = (typeof GALLERY)[number] & {
+  /** Real uploaded media (API mode); art is only the no-file fallback. */
+  fileUrl?: string;
+  kind?: string;
+  durationLabel?: string;
+};
 export type TplActivity = (typeof ACTIVITIES)[number];
 
 const EVENT_CAT: Record<Mahfil['type'], TplEvent['cat']> = {
@@ -35,7 +59,7 @@ const EVENT_CAT: Record<Mahfil['type'], TplEvent['cat']> = {
   other: 'seminar',
 };
 
-export function mahfilsToEvents(mahfils: Mahfil[]): TplEvent[] {
+export function mahfilsToEvents(mahfils: Mahfil[]): TplEventCard[] {
   return mahfils
     .filter((m) => m.status !== 'completed')
     .map((m) => ({
@@ -45,16 +69,17 @@ export function mahfilsToEvents(mahfils: Mahfil[]): TplEvent[] {
       t: m.title,
       venue: m.venue,
       time: { bn: m.timeLabel, en: m.timeLabel },
-      d: { bn: '', en: '' },
+      d: m.description ?? { bn: '', en: '' },
+      ...(m.verify ? { verify: true } : {}),
     }));
 }
 
 const NOTICE_CAT: Record<FeatureNotice['category'], TplNotice['cat']> = {
   mahfil: 'mahfil',
   madrasa: 'admission',
-  meeting: 'welfare',
-  news: 'mahfil',
-  general: 'welfare',
+  meeting: 'meeting',
+  news: 'news',
+  general: 'general',
 };
 
 export function noticesToTpl(notices: FeatureNotice[]): TplNotice[] {
@@ -64,6 +89,7 @@ export function noticesToTpl(notices: FeatureNotice[]): TplNotice[] {
     date: n.dateISO ?? '',
     t: n.title,
     b: { bn: [n.body.bn], en: [n.body.en] },
+    attachments: n.attachments?.length ? n.attachments : undefined,
   }));
 }
 
@@ -85,7 +111,25 @@ const INSTITUTION_ICON: Record<string, string> = {
 
 export function institutionsToTpl(items: Institution[]): TplInstitution[] {
   return items.map((i) => {
-    const year = i.historyLine.en.match(/\d{4}/)?.[0] ?? '';
+    // Real typed column first; the history-line regex is only a
+    // legacy fallback for rows that never set established_year.
+    const year = String(i.establishedYear ?? i.historyLine.en.match(/\d{4}/)?.[0] ?? '');
+    // Card stat boxes come from real fields (students count, class
+    // list) instead of the always-empty template placeholder.
+    const stats: TplInstitution['stats'] = [];
+    if (i.studentsCount) {
+      stats.push({
+        v: i.studentsCount,
+        s: '+',
+        l: { bn: 'তালিবে ইলম', en: 'Students' },
+      });
+    }
+    if (i.classesList.length) {
+      stats.push({
+        v: i.classesList.length,
+        l: { bn: 'শ্রেণি ও বিভাগ', en: 'Classes & Sections' },
+      });
+    }
     return {
       slug: i.slug,
       fund: INSTITUTION_FUND[i.slug] ?? 'madrasah',
@@ -94,7 +138,7 @@ export function institutionsToTpl(items: Institution[]): TplInstitution[] {
       t: i.name,
       d: i.summary,
       long: i.details[0] ?? i.summary,
-      stats: [],
+      stats,
       prog: {
         bn: i.classesList.map((c) => c.bn),
         en: i.classesList.map((c) => c.en),
@@ -130,6 +174,9 @@ export function albumsToGallery(albums: Album[]): TplGalleryItem[] {
       art: GALLERY_ART[m.tone] ?? 'mahfil',
       t: m.label,
       cap: { bn: '', en: '' },
+      fileUrl: m.fileUrl,
+      kind: m.kind,
+      durationLabel: m.durationLabel,
     })),
   );
 }
@@ -137,22 +184,25 @@ export function albumsToGallery(albums: Album[]): TplGalleryItem[] {
 export function leadershipToPirs(
   about: AboutContent | { leadership: AboutContent['leadership'] },
 ): TplPir[] {
-  return about.leadership.map((l) => ({
+  return (about.leadership ?? []).map((l) => ({
     gen: l.role,
     name: l.name,
-    era: { bn: '', en: '' },
+    era: l.era ?? { bn: '', en: '' },
     bio: l.bio ?? { bn: '', en: '' },
     quote: l.quote ?? { bn: '', en: '' },
     photoUrl: l.photoUrl,
+    verify: l.verify,
   }));
 }
 
-export function historyToTimeline(entries: HistoryEntry[]): TplTimeline[] {
+export function historyToTimeline(entries: HistoryEntry[]): TplTimelineCard[] {
   return entries.map((e) => ({
     y: e.dateLabel.bn,
     ye: e.dateLabel.en,
     t: e.title,
     d: e.body,
+    ...(e.verify ? { verify: true } : {}),
+    ...(e.imageUrl ? { imageUrl: e.imageUrl } : {}),
   }));
 }
 
@@ -168,7 +218,7 @@ export function activitiesToTpl(
     region: s.routeLabel,
     seats: s.seatsLabel,
     d: s.note,
-    it: [],
+    it: s.itinerary ?? [],
   }));
   const fromActivities: TplActivity[] = activities.map((a) => ({
     slug: a.id,

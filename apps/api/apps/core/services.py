@@ -9,9 +9,14 @@ def bilingual(bn, en=None) -> dict:
 
 
 def get_setting(key, default=None):
-    """SiteSetting value by key; missing/falsy values fall back to default."""
+    """SiteSetting value by key; only a *missing* row falls back.
+
+    Stored falsy values ({}, [], False, 0, "") are intentional (e.g. an
+    admin clearing a document or turning a toggle off) and must be
+    returned as-is instead of resurrecting the default.
+    """
     row = SiteSetting.objects.filter(key=key).first()
-    return row.value if row and row.value else default
+    return row.value if row is not None else default
 
 
 def log_audit(actor, kind, action, target=None, before=None, after=None):

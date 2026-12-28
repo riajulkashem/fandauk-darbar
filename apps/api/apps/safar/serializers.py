@@ -38,9 +38,9 @@ class SafarExpenseSerializer(AuditedModelSerializer):
 class SafarTripSerializer(AuditedModelSerializer):
     participants = serializers.SerializerMethodField()
     expenses = serializers.SerializerMethodField()
-    # Derived counts (PRD: headcount derives from participants). The
-    # stored registered_count/collected columns remain for backward
-    # compatibility but the API always serves the computed values.
+    # Derived counts (PRD: headcount derives from participants) —
+    # computed from the participant rows; the dead stored columns were
+    # removed (safar/0007).
     registered_count = serializers.SerializerMethodField()
     collected = serializers.SerializerMethodField()
     cover_url = serializers.SerializerMethodField()

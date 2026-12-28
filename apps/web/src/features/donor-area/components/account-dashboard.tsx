@@ -18,8 +18,20 @@ import { AppSelect } from '@/components/ui/app-select';
 import { DonationTicket, type TicketData } from '@/features/donations/components/donation-ticket';
 import { withLocale } from '@/lib/utils';
 import { SESSION_KEY, logoutSession } from '../session';
-import { methodLabel, statusLabel, type FundKey } from '@/features/donations/fund-map';
+import {
+  methodLabel,
+  PURPOSE_LABELS,
+  statusLabel,
+  type FundKey,
+} from '@/features/donations/fund-map';
+import type { DonationPurposeId } from '@/features/donations/types';
 import { API_ENABLED } from '@/lib/api';
+
+/** Purpose-specific label when known (safar receipts must not say
+ *  "Mahfil fund"); falls back to the template fund name. */
+function fundName(d: { fund: FundKey; purpose?: DonationPurposeId }) {
+  return d.purpose ? PURPOSE_LABELS[d.purpose] : FUNDS[d.fund].name;
+}
 
 export interface AccountRecord extends TicketData {
   receiptNo: string;
@@ -45,7 +57,7 @@ function downloadCsv(records: AccountRecord[], locale: Locale) {
     ...records.map((d) => [
       d.id,
       d.dateISO,
-      loc(FUNDS[d.fund].name, locale),
+      loc(fundName(d), locale),
       String(d.amount),
       methodLabel(d.method),
       statusLabel(d.status, locale),
@@ -120,7 +132,7 @@ export function AccountDashboard({
     const q = search.trim().toLowerCase();
     if (q)
       list = list.filter((d) =>
-        `${d.id} ${L(FUNDS[d.fund].name)} ${d.method} ${tFmtDate(locale, d.dateISO)}`
+        `${d.id} ${L(fundName(d))} ${d.method} ${tFmtDate(locale, d.dateISO)}`
           .toLowerCase()
           .includes(q),
       );
@@ -313,7 +325,7 @@ export function AccountDashboard({
                       <td className="whitespace-nowrap">
                         {tFmtDate(locale, d.dateISO)}
                       </td>
-                      <td>{L(FUNDS[d.fund].name)}</td>
+                      <td>{L(fundName(d))}</td>
                       <td className="text-right font-bold whitespace-nowrap">
                         {tMoney(locale, d.amount)}
                       </td>
@@ -412,7 +424,7 @@ export function AccountDashboard({
                       <td className="whitespace-nowrap">
                         {tFmtDate(locale, d.dateISO)}
                       </td>
-                      <td>{L(FUNDS[d.fund].name)}</td>
+                      <td>{L(fundName(d))}</td>
                       <td className="whitespace-nowrap">{methodLabel(d.method)}</td>
                       <td className="text-right font-bold whitespace-nowrap">
                         {tMoney(locale, d.amount)}

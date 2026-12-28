@@ -13,7 +13,7 @@ from apps.core.models import AuditedModel, VerifiableModel
 
 
 class MediaAsset(AuditedModel):
-    """Reusable uploaded image (covers, inline rich-text images).
+    """Reusable uploaded media (images; audio for the bayan player).
 
     ``guardian_consent`` follows the gallery convention: an asset is
     cleared for public serving only when it is True (photos depicting
@@ -21,8 +21,18 @@ class MediaAsset(AuditedModel):
     the public file view 404s otherwise, exactly like GalleryMedia).
     """
 
+    class Kind(models.TextChoices):
+        IMAGE = "image", "Image"
+        AUDIO = "audio", "Audio"
+
     title = models.CharField(max_length=200, blank=True, default="")
     file = models.FileField(upload_to="media-library/%Y/%m/", blank=True, default="")
+    kind = models.CharField(
+        max_length=8,
+        choices=Kind.choices,
+        default=Kind.IMAGE,
+        db_index=True,
+    )
     alt_bn = models.CharField(max_length=200, blank=True, default="")
     alt_en = models.CharField(max_length=200, blank=True, default="")
     caption_bn = models.CharField(max_length=240, blank=True, default="")
@@ -257,6 +267,8 @@ class LeadershipEntry(AuditedModel):
     name_en = models.CharField(max_length=200)
     role_bn = models.CharField(max_length=200, blank=True, default="")
     role_en = models.CharField(max_length=200, blank=True, default="")
+    era_bn = models.CharField(max_length=120, blank=True, default="")
+    era_en = models.CharField(max_length=120, blank=True, default="")
     photo = models.ForeignKey(
         MediaAsset, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )

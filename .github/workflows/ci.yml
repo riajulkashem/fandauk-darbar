@@ -11,6 +11,10 @@ jobs:
     defaults:
       run:
         working-directory: apps/web
+    env:
+      # No backend in CI: build in intentional demo mode (the
+      # next.config guard rejects unconfigured production builds).
+      ALLOW_TEMPLATE_DATA: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -32,7 +36,7 @@ jobs:
         working-directory: apps/api
     env:
       DJANGO_SETTINGS_MODULE: config.settings.local
-      DATABASE_URL: sqlite:///:memory:
+      DATABASE_URL: "sqlite:///:memory:"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

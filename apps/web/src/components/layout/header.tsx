@@ -79,7 +79,7 @@ const NAV: NavEntry[] = [
       {
         key: 'institutions',
         path: '/institutions',
-        label: { bn: 'প্রতিষ্ঠানসমূহ', en: 'Institutions' },
+        label: { bn: 'প্রতিষ্ঠান', en: 'Institutions' },
       },
       {
         key: 'membership',

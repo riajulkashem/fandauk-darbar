@@ -5,6 +5,8 @@
  * docs/design/reference-template.html (starPts, hashStr/mulberry, qrSVG,
  * shamsaSVG, galleryArt, bookCover, mapSVG) and rendered verbatim.
  */
+import QRCode from 'qrcode';
+
 import type { Locale } from '@/i18n/routing';
 import { loc } from '@/lib/template';
 import { fdsToast } from './toast';
@@ -45,20 +47,17 @@ export function mulberry(a: number): () => number {
 }
 
 export function qrSvgString(seed: string, size = 92): string {
-  const rnd = mulberry(hashStr(seed));
+  // Real QR encoding the credential reference (scannable), rendered
+  // from the qrcode module matrix — not decorative random squares.
+  const { modules } = QRCode.create(seed || '—', { errorCorrectionLevel: 'M' });
+  const n = modules.size;
   let d = '';
-  for (let y = 0; y < 21; y++)
-    for (let x = 0; x < 21; x++) {
-      const f = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
-      if (!f && rnd() < 0.44) d += `M${x} ${y}h1v1h-1z`;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      if (modules.data[y * n + x]) d += `M${x} ${y}h1v1h-1z`;
     }
-  const fin = (fx: number, fy: number) => {
-    d += `M${fx} ${fy}h7v7h-7z M${fx + 1} ${fy + 1}h5v5h-5z M${fx + 2} ${fy + 2}h3v3h-3z`;
-  };
-  fin(0, 0);
-  fin(14, 0);
-  fin(0, 14);
-  return `<svg width="${size}" height="${size}" viewBox="-1 -1 23 23" aria-hidden="true"><path d="${d}" fill="currentColor" fill-rule="evenodd"/></svg>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="-2 -2 ${n + 4} ${n + 4}" aria-hidden="true"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#000" fill-rule="evenodd"/></svg>`;
 }
 
 export function QrSvg({ seed, size = 92 }: { seed: string; size?: number }) {
@@ -251,13 +250,13 @@ export function mapSvgString(locale: Locale): string {
     )
     .join('');
   return (
-    `<svg viewBox="0 0 820 480" class="w-full h-auto rounded-2xl" style="background:var(--secondary);border:1px solid var(--glass-border)" role="img" aria-label="sanctuary map">` +
+    `<svg viewBox="0 0 820 480" class="w-full h-auto rounded-2xl" style="background:var(--secondary);border:1px solid var(--glass-border)" role="img" aria-label="${L({ bn: 'দরবার প্রাঙ্গণের মানচিত্র', en: 'sanctuary map' })}">` +
     `<defs><linearGradient id="mapdome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3D98B"/><stop offset="1" stop-color="#D4AF37"/></linearGradient></defs>` +
     `<path d="M0 470 Q120 430 200 452 T420 470 L0 480z" fill="var(--water)" opacity=".35"/>` +
     `<ellipse cx="165" cy="392" rx="105" ry="30" fill="var(--water)" opacity=".5"/><ellipse cx="165" cy="392" rx="105" ry="30" fill="none" stroke="var(--water)"/>${lb(165, 396, L({ bn: 'পুকুর ঘাট', en: 'Pond Ghat' }))}` +
     `<rect x="40" y="36" width="740" height="384" rx="26" fill="none" stroke="var(--accent-gold)" stroke-dasharray="7 6" opacity=".65"/>` +
     `<path d="M410 424v50" stroke="var(--text-mute)" stroke-width="14" opacity=".4"/><path d="M410 424v50" stroke="var(--accent-gold)" stroke-dasharray="6 8" opacity=".8"/>` +
-    lb(500, 462, L({ bn: '← নাসিরনগর সড়ক (৯ কিমি)', en: '← Nasirnagar Road (9 km)' })) +
+    lb(500, 462, L({ bn: '← নাসিরনগর সড়ক', en: '← Nasirnagar Road' })) +
     `<g class="map-spot" data-name="${L({ bn: 'প্রধান তোরণ (১৯০৪)', en: 'Main Gateway (1904)' })}"><rect x="378" y="404" width="64" height="20" rx="4" fill="var(--emerald-deep)" stroke="var(--accent-gold)"/><polygon points="${starPts(410, 404, 10, 7.6)}" fill="url(#mapdome)"/>${lb(410, 388, L({ bn: 'প্রধান তোরণ', en: 'Main Gate' }))}</g>` +
     `<path d="M410 404V300M410 300H250M410 300H560M250 300V190M560 300V210" stroke="var(--text-mute)" stroke-dasharray="3 6" opacity=".5" fill="none"/>` +
     `<g class="map-spot" data-name="${L({ bn: 'কেন্দ্রীয় মসজিদ ও দরবার শরীফ', en: 'Central Mosque & Darbar Sharif' })}">` +
@@ -270,7 +269,7 @@ export function mapSvgString(locale: Locale): string {
     `<g class="map-spot" data-name="${L({ bn: 'কামিল আলিয়া মাদরাসা (১৯৩৮)', en: 'Kamil Alia Madrasah (1938)' })}">` +
     `<rect x="560" y="84" width="190" height="110" rx="6" fill="var(--tertiary)" stroke="var(--accent-gold)"/>${arches}` +
     `<rect x="560" y="72" width="190" height="12" fill="url(#mapdome)" opacity=".85"/>${lb(655, 214, L({ bn: 'কামিল মাদরাসা', en: 'Kamil Madrasah' }))}</g>` +
-    `<g class="map-spot" data-name="${L({ bn: 'কেন্দ্রীয় মুসাফিরখানা (২২০ শয্যা)', en: 'Central Musafirkhana (220 beds)' })}">` +
+    `<g class="map-spot" data-name="${L({ bn: 'কেন্দ্রীয় মুসাফিরখানা', en: 'Central Musafirkhana' })}">` +
     `<rect x="70" y="84" width="180" height="96" rx="6" fill="var(--tertiary)" stroke="var(--accent-gold)"/>${beds}${lb(160, 200, L({ bn: 'মুসাফিরখানা', en: 'Musafirkhana' }))}</g>` +
     `<g class="map-spot" data-name="${L({ bn: 'ফ্রি মেডিকেল ইউনিট', en: 'Free Medical Unit' })}">` +
     `<rect x="70" y="248" width="160" height="88" rx="6" fill="var(--tertiary)" stroke="var(--c-emer)"/>` +

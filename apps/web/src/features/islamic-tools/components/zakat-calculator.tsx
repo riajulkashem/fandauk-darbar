@@ -64,12 +64,12 @@ export function ZakatCalculator({
   silverRate,
 }: {
   locale: Locale;
-  /** Admin-configurable silver price per gram (settings.nisab); 160 fallback. */
+  /** Admin-configurable silver price per gram (settings.nisab). */
   silverRate?: number;
 }) {
   const L = (v: { bn: string; en: string }) => loc(v, locale);
   const router = useRouter();
-  const defaultRate = silverRate ?? 160;
+  const defaultRate = silverRate ?? 0;
   const [values, setValues] = useState<Record<string, number>>(() => {
     const init: Record<string, number> = { rate: defaultRate };
     FIELDS.forEach((f) => {
@@ -124,6 +124,22 @@ export function ZakatCalculator({
     });
     setValues(init);
   };
+
+  if (!silverRate) {
+    return (
+      <div>
+        <div className="mb-1 text-[16px] font-bold">
+          {L({ bn: 'যাকাত ক্যালকুলেটর (২.৫%)', en: 'Zakat Calculator (2.5%)' })}
+        </div>
+        <p className="muted text-[13px]">
+          {L({
+            bn: 'নিসাবের হার এখনো প্রকাশ করা হয়নি। দয়া করে পরে আবার দেখুন।',
+            en: 'Nisab rates have not been published yet. Please check back later.',
+          })}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div>

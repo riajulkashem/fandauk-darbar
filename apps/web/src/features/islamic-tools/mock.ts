@@ -33,6 +33,9 @@ export async function getPrayerSettings(): Promise<PrayerSettings> {
       bn: 'করাচি পদ্ধতি (হানাফি আসর)',
       en: 'Karachi method (Hanafi Asr)',
     },
+    // Parity with the API payload shape (apps/api islamic_tools views).
+    methodCode: 'KARACHI',
+    madhab: 'HANAFI',
     hijriOffsetDays: 0,
     nisab: {
       goldPerGram: 14500,

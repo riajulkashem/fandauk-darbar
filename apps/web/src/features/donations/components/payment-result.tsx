@@ -141,7 +141,8 @@ export function PaymentResult() {
           id: order.receiptNo ?? order.id,
           dateISO: order.createdAtISO,
           fund: PURPOSE_TO_FUND[order.purpose],
-          method: order.method ?? 'bKash Merchant',
+          purpose: order.purpose,
+          method: order.method ?? 'shurjoPay',
           amount: order.amount,
           donor: order.anonymous
             ? L({ bn: 'গোপন দাতা', en: 'Anonymous donor' })

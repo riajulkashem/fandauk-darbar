@@ -48,6 +48,11 @@ export function ReviewActions({
         return;
       }
       setBusy(false);
+    } else if (!API_ENABLED) {
+      // Demo panel: state is local-only — say so, never "verified".
+      setOutcome(result);
+      fdsToast(t('actions.demoSubmitNote'), 'info');
+      return;
     }
     setOutcome(result);
     fdsToast(

@@ -1,4 +1,4 @@
-# Project Status & Reference — 2026-12-20
+# Project Status & Reference — 2026-12-24
 
 Living reference for what is implemented, what is pending, and where
 things live. Update this file whenever a feature lands, a pending item
@@ -46,7 +46,8 @@ closes, or a design decision changes. Detailed history:
   shurjoPay direct API client (get_token → secret-pay → verification on
   callback/IPN, amount-checked) activates with env credentials; dev mock
   gateway only when `DEBUG` and unconfigured; PDF receipts + monthly
-  accounts PDF (stdlib builder, Latin-1 — Bangla bodies stay HTML).
+  accounts PDF — fpdf2 + HarfBuzz-shaped Noto Sans Bengali, bilingual,
+  paginating.
 - **Accounts:** single ledger, fund summaries and monthly series always
   computed from entries (`apps/accounts/services.py`), never stored.
 - **Islamic tools:** prayer times/Sehri/Iftar (adhan, admin method +
@@ -202,6 +203,200 @@ closes, or a design decision changes. Detailed history:
 - Fresh Lighthouse / performance measurement outstanding.
 - Dev-only noise: missing `staticfiles/` warning locally;
   `EMAIL_BACKEND` deprecation warning on Django 6.1 (pre-existing).
+
+### Re-audit remediation — template/demo-vs-reality gaps (2026-12-24)
+
+Site-wide audit after the donate-form payment-chip fix (bKash/Nagad
+chips shown while shurjoPay is the only gateway). Root cause class:
+**template/demo data used as fallback when the DB is empty**, so a
+fresh production deploy would show invented content as fact.
+
+- **Backend honest empties:** unset settings return absent data, never
+  placeholders — `DEFAULT_BANK_DETAILS` is now empty values +
+  `configured:false` (public endpoint adds `configured:true` only when
+  saved); nisab rates are `null` until a `NisabRate` row exists; Dhikrs
+  are DB-only like Duas (no code-constant resurrection);
+  `get_setting` only falls back on a *missing* row (stored falsy values
+  are intentional clears); `office_note` default is empty.
+- **Backend truthfulness:** donation `create` refuses (503) *before
+  persisting* when no gateway can pay; unknown campaign slugs 400;
+  `method` is normalized server-side (`shurjopay`/`bank`/`cash`) so
+  client chip labels can't become channel data; shurjoPay initiation
+  requires a real donor mobile (no fabricated `01700000000` identity);
+  `by-ref` lookup throttled (`donation_by_ref` 30/min); anonymous
+  contact creates force `status=new` (can't self-hide from inbox);
+  voucher uploads signature-checked (PDF/PNG/JPEG/WebP, UUID names);
+  messaging send 409s in production when the channel provider is unset
+  (`MESSAGING_REQUIRE_PROVIDER`, deliveries never fake-DELIVERED);
+  `/api/schema|docs` gated to DEBUG; gallery file URLs use
+  `API_PUBLIC_URL`; search keeps auth context.
+- **Production preflight:** `production.py` fail-fasts on missing
+  SHURJOPAY_*, EMAIL_HOST, DEFAULT_FROM_EMAIL, DJANGO_FILE_STORAGE;
+  compose passes shurjoPay/SMTP/SMS/WhatsApp/storage env to
+  api/worker/beat; `seed_demo` refuses to run when `DEBUG=False` (known
+  demo credentials) and its fixtures are sanitized (channels →
+  shurjoPay/bank, bracket placeholders removed).
+- **Frontend API-mode honesty:** institution/notice/safar detail pages
+  `notFound()` on repository miss (template records no longer
+  resurrect deleted content; static params no longer pre-render
+  template slugs); donate fund cards never fall back to template
+  raised/goal figures (empty CMS funds → empty state); footer/contact
+  drop the fake `+880 1711-234567` / `info@fandaukdarbar.org` /
+  bracket placeholders (blank hides the row; CMS address used in
+  footer; VerifyTags on flagged contact data; real maps link from
+  `mapQuery`); hero gets the same untouched-setting fallback as other
+  sections; gallery renders real uploaded `fileUrl` media (img/video,
+  generated art only as no-file fallback); QR codes are real encodings
+  of the credential reference (`qrcode` lib) instead of decorative
+  squares; `/donate/pay` in API mode is a status view (no demo
+  confirm); membership flow says "application received — pending
+  review" (no instant "Issued" card in API mode) with a real consent
+  checkbox and full applicant details delivered to the backend note;
+  booking page has an empty-state (no crash) and forwards
+  nights/lodging in the note; guest pass collects a required mobile;
+  zakat calculator shows "not published yet" when nisab is null;
+  prayer panel renders the admin method label; synth audio labelled
+  "Synth ambience" (not "Live"); receipts use purpose-specific fund
+  labels (safar ≠ "Mahfil fund"); sitemap no longer advertises
+  redirect-only album URLs; site search shows an unavailable state on
+  API failure; orphaned `SafarRegistrationForm` mounted on safar
+  detail (API mode).
+- **Admin/CMS dead settings removed or wired:** `donate_section.methods`
+  editor replaced with a single-gateway note; bank details gained a
+  real editor (validated PATCH on the admin settings composite —
+  `prayer` writes there now 400); read-only office-note card dropped;
+  admin `personName`/`staffName` no longer consult demo data in API
+  mode and the donor preview scopes to the signed-in person's code
+  (`/auth/me/` now returns `person.code`) including committee member
+  stripping parity.
+- **Test/tooling hygiene:** pytest moved to `config.settings.test`
+  (Celery eager — hermetic even with a local Redis running, fixes the
+  flaky messaging count test; also pins in-memory SQLite so local
+  Postgres state never decides test outcomes); production-preflight
+  covered by a new raising test; `seed_demo` guard tested; mock prayer
+  settings carry `methodCode`/`madhab` for shape parity; footer year
+  computed; unused i18n key removed (bn/en parity: 797/797).
+- **Small-decisions sweep (2026-12-24, follow-up #4 closed):**
+  - *Bank details get a public render site:* the donate page shows a
+    bank-transfer card **only when confirmed details exist**
+    (`configured && accountNo`) — hidden otherwise, never placeholders.
+  - *Nisab:* `verify` is now an explicit checkbox (saves no longer
+    force-clear the unconfirmed flag); the gold rate stays
+    admin-informational by fiqh choice (the public zakat calculator
+    applies the silver nisab, the lower threshold).
+  - *Membership tier copy* is editorial promise, not a system claim —
+    the selected tier already rides the application note to the
+    committee (no code change).
+  - *CMS page `template` select removed* (field was saved but never
+    rendered); backend field kept inert for future use.
+  - *Notice attachments render publicly* (modal + detail page download
+    links; adapter carries `attachments`).
+  - *Sanctuary map:* invented quantity/distance claims removed
+    ("220 beds", "9 km"); historic year labels kept (consistent with
+    the timeline).
+  - *Copy honesty:* the unverifiable "Processing fee ৳0 (borne by
+    foundation)" row is gone from the donation summary; the
+    email-receipt promise stays (backed by `_email_receipt` +
+    SMTP preflight).
+  - *Empty states* for institutions/activities/gallery/notices/mahfil/
+    history sections (API-mode empty lists show an honest line instead
+    of blank grids); booking/donate already had theirs.
+  - *About leadership verify flags* now render (adapter + VerifyTag).
+  - *Dead code:* orphaned `ActivityTabs` deleted.
+  - *Admin mock honesty:* every CMS "Saved" toast in demo mode now says
+    "not saved in demo"; the page/notice editors' silent local saves
+    toast the demo note too; `ReviewActions` never fakes a real
+    "verified" in mock mode.
+  - *Backend hygiene:* `Contact.channels` validated (sms/whatsapp
+    only); receipt numbers carry the **donation** year (backdated
+    imports file correctly); dead `SafarTrip.registered_count/
+    collected` and `MessageDelivery.cost` columns dropped
+    (`safar/0007`, `messaging/0006`); seed campaign counters derive
+    from real `MessageDelivery` rows (142/138-style fabrications
+    gone), seed dates shift to "today" (`rel()` anchor 2026-12-24)
+    with stable ledger identity (fund/kind/source); voucher files
+    stream through a finance-gated view (raw `/media/` never exposed);
+    failed-email count (7 days) surfaced on the admin dashboard.
+  - Verified: API **176 passed** (5 new small-decision tests), ruff
+    clean, migrations in sync; web lint/tsc/42 Vitest/152-page build
+    green.
+  - Accepted/remaining (mock-only or P3): admin mock notices vs
+    public template notices still use two demo datasets (no production
+    impact); dev `withApiFallback` logs to console instead of a UI
+    banner; English-only aria-labels in player/gallery/header hero
+    chrome; `MediaAsset.width/height` stays null for pre-existing
+    rows.
+- **Composite-PATCH schema validation (follow-up #3 closed):**
+  `apps/content/schemas.py` declares a per-document contract for all 13
+  composite settings (hero, lineage, section headings, donate,
+  membership, contact section/info, gallery media, mahfil/history
+  sections, home intro, about, history entries) mirroring the frontend
+  types: known keys are optional but type-checked (bn/en pairs, HH:MM
+  routine times, CTA href allowlist, fund purpose/art enums, synth
+  enums, integer bounds, list caps), unknown keys are **rejected** —
+  a CMS save can no longer persist arbitrary garbage (the
+  phantom-chips class), and `raised` on fund cards is rejected outright
+  (progress comes from public-totals). 400 responses name the offending
+  paths (`errors: ["donate_section.funds[0].goal: …"]`). Order
+  preserved: size/string bounds still answer 413/400 first. The
+  shipped editorial baseline is contract-locked by a test, and all web
+  CMS editor payloads (verified against admin-forms/content-cms/
+  cms-editors) conform. 18 new tests; API suite: **171 passed**, ruff
+  clean, no migration drift.
+- **Bengali PDF receipts (follow-up #2 closed):** `apps/donations/pdf.py`
+  rebuilt on fpdf2 + uharfbuzz with vendored Noto Sans Bengali
+  (OFL license kept alongside). Conjuncts and reordered vowel signs
+  shape correctly (HarfBuzz), receipts and the monthly accounts report
+  are fully bilingual (Bangla donor name first), content wraps and
+  **paginates** instead of drawing off-page (300 rows → 8 pages), and a
+  failed PDF build during receipt emailing is now logged loudly and
+  disclosed in the email body instead of silently attaching nothing.
+  6 new tests (bilingual lines, embedded font, pagination, anonymous,
+  attachment rides the email, loud failure). API suite: 153 passed.
+  Deps: `fpdf2>=2.8`, `uharfbuzz>=0.4` (uv.lock updated; binary wheels,
+  no system packages needed in the Docker image; fonts ride `COPY . .`).
+- **Verified:** API 143 tests pass, ruff clean, no migration drift;
+  web lint+tsc+Vitest 42 pass; production builds succeed in both
+  mock mode (`ALLOW_TEMPLATE_DATA=1`) and API mode against the live
+  backend (96/96 pages).
+- **Known follow-ups (not in this pass):** CI web job
+  builds in demo mode (`ALLOW_TEMPLATE_DATA=1` added to the workflow
+  env); ~800 inline `loc({bn,en})` strings still bypass
+  `messages/`; English-only aria-labels; CMS page `template` field and
+  notice attachments still unrendered by the public UI.
+
+### Editorial baseline seeding (2026-12-24, follow-up #1 closed)
+
+The remaining template-fallback class is closed: **API mode now renders
+DB content only.**
+
+- `apps/api/apps/content/baseline.py` holds the approved design copy
+  (hero, home intro, section headings + strip stats, donate funds,
+  membership, visitor guide, contact info, gallery books/audio, silsila,
+  mahfil/history headings) — deliberately excluding bank details (stay
+  unconfigured), publish totals (off), phones/email (empty until
+  confirmed; office hours flagged `verify`).
+- `manage.py seed_editorial` inserts it via `get_or_create`
+  (idempotent; admin edits never clobbered); the **api container CMD
+  runs it automatically at startup** between `migrate` and
+  `collectstatic`, and `infra/README.md` documents it for bare-metal
+  deploys.
+- Frontend `features/content/repository.ts` no longer falls back to
+  mock producers on empty docs (hero/lineage/mahfil/history/donate/
+  section-headings/membership/contact-section/gallery-media branches
+  return the mapped API doc as-is). A cleared or unseeded doc now
+  renders honestly empty — never invented stats as fact. Mock producers
+  remain the mock-mode data source only.
+- Verified end-to-end on a throwaway Postgres: fresh DB → `migrate` +
+  `seed_editorial` → hero serves 4 stats + 5 routine items, strip
+  stats 4, donate 4 funds + single `shurjoPay` method, contact
+  phones/email empty with office-hours verify flag, bank details empty
+  + `configured:false`; re-run seeds 0 (idempotent). API suite 147
+  passed (4 new baseline tests: creates-all, idempotent,
+  never-clobbers, excludes-unverified); ruff clean; web lint/tsc/
+  42 Vitest/152-page build green.
+- `config.settings.test` now also pins in-memory SQLite (CI parity) so
+  local Postgres state can never decide test outcomes.
 
 ### Security & Audit Remediation (Tiers 1–3, 2026-12-20)
 

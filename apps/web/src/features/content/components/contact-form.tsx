@@ -103,8 +103,8 @@ export function ContactForm({ locale }: { locale: Locale }) {
         </h3>
         <p className="muted mt-2 text-[13px]">
           {L({
-            bn: 'আপনার দুআ/অনুসন্ধান খেদমত অফিসে পৌঁছেছে। ২৪ ঘণ্টার মধ্যে উত্তর পাবেন ইনশাআল্লাহ।',
-            en: 'Your dua/inquiry reached the seva office. Expect a reply within 24 hours, inshaAllah.',
+            bn: 'আপনার দুআ/অনুসন্ধান খেদমত অফিসে পৌঁছেছে। খেদমত কমিটি পর্যালোচনা করে যোগাযোগ করবে ইনশাআল্লাহ।',
+            en: 'Your dua/inquiry reached the seva office. The committee will review it and get in touch, inshaAllah.',
           })}
         </p>
         <div className="gold-grad font-enD mt-4 text-2xl font-bold">
@@ -155,8 +155,8 @@ export function ContactForm({ locale }: { locale: Locale }) {
       </h3>
       <p className="muted mt-1.5 text-[12px]">
         {L({
-          bn: 'দুআর দরখাস্ত, জিয়ারত, ভর্তি বা খেদমত সংক্রান্ত যেকোনো প্রশ্ন — ২৪ ঘণ্টার মধ্যে উত্তর দেওয়া হয় ইনশাআল্লাহ।',
-          en: 'Dua requests, ziyarat, admissions or seva questions — answered within 24 hours, inshaAllah.',
+          bn: 'দুআর দরখাস্ত, জিয়ারত, ভর্তি বা খেদমত সংক্রান্ত যেকোনো প্রশ্ন পাঠান — খেদমত কমিটি যোগাযোগ করবে ইনশাআল্লাহ।',
+          en: 'Dua requests, ziyarat, admissions or seva questions — send them here and the committee will get in touch, inshaAllah.',
         })}
       </p>
       <div className="mt-5 space-y-4">

@@ -27,6 +27,12 @@ function clean(v: string): string {
   return v.replace(/^\[/, '').replace(/\]$/, '');
 }
 
+/** Bracketed seed placeholders are status notes, not values — never render them. */
+function visible(v?: string): string {
+  const t = (v ?? '').trim();
+  return t.startsWith('[') ? '' : t;
+}
+
 interface FooterGroup {
   title: { bn: string; en: string };
   links: Array<[string, { bn: string; en: string }]>;
@@ -41,7 +47,7 @@ function buildGroups(accountPath: string): FooterGroup[] {
       links: [
         ['/about', { bn: 'সিলসিলা ও মাশায়েখ', en: 'Lineage & Mashayekh' }],
         ['/history', { bn: 'ইতিহাস ও ঐতিহ্য', en: 'History & Heritage' }],
-        ['/institutions', { bn: 'প্রতিষ্ঠানসমূহ', en: 'Institutions' }],
+        ['/institutions', { bn: 'প্রতিষ্ঠান', en: 'Institutions' }],
         ['/membership', { bn: 'সদস্যপদ', en: 'Membership' }],
       ],
     },
@@ -197,16 +203,17 @@ export function Footer({ locale, contact }: { locale: Locale; contact?: ContactI
                   <TplIcon name="pin" size={13} />
                 </span>
                 <span>
-                  {loc(
-                    {
-                      bn: 'ফান্দাউক দরবার শরীফ, ফান্দাউক গ্রাম, নাসিরনগর উপজেলা, ব্রাহ্মণবাড়িয়া-৩৪৬০',
-                      en: 'Fandauk Darbar Sharif, Fandauk Village, Nasirnagar Upazila, Brahmanbaria-3460',
-                    },
-                    locale,
-                  )}
+                  {visible(loc(contact?.address, locale)) ||
+                    loc(
+                      {
+                        bn: 'ফান্দাউক দরবার শরীফ, ফান্দাউক গ্রাম, নাসিরনগর উপজেলা, ব্রাহ্মণবাড়িয়া-৩৪৬০',
+                        en: 'Fandauk Darbar Sharif, Fandauk Village, Nasirnagar Upazila, Brahmanbaria-3460',
+                      },
+                      locale,
+                    )}
                 </span>
               </p>
-              {(contact?.phones ?? ['+880 1711-234567']).map((phone) => (
+              {(contact?.phones ?? []).map(visible).filter(Boolean).map((phone) => (
                 <p key={phone} className="flex items-center gap-2.5">
                   <span
                     className="gold-text flex h-7 w-7 flex-none items-center justify-center rounded-lg border"
@@ -222,20 +229,22 @@ export function Footer({ locale, contact }: { locale: Locale; contact?: ContactI
                   </span>
                 </p>
               ))}
-              <p className="flex items-center gap-2.5">
-                <span
-                  className="gold-text flex h-7 w-7 flex-none items-center justify-center rounded-lg border"
-                  style={{
-                    background: 'var(--secondary)',
-                    borderColor: 'var(--glass-border)',
-                  }}
-                >
-                  <TplIcon name="mail" size={13} />
-                </span>
-                <span className="font-bold">
-                  {contact ? clean(loc(contact.email, locale)) : 'info@fandaukdarbar.org'}
-                </span>
-              </p>
+              {visible(loc(contact?.email, locale)) ? (
+                <p className="flex items-center gap-2.5">
+                  <span
+                    className="gold-text flex h-7 w-7 flex-none items-center justify-center rounded-lg border"
+                    style={{
+                      background: 'var(--secondary)',
+                      borderColor: 'var(--glass-border)',
+                    }}
+                  >
+                    <TplIcon name="mail" size={13} />
+                  </span>
+                  <span className="font-bold">
+                    {visible(loc(contact?.email, locale))}
+                  </span>
+                </p>
+              ) : null}
               <p className="muted flex items-center gap-2.5">
                 <span
                   className="gold-text flex h-7 w-7 flex-none items-center justify-center rounded-lg border"
@@ -247,15 +256,14 @@ export function Footer({ locale, contact }: { locale: Locale; contact?: ContactI
                   <TplIcon name="clock" size={13} />
                 </span>
                 <span>
-                  {contact
-                    ? clean(loc(contact.officeHours, locale))
-                    : loc(
-                        {
-                          bn: 'অফিস: সকাল ৯টা – বাদ আছর • মুসাফিরখানা ২৪ ঘণ্টা',
-                          en: 'Office: 9 AM – after Asr • Musafirkhana 24h',
-                        },
-                        locale,
-                      )}
+                  {visible(loc(contact?.officeHours, locale)) ||
+                    loc(
+                      {
+                        bn: 'অফিস: সকাল ৯টা – বাদ আছর • মুসাফিরখানা ২৪ ঘণ্টা',
+                        en: 'Office: 9 AM – after Asr • Musafirkhana 24h',
+                      },
+                      locale,
+                    )}
                 </span>
               </p>
             </div>
@@ -269,7 +277,7 @@ export function Footer({ locale, contact }: { locale: Locale; contact?: ContactI
         >
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
             <span className="muted text-[11.5px]">
-              © {locale === 'bn' ? bnD(2026) : 2026}{' '}
+              © {locale === 'bn' ? bnD(new Date().getFullYear()) : new Date().getFullYear()}{' '}
               {loc(
                 {
                   bn: 'ফান্দাউক দরবার শরীফ, নাসিরনগর, ব্রাহ্মণবাড়িয়া। সর্বস্বত্ব সংরক্ষিত।',

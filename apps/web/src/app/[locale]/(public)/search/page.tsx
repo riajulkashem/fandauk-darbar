@@ -40,6 +40,7 @@ export default async function SearchPage({
   const query = typeof q === 'string' ? q.trim() : '';
 
   let results: SearchResult[] = [];
+  let failed = false;
   if (query.length >= 2) {
     try {
       const data = await apiJson<{ results: SearchResult[] }>(
@@ -47,7 +48,8 @@ export default async function SearchPage({
       );
       results = data.results ?? [];
     } catch {
-      results = [];
+      // Unreachable API is not "no results" — say so honestly.
+      failed = true;
     }
   }
 
@@ -80,7 +82,9 @@ export default async function SearchPage({
         </form>
 
         {query.length >= 2 ? (
-          results.length ? (
+          failed ? (
+            <p className="mt-10 text-center text-text/55">{t('unavailable')}</p>
+          ) : results.length ? (
             <div className="mt-8 space-y-3">
               {results.map((r, i) => (
                 <article

@@ -9,12 +9,10 @@ export const FUNDS ={
  mahfil:{name:{bn:'মাহফিল ও মুসাফিরখানা',en:'Mahfil & Musafirkhana'},icon:'users',cat:'cat-sky',bar:'bar-sky',desc:{bn:'মেহমানদারি, লঙ্গরখানা ও মাহফিলের আয়োজন খরচ।',en:'Guest hospitality, langar & mahfil arrangements.'},raised:512000,goal:900000}
 };
 
+// One gateway only: shurjoPay. bKash/Nagad/Rocket/card are options
+// *inside* the shurjoPay checkout — never separate methods here.
 export const METHODS =[
- {id:'bKash Merchant',dot:'#E2136E',acct:'01819-456789',type:{bn:'মার্চেন্ট পেমেন্ট',en:'Merchant Payment'}},
- {id:'Nagad Merchant',dot:'#F6921E',acct:'01819-456789',type:{bn:'মার্চেন্ট পেমেন্ট',en:'Merchant Payment'}},
- {id:'Rocket',dot:'#8C3494',acct:'01819-456789-1',type:{bn:'মার্চেন্ট পেমেন্ট',en:'Merchant Payment'}},
- {id:'Islami Bank PLC',dot:'#00A651',acct:'2050-123456-789',type:{bn:'A/C • নাসিরনগর শাখা • রাউটিং 125193456',en:'A/C • Nasirnagar Branch • Routing 125193456'}},
- {id:'Card (SSLCommerz)',dot:'#2E86AB',acct:'Visa / Mastercard / Amex',type:{bn:'সিকিউর গেটওয়ে (ডেমো)',en:'Secure gateway (demo)'}}
+ {id:'shurjoPay',dot:'#1F6B4A',acct:'via shurjoPay checkout',type:{bn:'মোবাইল ব্যাংকিং ও কার্ড — shurjoPay গেটওয়ে',en:'Mobile banking & card — via shurjoPay gateway'}}
 ];
 
 export const QUOTES =[
@@ -167,7 +165,7 @@ export const NOTICES =[
   b:{bn:['হিফজ বিভাগে ১২টি আসন খালি রয়েছে (৮–১২ বছর বয়সি)। পূর্ণ আবাসিক ব্যবস্থা; এতিমদের অগ্রাধিকার। নির্বাচিত শিক্ষার্থীদের মাসিক অভিভাবক সাক্ষাৎ ও অগ্রগতি রিপোর্ট দেওয়া হয়।','আগ্রহীরা যোগাযোগ ফর্মে “হিফজ ভর্তি” বিষয় নির্বাচন করে বার্তা পাঠান।'],en:['Twelve seats remain in the Hifz wing (ages 8–12). Full boarding; orphans prioritised. Selected students receive monthly guardian meetings and progress reports.','Interested families should send a message via the contact form choosing “Hifz admission”.']}}
 ];
 
-export const NCAT ={mahfil:{bn:'মাহফিল',en:'Mahfil',cls:'cat-gold'},admission:{bn:'ভর্তি',en:'Admissions',cls:'cat-sky'},welfare:{bn:'সেবা',en:'Welfare',cls:'cat-emer'}};
+export const NCAT ={mahfil:{bn:'মাহফিল',en:'Mahfil',cls:'cat-gold'},admission:{bn:'ভর্তি',en:'Admissions',cls:'cat-sky'},welfare:{bn:'সেবা',en:'Welfare',cls:'cat-emer'},meeting:{bn:'সভা',en:'Meeting',cls:'cat-emer'},news:{bn:'সংবাদ',en:'News',cls:'cat-rose'},general:{bn:'সাধারণ',en:'General',cls:'cat-rose'}};
 
 export const TAS_PHRASES =[
  {ar:'سُبْحَانَ اللَّهِ',bn:'সুবহানাল্লাহ',en:'SubhanAllah'},

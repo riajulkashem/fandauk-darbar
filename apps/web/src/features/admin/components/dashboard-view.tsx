@@ -302,8 +302,13 @@ export async function DashboardView({
                     label: `${t('nav.users')}, ${t('status.active')}`,
                     value: `${formatMoney(locale, activeUsers)} / ${formatMoney(locale, users.length)}`,
                   },
-                  ...(prayer
+                  ...(prayer && prayer.nisab.goldPerGram != null
                     ? [{ label: t('settings.goldPerGram'), value: taka(prayer.nisab.goldPerGram) }]
+                    : []),
+                  // SMTP health: failed transactional emails in the last
+                  // 7 days (receipts, OTP codes, review outcomes).
+                  ...(d.failedEmails7d
+                    ? [{ label: t('dashboard.failedEmails'), value: formatMoney(locale, d.failedEmails7d) }]
                     : []),
                 ]}
               />

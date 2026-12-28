@@ -149,6 +149,16 @@ export function MembershipForm({
       ...(!phone ? ['mphone'] : []),
       ...(!district ? ['mdistrict'] : []),
     ];
+    const consentGiven = Boolean(fd.get('mconsent'));
+    if (!consentGiven) {
+      fdsToast(
+        locale === 'bn'
+          ? 'আবেদনের শর্তে সম্মতি দিন'
+          : 'Please accept the consent to apply',
+        'warn',
+      );
+      return;
+    }
     if (missing.length) {
       setErrorFields(missing);
       fdsToast(
@@ -199,8 +209,29 @@ export function MembershipForm({
               mobile: phone,
               email: m.email || '',
               village: district,
-              note: [m.tierName, m.address, m.email].filter(Boolean).join(', '),
-              consent: true,
+              note: [
+                `Tier: ${m.tierName}`,
+                m.address ? `Address: ${m.address}` : '',
+                m.permanentAddress ? `Permanent address: ${m.permanentAddress}` : '',
+                m.email ? `Email: ${m.email}` : '',
+                m.dob ? `DOB: ${m.dob}` : '',
+                m.gender ? `Gender: ${m.gender}` : '',
+                m.bloodGroup ? `Blood group: ${m.bloodGroup}` : '',
+                m.nid ? `NID: ${m.nid}` : '',
+                m.fatherName ? `Father: ${m.fatherName}` : '',
+                m.motherName ? `Mother: ${m.motherName}` : '',
+                m.guardianName ? `Guardian: ${m.guardianName}` : '',
+                m.guardianPhone ? `Guardian phone: ${m.guardianPhone}` : '',
+                m.profession ? `Profession: ${m.profession}` : '',
+                m.workplace ? `Workplace: ${m.workplace}` : '',
+                m.education ? `Education: ${m.education}` : '',
+                String(fd.get('mnote') ?? '').trim()
+                  ? `Note: ${String(fd.get('mnote') ?? '').trim()}`
+                  : '',
+              ]
+                .filter(Boolean)
+                .join('\n'),
+              consent: consentGiven,
             }),
           },
         );
@@ -224,9 +255,13 @@ export function MembershipForm({
       }
     }
     fdsToast(
-      locale === 'bn'
-        ? 'সদস্যপদ নিবন্ধিত — জাযাকাল্লাহু খাইরান!'
-        : 'Membership registered — Jazakallahu khairan!',
+      API_ENABLED
+        ? locale === 'bn'
+          ? 'আবেদন গৃহীত হয়েছে — যাচাইয়ের অপেক্ষায়'
+          : 'Application received — pending review'
+        : locale === 'bn'
+          ? 'সদস্যপদ নিবন্ধিত — জাযাকাল্লাহু খাইরান!'
+          : 'Membership registered — Jazakallahu khairan!',
       'ok',
     );
   };
@@ -273,14 +308,18 @@ export function MembershipForm({
               })}
             </div>
             <div className="muted text-[11px]">
-              {L({ bn: 'সদস্যপদ কার্ড', en: 'Membership Card' })}
+              {API_ENABLED
+                ? L({ bn: 'আবেদন গৃহীত — যাচাইয়ের অপেক্ষায়', en: 'Application received — pending review' })
+                : L({ bn: 'সদস্যপদ কার্ড', en: 'Membership Card' })}
             </div>
           </div>
         </div>
         <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="muted text-[11px] font-bold">
-              {L({ bn: 'সদস্য', en: 'Member' })}
+              {API_ENABLED
+                ? L({ bn: 'আবেদনকারী', en: 'Applicant' })
+                : L({ bn: 'সদস্য', en: 'Member' })}
             </div>
             <div className="mt-0.5 text-[19px] font-bold">{member.name}</div>
             <div className="chip cat-gold mt-2">{member.tierName}</div>
@@ -288,14 +327,19 @@ export function MembershipForm({
               {member.id}
             </div>
             <div className="muted mt-1 text-[11px]">
-              {L({ bn: 'ইস্যু', en: 'Issued' })}:{' '}
+              {API_ENABLED
+                ? L({ bn: 'আবেদনের রেফারেন্স', en: 'Application ref' })
+                : L({ bn: 'ইস্যু', en: 'Issued' })}
+              :{' '}
               {tFmtDate(locale, member.date)} • {member.district}
               {member.profession ? ` • ${member.profession}` : ''}
             </div>
           </div>
-          <span className="qr-wrap">
-            <QrSvg seed={member.id} size={96} />
-          </span>
+          {API_ENABLED ? null : (
+            <span className="qr-wrap">
+              <QrSvg seed={member.id} size={96} />
+            </span>
+          )}
         </div>
         <div className="ticket-perf mt-5 flex flex-wrap gap-2.5 pt-4">
           <button
@@ -656,12 +700,26 @@ export function MembershipForm({
           />
         </div>
       </div>
-      <button className="btn-gold mt-6 w-full !py-3.5" type="submit">
+      <label className="mt-5 flex items-start gap-2.5 text-[12.5px]">
+        <input type="checkbox" name="mconsent" required className="mt-0.5" />
+        <span>
+          {L({
+            bn: 'আমি আমার দেওয়া তথ্য যাচাই ও সংরক্ষণের জন্য সম্মতি দিচ্ছি।',
+            en: 'I consent to the Darbar verifying and storing the information I provide.',
+          })}
+        </span>
+      </label>
+      <button className="btn-gold mt-4 w-full !py-3.5" type="submit">
         <TplIcon name="star" size={17} />{' '}
-        {L({
-          bn: 'নিবন্ধন করুন — সদস্য আইডি তৈরি হবে',
-          en: 'Register — generate Member ID',
-        })}
+        {API_ENABLED
+          ? L({
+              bn: 'আবেদন পাঠান — যাচাইয়ের অপেক্ষায় থাকবে',
+              en: 'Submit application — pending review',
+            })
+          : L({
+              bn: 'নিবন্ধন করুন — সদস্য আইডি তৈরি হবে',
+              en: 'Register — generate Member ID',
+            })}
       </button>
     </form>
   );

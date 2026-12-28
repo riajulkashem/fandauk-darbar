@@ -21,16 +21,16 @@ import { PURPOSE_TO_FUND } from '../fund-map';
 
 const STEPS = [
   {
-    bn: '*247# ডায়াল করে বা অ্যাপ থেকে “Payment” অপশনে যান',
-    en: 'Dial *247# or open the app and choose “Payment”',
+    bn: 'shurjoPay চেকআউটে এগিয়ে যান',
+    en: 'Proceed to the shurjoPay checkout',
   },
   {
-    bn: 'উপরের মার্চেন্ট নম্বর ও পরিমাণ লিখুন',
-    en: 'Enter the merchant number and amount above',
+    bn: 'সেখানে বিকাশ, নগদ, রকেট, কার্ড বা ব্যাংক থেকে পছন্দের মাধ্যম বেছে নিন',
+    en: 'Choose bKash, Nagad, Rocket, card or bank there',
   },
   {
-    bn: 'রেফারেন্সে আপনার নাম লিখে পেমেন্ট সম্পন্ন করুন',
-    en: 'Use your name as reference and complete payment',
+    bn: 'পেমেন্ট সম্পন্ন করুন — ডেমোতে নিচের বোতামে নিশ্চিত করুন',
+    en: 'Complete the payment — in this demo, confirm with the button below',
   },
 ];
 
@@ -79,6 +79,43 @@ export function MockGateway() {
                 bn: 'দান ফর্মে যান',
                 en: 'Go to donation form',
               })}
+            </Link>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // API mode: this page must never offer a demo confirm. Payment runs
+  // on shurjoPay; send the donor to the server-verified result view.
+  if (API_ENABLED) {
+    return (
+      <>
+        <RouteHeader
+          locale={locale}
+          homeHref={homeHref}
+          kicker={L({ bn: 'দান • ধাপ ২/৩', en: 'Donate • Step 2/3' })}
+          title={L({ bn: 'পেমেন্ট প্রক্রিয়াধীন', en: 'Payment in progress' })}
+          sub={L({
+            bn: 'আপনার পেমেন্ট shurjoPay-এর মাধ্যমে যাচাই হচ্ছে। যাচাই সম্পন্ন হলে রসিদ দেখতে পাবেন।',
+            en: 'Your payment is being verified via shurjoPay. Your receipt will appear once verification completes.',
+          })}
+        />
+        <div className="mx-auto max-w-xl px-4 pb-20">
+          <div className="glass relative rounded-3xl p-8 text-center">
+            <Corners />
+            <p className="muted text-[13px]">
+              {L({
+                bn: 'পেমেন্ট সম্পন্ন করা হয়ে থাকলে কিছুক্ষণ পর অবস্থা দেখুন।',
+                en: 'If you have completed payment, check the status in a moment.',
+              })}
+            </p>
+            <Link
+              href={withLocale(locale, `/donate/result?order=${order.id}`)}
+              className="btn-gold mt-6"
+            >
+              <TplIcon name="check" size={16} />{' '}
+              {L({ bn: 'পেমেন্টের অবস্থা দেখুন', en: 'Check payment status' })}
             </Link>
           </div>
         </div>
@@ -174,13 +211,15 @@ export function MockGateway() {
               >
                 {method.acct}
               </span>
-              <button
-                className="icon-btn"
-                onClick={() => fdsCopyText(method.acct, locale)}
-                aria-label="copy account"
-              >
-                <TplIcon name="copy" size={15} />
-              </button>
+              {method.id !== 'shurjoPay' ? (
+                <button
+                  className="icon-btn"
+                  onClick={() => fdsCopyText(method.acct, locale)}
+                  aria-label="copy account"
+                >
+                  <TplIcon name="copy" size={15} />
+                </button>
+              ) : null}
             </div>
             <div className="muted mt-1 text-[11.5px]">
               {L(method.type)}

@@ -29,6 +29,8 @@ interface ApiMahfil {
   venue_bn: string;
   venue_en: string;
   time_label: string;
+  desc_bn?: string;
+  desc_en?: string;
   status: Mahfil['status'];
   verify: boolean;
 }
@@ -44,6 +46,10 @@ function mapMahfil(m: ApiMahfil): Mahfil {
     dateISO: m.date,
     venue: { bn: m.venue_bn, en: m.venue_en },
     timeLabel: m.time_label,
+    description:
+      m.desc_bn || m.desc_en
+        ? { bn: m.desc_bn ?? '', en: m.desc_en ?? '' }
+        : undefined,
     status: m.status,
     verify: m.verify || undefined,
   };

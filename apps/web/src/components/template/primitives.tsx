@@ -8,7 +8,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Locale } from '@/i18n/routing';
-import { bnD, dispCls, tNum } from '@/lib/template';
+import { bnD, dispCls, loc, tNum } from '@/lib/template';
 
 export { dispCls };
 import { TplIcon } from './tpl-icon';
@@ -309,5 +309,22 @@ export function ToastRoot() {
         </div>
       ))}
     </div>
+  );
+}
+
+
+/** Honest empty state — shown when a section's API list is empty
+ *  (mock mode always has demo data, so this is API-mode only). */
+export function SectionEmpty({ locale }: { locale: Locale }) {
+  return (
+    <p className="muted py-10 text-center text-[13.5px]" data-reveal>
+      {loc(
+        {
+          bn: 'এই অংশের তথ্য এখনো প্রকাশ করা হয়নি। নতুন তথ্য প্রকাশ হলে এখানে দেখতে পাবেন।',
+          en: 'Nothing has been published in this section yet. New entries will appear here once published.',
+        },
+        locale,
+      )}
+    </p>
   );
 }

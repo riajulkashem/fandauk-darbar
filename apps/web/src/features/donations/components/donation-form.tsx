@@ -2,52 +2,126 @@
 
 /**
  * Donation form — exact port of the template's donateSec() form
- * (fund cards with progress, amount presets, method chips, donor
- * fields, sticky summary ticket). Submission keeps the existing
+ * (fund cards with progress, amount presets, donor fields, sticky
+ * summary ticket). Payment always goes via the single shurjoPay
+ * gateway — no method picker (the template's bKash/Nagad chips were
+ * labels only and never changed the gateway). Submission keeps the existing
  * repository flow: createPayment → /donate/pay?order=…
  */
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { FUNDS, METHODS } from '@/lib/template-data';
+import { FUNDS } from '@/lib/template-data';
 import { loc, tMoney } from '@/lib/template';
 import { Corners } from '@/components/template/primitives';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { cn, withLocale } from '@/lib/utils';
 import { donationRepository } from '../repository';
 import { donationSchema, type DonationFormValues } from '../schema';
-import { FUND_TO_PURPOSE, PURPOSE_TO_FUND, type FundKey } from '../fund-map';
-import type { DonationPurposeId } from '../types';
+import {
+  type DonateFundArt,
+  type DonateFundCard,
+  type DonatePaymentMethod,
+  type DonationPurposeId,
+} from '../types';
 import { SESSION_KEY } from '@/features/donor-area/session';
 import { donorRepository } from '@/features/donor-area/repository';
 import { fdsToast } from '@/components/template/toast';
 import { API_ENABLED } from '@/lib/api';
 
-const FUND_KEYS = Object.keys(FUNDS) as FundKey[];
 const PRESETS = [500, 1000, 5000, 10000];
+
+/** Fund-card art key → chip/bar tone classes + card icon. */
+const ART: Record<DonateFundArt, { icon: string; cat: string; bar: string }> = {
+  heart: { icon: 'heart', cat: 'cat-rose', bar: 'bar-rose' },
+  book: { icon: 'book', cat: 'cat-gold', bar: 'bar-gold' },
+  med: { icon: 'med', cat: 'cat-emer', bar: 'bar-emer' },
+  users: { icon: 'users', cat: 'cat-sky', bar: 'bar-sky' },
+};
+
+/** Template funds as doc cards — fallback when no CMS doc is passed
+ *  (carries the mock-demo raised figures). */
+const TEMPLATE_CARDS: DonateFundCard[] = [  {
+    purpose: 'orphanage',
+    fundCode: 'yatim',
+    name: FUNDS.yatim.name,
+    desc: FUNDS.yatim.desc,
+    goal: FUNDS.yatim.goal,
+    art: 'heart',
+    raised: FUNDS.yatim.raised,
+  },
+  {
+    purpose: 'alia',
+    fundCode: 'madrasah',
+    name: FUNDS.madrasah.name,
+    desc: FUNDS.madrasah.desc,
+    goal: FUNDS.madrasah.goal,
+    art: 'book',
+    raised: FUNDS.madrasah.raised,
+  },
+  {
+    purpose: 'general',
+    fundCode: 'medical',
+    name: FUNDS.medical.name,
+    desc: FUNDS.medical.desc,
+    goal: FUNDS.medical.goal,
+    art: 'med',
+    raised: FUNDS.medical.raised,
+  },
+  {
+    purpose: 'mahfil',
+    fundCode: 'mahfil',
+    name: FUNDS.mahfil.name,
+    desc: FUNDS.mahfil.desc,
+    goal: FUNDS.mahfil.goal,
+    art: 'users',
+    raised: FUNDS.mahfil.raised,
+  },
+];
+
+/** The only gateway. bKash/Nagad/Rocket/card are chosen inside the
+ *  shurjoPay checkout — there is no method choice on this form, and
+ *  the backend always initiates shurjoPay regardless. */
+const PAYMENT_METHOD = 'shurjoPay';
 
 export function DonationForm({
   initialPurpose,
   initialAmount,
   initialProjectCode,
   initialTripCode,
-  showProgress = true,
+  funds,
+  raisedByFund,
 }: {
   initialPurpose?: DonationPurposeId;
   initialAmount?: number;
   initialProjectCode?: string;
   initialTripCode?: string;
-  /** Fund raised/goal figures — shown only when they come from real data (mock template or a future public endpoint). */
-  showProgress?: boolean;
+  /** CMS fund cards (donate_section doc); template funds as fallback. */
+  funds?: DonateFundCard[];
+  /** @deprecated CMS payment chips (donate_section doc) — ignored.
+   *  Legacy docs list bKash/Nagad/Rocket/bank/SSLCommerz chips; payment
+   *  always goes through the single shurjoPay gateway. Kept in the
+   *  props type so existing callers don't break. */
+  methods?: DonatePaymentMethod[];
+  /** Real raised figures (public-totals balances) keyed by fund code —
+   *  progress renders only from these (or mock-demo figures). */
+  raisedByFund?: Record<string, number>;
 }) {
   const forms = useTranslations('forms');
   const locale = useLocale() as 'bn' | 'en';
   const router = useRouter();
   const L = (v: { bn: string; en: string }) => loc(v, locale);
 
-  const [method, setMethod] = useState<string>(METHODS[0].id);
+  // API mode: never resurrect template fund cards (fake raised/goal
+  // figures). Empty CMS funds -> empty state below.
+  const cards: DonateFundCard[] = funds?.length
+    ? funds
+    : API_ENABLED
+      ? []
+      : TEMPLATE_CARDS;
+  const method = PAYMENT_METHOD;
 
   const {
     register,
@@ -58,12 +132,13 @@ export function DonationForm({
   } = useForm<DonationFormValues>({
     resolver: zodResolver(donationSchema),
     defaultValues: {
-      purpose: FUND_TO_PURPOSE[
-        initialPurpose ? PURPOSE_TO_FUND[initialPurpose] : 'yatim'
-      ],
+      purpose:
+        (initialPurpose && cards.some((c) => c.purpose === initialPurpose)
+          ? initialPurpose
+          : cards[0]?.purpose) ?? 'orphanage',
       amount: String(initialAmount ?? 1000),
       anonymous: false,
-      method: METHODS[0].id,
+      method: PAYMENT_METHOD,
     },
   });
 
@@ -73,9 +148,8 @@ export function DonationForm({
     name: 'purpose',
   }) as DonationPurposeId;
   const amountNumber = Number(watchedAmount) || 0;
-  const fundKey: FundKey =
-    PURPOSE_TO_FUND[watchedPurpose] ?? 'yatim';
-  const fund = FUNDS[fundKey];
+  const selectedCard: DonateFundCard =
+    cards.find((c) => c.purpose === watchedPurpose) ?? cards[0];
 
   // Template prefills donor name/email when signed in.
   useEffect(() => {
@@ -142,6 +216,17 @@ export function DonationForm({
   const errCls = (msg?: string) =>
     cn(msg && 'err');
 
+  if (!cards.length) {
+    return (
+      <div className="glass-soft muted rounded-2xl p-6 text-center text-[13px]" data-reveal>
+        {L({
+          bn: 'দানের তহবিল এখনো প্রকাশ করা হয়নি। অনুগ্রহ করে পরে আবার দেখুন।',
+          en: 'Donation funds have not been published yet. Please check back later.',
+        })}
+      </div>
+    );
+  }
+
   return (
     <form
       id="donate-form"
@@ -157,16 +242,20 @@ export function DonationForm({
             {L({ bn: '১. তহবিল নির্বাচন করুন', en: '1. Choose a fund' })}
           </div>
           <div className="grid gap-3.5 sm:grid-cols-2">
-            {FUND_KEYS.map((k) => {
-              const v = FUNDS[k];
-              const pct = Math.round((v.raised / v.goal) * 100);
-              const selected = FUND_TO_PURPOSE[k] === watchedPurpose;
+            {cards.map((card) => {
+              const art = ART[card.art];
+              const raised = raisedByFund?.[card.fundCode] ?? card.raised;
+              const pct =
+                raised !== undefined && card.goal > 0
+                  ? Math.min(100, Math.round((raised / card.goal) * 100))
+                  : null;
+              const selected = card.purpose === watchedPurpose;
               return (
                 <button
-                  key={k}
+                  key={`${card.purpose}-${card.fundCode}`}
                   type="button"
                   onClick={() =>
-                    setValue('purpose', FUND_TO_PURPOSE[k], {
+                    setValue('purpose', card.purpose, {
                       shouldValidate: true,
                     })
                   }
@@ -174,7 +263,7 @@ export function DonationForm({
                     'glass card-hover rounded-2xl p-4 text-left transition-all',
                     selected && 'sel-ring',
                   )}
-                  data-fund-card={k}
+                  data-fund-card={card.fundCode}
                   aria-pressed={selected}
                 >
                   <div className="flex items-center justify-between">
@@ -186,10 +275,10 @@ export function DonationForm({
                         color: 'var(--accent-champagne)',
                       }}
                     >
-                      <TplIcon name={v.icon} size={19} />
+                      <TplIcon name={art.icon} size={19} />
                     </span>
-                    {showProgress ? (
-                      <span className={`chip ${v.cat}`}>
+                    {pct !== null ? (
+                      <span className={`chip ${art.cat}`}>
                         {locale === 'bn'
                           ? pct
                               .toString()
@@ -203,24 +292,24 @@ export function DonationForm({
                     ) : null}
                   </div>
                   <div className="mt-2.5 text-[14.5px] font-bold">
-                    {L(v.name)}
+                    {L(card.name)}
                   </div>
                   <div className="muted mt-1 text-[11.5px] leading-snug">
-                    {L(v.desc)}
+                    {L(card.desc)}
                   </div>
-                  {showProgress ? (
+                  {pct !== null ? (
                     <>
                       <div className="bar-track mt-3">
                         <div
-                          className={`bar-fill ${v.bar}`}
+                          className={`bar-fill ${art.bar}`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
                       <div className="muted mt-1.5 flex justify-between text-[10.5px]">
-                        <span>{tMoney(locale, v.raised)}</span>
+                        <span>{tMoney(locale, raised ?? 0)}</span>
                         <span>
                           {L({ bn: 'লক্ষ্য', en: 'goal' })}{' '}
-                          {tMoney(locale, v.goal)}
+                          {tMoney(locale, card.goal)}
                         </span>
                       </div>
                     </>
@@ -266,7 +355,7 @@ export function DonationForm({
             min="10"
             step="1"
             id="don-amount"
-            aria-label="amount"
+            aria-label={L({ bn: 'পরিমাণ', en: 'amount' })}
             placeholder={L({
               bn: 'কাস্টম পরিমাণ লিখুন',
               en: 'Enter custom amount',
@@ -285,7 +374,8 @@ export function DonationForm({
           ) : null}
         </div>
 
-        {/* 3. Method */}
+        {/* 3. Method — single gateway; the instrument (bKash/Nagad/
+            Rocket/card/bank) is chosen inside the shurjoPay checkout. */}
         <div data-reveal>
           <div className="lbl mb-3 !text-[13px]">
             {L({
@@ -293,29 +383,14 @@ export function DonationForm({
               en: '3. Payment method',
             })}
           </div>
-          <div className="flex flex-wrap gap-2.5">
-            {METHODS.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => {
-                  setMethod(m.id);
-                  setValue('method', m.id);
-                }}
-                className={cn(
-                  'btn-soft',
-                  method === m.id && 'sel-ring',
-                )}
-                data-method-chip={m.id}
-                aria-pressed={method === m.id}
-              >
-                <span
-                  className="h-2.5 w-2.5 rounded-full"
-                  style={{ background: m.dot }}
-                />
-                {m.id}
-              </button>
-            ))}
+          <div className="glass-soft flex gap-2.5 rounded-2xl p-4 text-[12.5px]">
+            <TplIcon name="info" size={16} className="mt-0.5 flex-none" />
+            <span>
+              {L({
+                bn: 'পেমেন্ট হবে shurjoPay-এর মাধ্যমে। পরের ধাপে shurjoPay চেকআউটে গিয়ে বিকাশ, নগদ, রকেট, কার্ড বা ব্যাংক — পছন্দের মাধ্যমটি বেছে নিন।',
+                en: 'Payment is processed via shurjoPay. On the next step, choose bKash, Nagad, Rocket, card or bank inside the shurjoPay checkout.',
+              })}
+            </span>
           </div>
         </div>
 
@@ -437,7 +512,7 @@ export function DonationForm({
               {L({ bn: 'তহবিল', en: 'Fund' })}
             </span>
             <span className="text-right font-bold" data-sum="fund">
-              {L(fund.name)}
+              {L(selectedCard.name)}
             </span>
           </div>
           <div className="flex justify-between">
@@ -454,17 +529,6 @@ export function DonationForm({
             </span>
             <span className="font-bold" data-sum="method">
               {method}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="muted">
-              {L({ bn: 'প্রসেসিং ফি', en: 'Processing fee' })}
-            </span>
-            <span className="font-bold" style={{ color: 'var(--ok)' }}>
-              {L({
-                bn: '৳০ (ফাউন্ডেশন বহন করে)',
-                en: '৳0 (borne by foundation)',
-              })}
             </span>
           </div>
         </div>

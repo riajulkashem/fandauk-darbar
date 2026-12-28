@@ -79,9 +79,9 @@ export function BookingView({
   const [selectedId, setSelectedId] = useState<string>(
     eventList.some((e) => e.id === initialEventId)
       ? (initialEventId as string)
-      : eventList[0].id,
+      : (eventList[0]?.id ?? ''),
   );
-  const ev: TplEvent =
+  const ev: TplEvent | undefined =
     eventList.find((e) => e.id === selectedId) ?? eventList[0];
 
   useEffect(() => {
@@ -90,6 +90,30 @@ export function BookingView({
   }, []);
 
   const homeHref = withLocale(locale, '/');
+
+  if (!ev) {
+    return (
+      <>
+        <RouteHeader
+          locale={locale}
+          homeHref={homeHref}
+          kicker={L({ bn: 'মাহফিল', en: 'Mahfil' })}
+          title={L({ bn: 'বুকিং রিকোয়েস্ট', en: 'Booking Request' })}
+        />
+        <div className="mx-auto max-w-xl px-4 pb-20">
+          <div className="glass relative rounded-3xl p-10 text-center">
+            <Corners />
+            <p className="muted">
+              {L({
+                bn: 'এখন কোনো আসন খোলা নেই। নতুন মাহফিলের তারিখ প্রকাশ হলে এখানে দেখতে পাবেন।',
+                en: 'No mahfil dates are open for booking right now. New dates will appear here once published.',
+              })}
+            </p>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   const perks = [
     {
@@ -158,6 +182,14 @@ export function BookingView({
               event_type_en: b.group,
               expected_attendance: b.group,
               slot_code: b.eventId,
+              // Collected-but-unmodelled fields ride the note so the
+              // committee still sees them; schema fields come later.
+              note: [
+                b.nights ? `Nights: ${b.nights}` : '',
+                b.musa === 'yes' ? 'Needs musafirkhana lodging' : '',
+              ]
+                .filter(Boolean)
+                .join(', '),
             }),
           },
         );
@@ -208,8 +240,8 @@ export function BookingView({
       </h2>
       <p className="muted mt-2 text-[13.5px]">
         {L({
-          bn: 'খেদমত কমিটি ২৪ ঘণ্টার মধ্যে যোগাযোগ করবে ইনশাআল্লাহ।',
-          en: 'The seva committee will contact you within 24 hours, inshaAllah.',
+          bn: 'খেদমত কমিটি যাচাই করে যোগাযোগ করবে ইনশাআল্লাহ।',
+          en: 'The seva committee will review your request and get in touch, inshaAllah.',
         })}
       </p>
       <div className="gold-grad font-enD mt-5 text-3xl font-bold">

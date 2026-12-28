@@ -29,6 +29,8 @@ class Mahfil(VerifiableModel):
     venue_bn = models.CharField(max_length=200)
     venue_en = models.CharField(max_length=200)
     time_label = models.CharField(max_length=80, blank=True, default="")
+    desc_bn = models.TextField(blank=True, default="")
+    desc_en = models.TextField(blank=True, default="")
     status = models.CharField(max_length=12, choices=Status.choices, db_index=True)
 
     class Meta:

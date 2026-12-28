@@ -17,7 +17,7 @@ export async function generateStaticParams() {
   const notices = await contentRepository.notices.list();
   const slugs = new Set<string>([
     ...notices.map((n) => n.slug),
-    ...NOTICES.map((n) => n.slug),
+    ...(API_ENABLED ? [] : NOTICES.map((n) => n.slug)),
   ]);
   return routing.locales.flatMap((locale) =>
     [...slugs].map((slug) => ({ locale, slug })),
@@ -61,7 +61,9 @@ export default async function NoticeDetailPage({
     : null;
   const tplNotice = repoNotice
     ? noticeToTpl(repoNotice)
-    : NOTICES.find((n) => n.slug === slug);
+    : API_ENABLED
+      ? null
+      : NOTICES.find((n) => n.slug === slug);
 
   return (
     <>
@@ -115,6 +117,7 @@ async function LegacyNotice({
   const notice = await contentRepository.notices.bySlug(slug);
   if (!notice) notFound();
   const body = pickLocalized(notice.body, locale);
+  const L = (v: { bn: string; en: string }) => v[locale];
   return (
     <>
       <h2 className="text-xl leading-snug font-bold">
@@ -129,6 +132,25 @@ async function LegacyNotice({
             <p key={i}>{p}</p>
           ))}
       </div>
+      {notice.attachments?.length ? (
+        <div className="mt-5 flex flex-wrap gap-2">
+          <span className="lbl !mb-0 self-center !text-[12px]">
+            {L({ bn: 'সংযুক্ত ফাইল', en: 'Attachments' })}
+          </span>
+          {notice.attachments.map((a, i) => (
+            <a
+              key={i}
+              href={a.href}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-soft !py-2 !text-[12.5px]"
+              download
+            >
+              {L(a.label)}
+            </a>
+          ))}
+        </div>
+      ) : null}
     </>
   );
 }

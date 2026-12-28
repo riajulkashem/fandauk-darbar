@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * Media library picker for editorial cover images and rich-text inline
- * images. API mode reads/uploads via /content/media-assets/ (editor
- * token handled by lib/api); mock mode falls back to a pasted URL so
- * demo editors still preview a cover.
+ * Media library picker for editorial cover images, rich-text inline
+ * images and audio recordings. API mode reads/uploads via
+ * /content/media-assets/ (editor token handled by lib/api); mock mode
+ * falls back to a pasted URL so demo editors still preview a cover.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ImagePlus, Upload, X } from 'lucide-react';
+import { ImagePlus, Music, Upload, X } from 'lucide-react';
 import { API_ENABLED, apiFetch, asList } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
@@ -16,6 +16,7 @@ export interface MediaAssetRow {
   id: number;
   title: string;
   fileUrl: string | null;
+  kind?: string | null;
   alt: { bn: string; en: string };
   guardianConsent: boolean;
   width?: number | null;
@@ -26,6 +27,7 @@ interface ApiAsset {
   id: number;
   title: string;
   file_url: string | null;
+  kind?: string | null;
   alt_bn: string;
   alt_en: string;
   guardian_consent: boolean;
@@ -38,6 +40,7 @@ function mapAsset(a: ApiAsset): MediaAssetRow {
     id: a.id,
     title: a.title,
     fileUrl: a.file_url,
+    kind: a.kind,
     alt: { bn: a.alt_bn ?? '', en: a.alt_en ?? '' },
     guardianConsent: a.guardian_consent,
     width: a.width,
@@ -46,9 +49,12 @@ function mapAsset(a: ApiAsset): MediaAssetRow {
 }
 
 export function MediaPickerModal({
+  kind = 'image',
   onClose,
   onSelect,
 }: {
+  /** Asset kind to browse/upload ('image' | 'audio'). */
+  kind?: 'image' | 'audio';
   onClose: () => void;
   onSelect: (asset: { id: number; url: string; alt: string }) => void;
 }) {
@@ -64,7 +70,9 @@ export function MediaPickerModal({
 
   useEffect(() => {
     let cancelled = false;
-    apiFetch('/api/v1/content/media-assets/?page_size=100')
+    apiFetch(
+      `/api/v1/content/media-assets/?page_size=100&kind=${kind}`,
+    )
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
         return (await res.json()) as unknown;
@@ -82,7 +90,7 @@ export function MediaPickerModal({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [kind]);
 
   async function onUpload() {
     const file = fileRef.current?.files?.[0];
@@ -127,7 +135,8 @@ export function MediaPickerModal({
       <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-[var(--adm-line)] px-5 py-3.5">
           <h3 className="flex items-center gap-2 text-[15px] font-bold text-[var(--adm-ink)]">
-            <ImagePlus size={17} /> {t('media.title')}
+            {kind === 'audio' ? <Music size={17} /> : <ImagePlus size={17} />}{' '}
+            {t(kind === 'audio' ? 'media.audioTitle' : 'media.title')}
           </h3>
           <button
             type="button"
@@ -148,7 +157,11 @@ export function MediaPickerModal({
               <input
                 ref={fileRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept={
+                  kind === 'audio'
+                    ? 'audio/mpeg,audio/mp4,audio/ogg,audio/wav'
+                    : 'image/jpeg,image/png,image/webp'
+                }
                 className="inp"
                 aria-label={t('media.file')}
               />
@@ -215,7 +228,7 @@ export function MediaPickerModal({
                   className="group overflow-hidden rounded-lg border border-[var(--adm-line)] text-left disabled:opacity-40"
                   title={a.title}
                 >
-                  {a.fileUrl ? (
+                  {a.fileUrl && kind === 'image' ? (
                     // eslint-disable-next-line @next/next/no-img-element -- library thumbnail
                     <img
                       src={a.fileUrl}
@@ -223,6 +236,13 @@ export function MediaPickerModal({
                       loading="lazy"
                       className="aspect-[4/3] w-full object-cover group-hover:opacity-85"
                     />
+                  ) : a.fileUrl ? (
+                    <div className="grid aspect-[4/3] place-items-center gap-1.5 bg-[#eef2f0] px-2 text-center group-hover:bg-[#e4ece8]">
+                      <Music size={20} className="text-[var(--adm-emerald)]" />
+                      <span className="line-clamp-2 text-[10.5px] font-semibold text-[var(--adm-ink)]">
+                        {a.title || `#${a.id}`}
+                      </span>
+                    </div>
                   ) : (
                     <div className="grid aspect-[4/3] place-items-center bg-[#eef2f0] text-[11px] text-[var(--adm-mute)]">
                       {a.title || `#${a.id}`}

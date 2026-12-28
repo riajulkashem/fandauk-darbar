@@ -32,9 +32,10 @@ export interface DistrictOption {
 }
 
 export interface NisabRates {
-  goldPerGram: number;
-  silverPerGram: number;
-  updatedOnISO: string;
+  /** Null until an admin publishes a NisabRate row — never invented. */
+  goldPerGram: number | null;
+  silverPerGram: number | null;
+  updatedOnISO: string | null;
   /** Sample rates until confirmed — render VerifyTag in UI. */
   verify: boolean;
 }

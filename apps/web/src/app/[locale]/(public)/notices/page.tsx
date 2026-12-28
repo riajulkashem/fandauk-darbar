@@ -6,8 +6,16 @@ import type { Locale } from '@/i18n/routing';
 
 export default async function NoticesPage({ params }: PageProps<'/[locale]'>) {
   const locale = (await params).locale as Locale;
-  const notices = API_ENABLED
-    ? noticesToTpl(await contentRepository.notices.list())
-    : undefined;
-  return <NoticesSection locale={locale} standalone notices={notices} />;
+  const [notices, sectionHeadings] = await Promise.all([
+    API_ENABLED ? contentRepository.notices.list().then(noticesToTpl) : Promise.resolve(undefined),
+    contentRepository.sectionHeadings(),
+  ]);
+  return (
+    <NoticesSection
+      locale={locale}
+      standalone
+      notices={notices}
+      heading={sectionHeadings.notices.heading}
+    />
+  );
 }

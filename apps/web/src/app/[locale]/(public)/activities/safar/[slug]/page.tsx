@@ -10,8 +10,10 @@ import { withLocale } from '@/lib/utils';
 import { API_ENABLED } from '@/lib/api';
 import { activitiesToTpl } from '@/lib/template-adapters';
 import { activitiesRepository } from '@/features/activities/repository';
+import { SafarRegistrationForm } from '@/features/activities/components/safar-registration-form';
 
 export function generateStaticParams() {
+  if (API_ENABLED) return [];
   return routing.locales.flatMap((locale) =>
     ACTIVITIES.map((a) => ({ locale, slug: a.slug })),
   );
@@ -29,7 +31,9 @@ export default async function SafarDetailPage({
     : null;
   const activity = repoSafar
     ? activitiesToTpl([], [repoSafar])[0]
-    : ACTIVITIES.find((a) => a.slug === slug);
+    : API_ENABLED
+      ? null
+      : ACTIVITIES.find((a) => a.slug === slug);
   if (!activity) notFound();
   const L = (v: { bn: string; en: string }) => loc(v, locale);
 
@@ -48,6 +52,19 @@ export default async function SafarDetailPage({
         <div className="glass relative rounded-3xl p-6 sm:p-8">
           <SafarModalContent activity={activity} locale={locale} />
         </div>
+        {API_ENABLED && repoSafar ? (
+          <div className="mt-6">
+            <SafarRegistrationForm
+              trips={[
+                {
+                  id: repoSafar.slug,
+                  label: loc(repoSafar.destination, locale),
+                },
+              ]}
+              initialTrip={repoSafar.slug}
+            />
+          </div>
+        ) : null}
         <Link
           href={withLocale(locale, '/activities')}
           className="btn-soft mt-5 !py-2.5 text-[13px]"

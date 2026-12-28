@@ -23,6 +23,9 @@ class SafarTrip(VerifiableModel):
     seats_label_en = models.CharField(max_length=200, blank=True, default="")
     note_bn = models.TextField(blank=True, default="")
     note_en = models.TextField(blank=True, default="")
+    # Itinerary steps for the safar modal: list of {d: {bn, en}, t: {bn, en}}
+    # (day label + stop description) — mirrors the frontend card shape.
+    itinerary = models.JSONField(default=list, blank=True)
     status = models.CharField(max_length=12, choices=Status.choices, db_index=True)
     start_date = models.DateField(null=True, blank=True, db_index=True)
     end_date = models.DateField(null=True, blank=True)
@@ -38,8 +41,6 @@ class SafarTrip(VerifiableModel):
         related_name="+",
     )
     expected_count = models.PositiveIntegerField(default=0)
-    registered_count = models.PositiveIntegerField(default=0)
-    collected = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     class Meta:
         ordering = ["id"]

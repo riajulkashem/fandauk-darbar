@@ -11,12 +11,20 @@ import { Corners } from '@/components/template/primitives';
 import { QrSvg } from '@/components/template/art';
 import { TplIcon } from '@/components/template/tpl-icon';
 import { fdsCopyText } from '@/components/template/toast';
-import { methodLabel, statusLabel, type FundKey } from '../fund-map';
+import {
+  methodLabel,
+  PURPOSE_LABELS,
+  statusLabel,
+  type FundKey,
+} from '../fund-map';
+import type { DonationPurposeId } from '../types';
 
 export interface TicketData {
   id: string;
   dateISO: string;
   fund: FundKey;
+  /** Purpose-specific fund label wins over the template fund name. */
+  purpose?: DonationPurposeId;
   method: string;
   amount: number;
   donor: string;
@@ -108,7 +116,9 @@ export function DonationTicket({
               {L({ bn: 'তহবিল', en: 'Fund' })}
             </div>
             <div className="mt-0.5 font-bold">
-              {L(FUNDS[data.fund].name)}
+              {data.purpose
+                ? L(PURPOSE_LABELS[data.purpose])
+                : L(FUNDS[data.fund].name)}
             </div>
           </div>
         </div>

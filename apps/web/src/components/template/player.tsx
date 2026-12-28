@@ -4,12 +4,18 @@
  * Template bottom player bar + WebAudio zikr synth — port of
  * playerHTML/ensureAudio/buildTrack/playAudio/pauseAudio/setTrack/blip
  * from docs/design/reference-template.html. Tracks come from the
- * template's AUDIO_TRACKS; gallery rows remote-control it through
+ * gallery-media CMS doc: a track with a recording URL plays as real
+ * audio (HTML5 element); the code-side synth presets stay as the
+ * no-recording fallback. Gallery rows remote-control the bar through
  * window events ('fds:play-track', 'fds:tas-blip').
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Locale } from '@/i18n/routing';
 import { AUDIO_TRACKS } from '@/lib/template-data';
+import type {
+  GalleryAudioTrack,
+  GallerySynthKey,
+} from '@/features/content/types';
 import { loc } from '@/lib/template';
 import { AppSelect } from '@/components/ui/app-select';
 import { TplIcon } from './tpl-icon';
@@ -17,17 +23,34 @@ import { fdsToast } from './toast';
 
 type TrackCfg = (typeof AUDIO_TRACKS)[number]['cfg'];
 
-export function Player({ locale }: { locale: Locale }) {
+/** Code-side synth presets keyed by the doc's fallback key. */
+const SYNTH_CFG: Record<GallerySynthKey, TrackCfg> = {
+  muraqaba: AUDIO_TRACKS[0].cfg,
+  khwajegan: AUDIO_TRACKS[1].cfg,
+  noor: AUDIO_TRACKS[2].cfg,
+};
+
+export function Player({
+  locale,
+  tracks,
+}: {
+  locale: Locale;
+  /** CMS gallery-media tracks (real recordings + synth fallbacks). */
+  tracks: GalleryAudioTrack[];
+}) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [volume, setVolume] = useState(0.6);
   const [elapsed, setElapsed] = useState(0);
 
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const acRef = useRef<AudioContext | null>(null);
   const masterRef = useRef<GainNode | null>(null);
   const nodesRef = useRef<Array<AudioNode & { stop?: () => void }>>([]);
   const stateRef = useRef({ index: 0, playing: false, volume: 0.6 });
+
+  const current = tracks[index];
 
   useEffect(() => {
     stateRef.current = { index, playing, volume };
@@ -48,11 +71,31 @@ export function Player({ locale }: { locale: Locale }) {
     };
   }, [hidden]);
 
-  useEffect(() => {
-    if (!playing) return;
-    const id = window.setInterval(() => setElapsed((s) => s + 1), 1000);
-    return () => window.clearInterval(id);
-  }, [playing]);
+  const stopSynth = useCallback(() => {
+    const ac = acRef.current;
+    const master = masterRef.current;
+    if (ac && master) {
+      master.gain.setTargetAtTime(0, ac.currentTime, 0.08);
+      window.setTimeout(() => {
+        if (!stateRef.current.playing && acRef.current?.suspend) {
+          acRef.current.suspend().catch(() => undefined);
+        }
+      }, 350);
+    }
+    nodesRef.current.forEach((n) => {
+      try {
+        n.stop?.();
+      } catch {
+        // already stopped
+      }
+      try {
+        n.disconnect();
+      } catch {
+        // already disconnected
+      }
+    });
+    nodesRef.current = [];
+  }, []);
 
   const ensureAudio = useCallback((): boolean => {
     if (acRef.current) return true;
@@ -152,6 +195,36 @@ export function Player({ locale }: { locale: Locale }) {
   }, []);
 
   const play = useCallback(() => {
+    const track = tracks[stateRef.current.index];
+    if (!track) return;
+    if (track.fileUrl) {
+      const el = audioRef.current;
+      if (!el) return;
+      // The element's src is set here synchronously: play() is called from
+      // the track-click handler before the post-render src effect runs, so
+      // relying on that effect alone would call play() with the old/empty
+      // source on first click.
+      if (el.src !== track.fileUrl) {
+        el.src = track.fileUrl;
+        el.currentTime = 0;
+      }
+      el.volume = stateRef.current.volume;
+      el.play().then(
+        () => {
+          setPlaying(true);
+          broadcast(stateRef.current.index, true);
+        },
+        () => {
+          fdsToast(
+            locale === 'bn'
+              ? 'রেকর্ডিং চালানো যায়নি'
+              : 'Could not play the recording',
+            'err',
+          );
+        },
+      );
+      return;
+    }
     if (!ensureAudio()) {
       fdsToast(
         locale === 'bn' ? 'অডিও সমর্থিত নয়' : 'Audio not supported',
@@ -166,7 +239,7 @@ export function Player({ locale }: { locale: Locale }) {
       .catch(() => undefined)
       .then(() => {
         if (!nodesRef.current.length)
-          buildTrack(AUDIO_TRACKS[stateRef.current.index].cfg);
+          buildTrack(SYNTH_CFG[track.synth] ?? SYNTH_CFG.muraqaba);
         master.gain.cancelScheduledValues(ac.currentTime);
         master.gain.setTargetAtTime(
           stateRef.current.volume * 0.5,
@@ -176,9 +249,16 @@ export function Player({ locale }: { locale: Locale }) {
         setPlaying(true);
         broadcast(stateRef.current.index, true);
       });
-  }, [broadcast, buildTrack, ensureAudio, locale]);
+  }, [broadcast, buildTrack, ensureAudio, locale, tracks]);
 
   const pause = useCallback(() => {
+    const track = tracks[stateRef.current.index];
+    if (track?.fileUrl) {
+      audioRef.current?.pause();
+      setPlaying(false);
+      broadcast(stateRef.current.index, false);
+      return;
+    }
     const ac = acRef.current;
     const master = masterRef.current;
     if (!ac || !master) return;
@@ -189,18 +269,17 @@ export function Player({ locale }: { locale: Locale }) {
     }, 350);
     setPlaying(false);
     broadcast(stateRef.current.index, false);
-  }, [broadcast]);
+  }, [broadcast, tracks]);
 
   const setTrack = useCallback(
     (i: number, autoplay = false) => {
-      const next =
-        (i + AUDIO_TRACKS.length) % AUDIO_TRACKS.length;
+      if (!tracks.length) return;
+      const next = (i + tracks.length) % tracks.length;
+      // Switching engines: stop whatever is currently sounding.
+      audioRef.current?.pause();
+      stopSynth();
       setIndex(next);
       setElapsed(0);
-      nodesRef.current = [];
-      if (stateRef.current.playing && acRef.current) {
-        buildTrack(AUDIO_TRACKS[next].cfg);
-      }
       if (autoplay && !stateRef.current.playing) {
         // play() reads stateRef — update it synchronously first.
         stateRef.current = { ...stateRef.current, index: next };
@@ -209,7 +288,7 @@ export function Player({ locale }: { locale: Locale }) {
         broadcast(next, stateRef.current.playing);
       }
     },
-    [broadcast, buildTrack, play],
+    [broadcast, play, stopSynth, tracks],
   );
 
   const blip = useCallback((freq: number, dur: number, vol: number) => {
@@ -249,12 +328,45 @@ export function Player({ locale }: { locale: Locale }) {
     };
   }, [blip, pause, setTrack]);
 
-  const tr = AUDIO_TRACKS[index];
+  // Recording clock follows the audio element; synth keeps the timer.
+  useEffect(() => {
+    if (!playing) return;
+    if (current?.fileUrl) return;
+    const id = window.setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [current?.fileUrl, playing]);
+
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    const onTime = () => setElapsed(Math.floor(el.currentTime));
+    const onEnded = () => {
+      setPlaying(false);
+      broadcast(stateRef.current.index, false);
+    };
+    el.addEventListener('timeupdate', onTime);
+    el.addEventListener('ended', onEnded);
+    return () => {
+      el.removeEventListener('timeupdate', onTime);
+      el.removeEventListener('ended', onEnded);
+    };
+  }, [broadcast]);
+
+  // Keep the element's source in sync with the selected track.
+  useEffect(() => {
+    const el = audioRef.current;
+    if (el && current?.fileUrl) el.src = current.fileUrl;
+  }, [current?.fileUrl]);
+
+  if (!tracks.length) return null;
+
+  const tr = tracks[index] ?? tracks[0];
   const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
   const ss = String(elapsed % 60).padStart(2, '0');
 
   return (
     <>
+      <audio ref={audioRef} preload="none" />
       <div
         className={`player-bar${hidden ? ' hidden-bar' : ''}${playing ? ' playing' : ''}`}
         id="player-bar"
@@ -276,15 +388,23 @@ export function Player({ locale }: { locale: Locale }) {
           </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[13px] font-bold">
-              {loc(tr.t, locale)}
+              {loc(tr.title, locale)}
             </div>
             <div className="muted flex items-center gap-2 text-[10.5px]">
               <span className="gold-text font-bold">
-                {locale === 'bn' ? 'জিকির' : 'Zikr'}
+                {tr.fileUrl
+                  ? loc({ bn: 'বয়ান', en: 'Bayan' }, locale)
+                  : locale === 'bn'
+                    ? 'জিকির'
+                    : 'Zikr'}
               </span>
               <span>•</span>
               <span>
-                {locale === 'bn' ? 'সরাসরি' : 'Live'}
+                {tr.fileUrl
+                  ? loc({ bn: 'রেকর্ডিং', en: 'Recording' }, locale)
+                  : // No uploaded recording: this is the on-device synth
+                    // preset, not a live stream — label it honestly.
+                    loc({ bn: 'সিন্থ অ্যাম্বিয়েন্স', en: 'Synth ambience' }, locale)}
               </span>
               <span className="hidden sm:inline">•</span>
               <span
@@ -294,7 +414,7 @@ export function Player({ locale }: { locale: Locale }) {
                 {locale === 'bn'
                   ? mm.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]) +
                     ':' +
-                    ss.replace(/\d/g, (d) => '০১২৩৪৫৬৭۸۹'[Number(d)])
+                    ss.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)])
                   : `${mm}:${ss}`}
               </span>
             </div>
@@ -330,9 +450,9 @@ export function Player({ locale }: { locale: Locale }) {
             onChange={(v) => setTrack(Number(v))}
             ariaLabel="track"
             isSearchable={false}
-            options={AUDIO_TRACKS.map((t, i) => ({
+            options={tracks.map((t, i) => ({
               value: String(i),
-              label: loc(t.t, locale),
+              label: loc(t.title, locale),
             }))}
           />
           <div className="hidden w-28 flex-none items-center gap-2 sm:flex">
@@ -347,6 +467,7 @@ export function Player({ locale }: { locale: Locale }) {
                 const v = Number(e.target.value) / 100;
                 setVolume(v);
                 stateRef.current = { ...stateRef.current, volume: v };
+                if (audioRef.current) audioRef.current.volume = v;
                 const ac = acRef.current;
                 const master = masterRef.current;
                 if (ac && master && stateRef.current.playing) {

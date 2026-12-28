@@ -8,8 +8,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { Locale } from '@/i18n/routing';
-import { QUOTES, ROUTINE } from '@/lib/template-data';
-import { loc, tFmtDate, tHijriLabel } from '@/lib/template';
+import { loc, tFmtDate, tFmtTime, tHijriLabel } from '@/lib/template';
+import type { HeroContent, HeroRoutineItem } from '@/features/content/types';
 import { parseISODate } from '@/features/islamic-tools/prayer';
 import { withLocale } from '@/lib/utils';
 import { ShamsaSvg } from '../art';
@@ -30,14 +30,41 @@ const JUMPS: Array<[string, string, string, string]> = [
   ['contact', '১১', 'যোগাযোগ', 'Contact'],
 ];
 
-function routineState(now: Date): Array<'active' | 'next' | ''> {
+const CTA_ICONS: Record<string, string> = {
+  '/donate': 'heart',
+  '/mahfil': 'cal',
+  '/mahfil/book': 'cal',
+  '/tools': 'compass',
+};
+
+function hasText(v?: { bn?: string; en?: string } | null): boolean {
+  return Boolean(v?.bn?.trim() || v?.en?.trim());
+}
+
+function routineDecimal(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  return (h || 0) + (m || 0) / 60;
+}
+
+/** Default localized time label from "HH:MM" (e.g. ভোর ৫:১০ / 5:10 AM);
+ *  items may carry an explicit timeLabel override instead. */
+function autoTimeLabel(time: string, locale: Locale): string {
+  const f = tFmtTime(locale, routineDecimal(time));
+  return locale === 'bn' ? `${f.per} ${f.hm}` : `${f.hm} ${f.per}`;
+}
+
+function routineState(
+  now: Date,
+  items: HeroRoutineItem[],
+): Array<'active' | 'next' | ''> {
   const nh = now.getHours() + now.getMinutes() / 60;
-  return ROUTINE.map((r) => {
-    const active = nh >= r.t && nh < r.t + 0.75;
+  return items.map((r) => {
+    const t = routineDecimal(r.time);
+    const active = nh >= t && nh < t + 0.75;
     const next =
       !active &&
-      nh < r.t &&
-      ROUTINE.every((x) => x.t <= nh || x === r);
+      nh < t &&
+      items.every((x) => routineDecimal(x.time) <= nh || x === r);
     return active ? 'active' : next ? 'next' : '';
   });
 }
@@ -45,12 +72,17 @@ function routineState(now: Date): Array<'active' | 'next' | ''> {
 export function HeroSection({
   locale,
   todayISO,
+  hero,
 }: {
   locale: Locale;
   /** Asia/Dhaka date (YYYY-MM-DD) from the server — deterministic SSR. */
   todayISO: string;
+  hero: HeroContent;
 }) {
-  const L = (v: { bn: string; en: string }) => loc(v, locale);
+  const L = (v: string | { bn?: string; en?: string } | null | undefined) =>
+    loc(v, locale);
+  const quotes = hero.quotes;
+  const routineItems = hero.routine.items;
   const [quoteIndex, setQuoteIndex] = useState(0);
   // Start null so SSR and the first client render agree; the live
   // clock (routine active/next states) fills in after mount.
@@ -59,21 +91,28 @@ export function HeroSection({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- live clock sync on mount
     setNow(new Date());
-    const quoteTimer = window.setInterval(() => {
-      setQuoteIndex((i) => (i + 1) % QUOTES.length);
-    }, 8000);
-    const clockTimer = window.setInterval(() => setNow(new Date()), 30000);
-    return () => {
-      window.clearInterval(quoteTimer);
-      window.clearInterval(clockTimer);
-    };
-  }, []);
+    const timers: number[] = [
+      window.setInterval(() => setNow(new Date()), 30000),
+    ];
+    if (quotes.length > 1) {
+      timers.push(
+        window.setInterval(
+          () => setQuoteIndex((i) => (i + 1) % quotes.length),
+          8000,
+        ),
+      );
+    }
+    return () => timers.forEach((t) => window.clearInterval(t));
+  }, [quotes.length]);
 
   const states = useMemo(
-    () => (now ? routineState(now) : ROUTINE.map(() => '' as const)),
-    [now],
+    () =>
+      now
+        ? routineState(now, routineItems)
+        : routineItems.map(() => '' as const),
+    [now, routineItems],
   );
-  const quote = QUOTES[quoteIndex];
+  const quote = quotes.length ? quotes[quoteIndex % quotes.length] : null;
   const hjLabel = tHijriLabel(locale, parseISODate(todayISO));
 
   const jump = (target: string) => {
@@ -100,98 +139,86 @@ export function HeroSection({
 
         <div className="grid items-center gap-10 lg:grid-cols-[1.25fr_.75fr]">
           <div>
-            <div className="mb-4 flex flex-wrap items-center gap-2" data-hero>
-              <span className="chip cat-gold">
-                <TplIcon name="pin" size={13} />{' '}
-                {L({
-                  bn: 'নাসিরনগর • ব্রাহ্মণবাড়িয়া • বাংলাদেশ',
-                  en: 'Nasirnagar • Brahmanbaria • Bangladesh',
-                })}
-              </span>
-              <span className="chip cat-emer">
-                <span className="pulse-dot" />
-                {L({ bn: 'প্রতিষ্ঠা ১৮৭৫', en: 'Est. 1875' })}
-              </span>
-            </div>
+            {hasText(hero.badges.location) || hasText(hero.badges.established) ? (
+              <div className="mb-4 flex flex-wrap items-center gap-2" data-hero>
+                {hasText(hero.badges.location) ? (
+                  <span className="chip cat-gold">
+                    <TplIcon name="pin" size={13} /> {L(hero.badges.location)}
+                  </span>
+                ) : null}
+                {hasText(hero.badges.established) ? (
+                  <span className="chip cat-emer">
+                    <span className="pulse-dot" />
+                    {L(hero.badges.established)}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
             <h1
-              className={`${dispCls(locale)} text-[2.4rem] ${locale === 'bn' ? 'leading-[1.4]' : 'leading-[1.15]'} font-bold sm:text-6xl`}
+              className={`${dispCls(locale)} text-[2.4rem] ${locale === 'bn' ? 'leading-[1.65] pb-[0.06em] font-normal' : 'leading-[1.15] font-bold'} sm:text-6xl`}
               data-hero
             >
-              {locale === 'bn' ? (
-                <>
-                  ফান্দাউক <span className="gold-grad">দরবার শরীফ</span>
-                </>
-              ) : (
-                <>
-                  Fandauk <span className="gold-grad">Darbar Sharif</span>
-                </>
-              )}
+              {L(hero.title) || L({ bn: 'ফান্দাউক', en: 'Fandauk' })}{' '}
+              <span className="gold-grad">
+                {L(hero.titleAccent) ||
+                  L({ bn: 'দরবার শরীফ', en: 'Darbar Sharif' })}
+              </span>
             </h1>
-            <p
-              className="muted mt-4 max-w-xl text-[15.5px] leading-relaxed sm:text-lg"
-              data-hero
-            >
-              {L({
-                bn: 'শরীয়ত, মারেফত ও মানবতার সেবায় নিবেদিত দেড় শতাব্দীর আস্তানা — কামিল মাদরাসা, এতিমখানা, ফ্রি চিকিৎসা ও হাওর জনপদের জিকিরের মারকায।',
-                en: 'A century-and-a-half sanctuary of Shariah, Ma’rifah and service — Kamil madrasah, orphanage, free medical care and the zikr heart of the haor.',
-              })}
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3" data-hero>
-              <Link
-                href={withLocale(locale, '/donate')}
-                className="btn-gold !px-7 !py-3.5 text-[15px]"
+            {hasText(hero.subtitle) ? (
+              <p
+                className="muted mt-4 max-w-xl text-[15.5px] leading-relaxed sm:text-lg"
+                data-hero
               >
-                <TplIcon name="heart" size={18} />{' '}
-                {L({ bn: 'দান করুন', en: 'Donate Now' })}
-              </Link>
-              <Link
-                href={withLocale(locale, '/mahfil')}
-                className="btn-line !px-6 !py-3 text-[15px]"
-              >
-                <TplIcon name="cal" size={17} />{' '}
-                {L({
-                  bn: 'মাহফিল ও বুকিং',
-                  en: 'Mahfil & Booking',
+                {L(hero.subtitle)}
+              </p>
+            ) : null}
+            {hero.ctas.length ? (
+              <div className="mt-7 flex flex-wrap gap-3" data-hero>
+                {hero.ctas.map((cta, i) => {
+                  const primary = cta.primary ?? i === 0;
+                  const cls = primary
+                    ? 'btn-gold !px-7 !py-3.5 text-[15px]'
+                    : i === 1
+                      ? 'btn-line !px-6 !py-3 text-[15px]'
+                      : 'btn-soft !py-3';
+                  return (
+                    <Link
+                      key={`${cta.href}-${i}`}
+                      href={withLocale(locale, cta.href)}
+                      className={cls}
+                    >
+                      <TplIcon
+                        name={CTA_ICONS[cta.href] ?? 'star'}
+                        size={primary ? 18 : 17}
+                      />{' '}
+                      {L(cta.label)}
+                    </Link>
+                  );
                 })}
-              </Link>
-              <Link
-                href={withLocale(locale, '/tools')}
-                className="btn-soft !py-3"
+              </div>
+            ) : null}
+            {hero.stats.length ? (
+              <div
+                className={`mt-9 grid grid-cols-2 gap-3 ${
+                  hero.stats.length >= 4
+                    ? 'sm:grid-cols-4'
+                    : hero.stats.length === 3
+                      ? 'sm:grid-cols-3'
+                      : 'sm:grid-cols-2'
+                }`}
+                data-hero
               >
-                <TplIcon name="compass" size={17} />{' '}
-                {L({ bn: 'ইসলামী টুলস', en: 'Islamic Tools' })}
-              </Link>
-            </div>
-            <div
-              className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-4"
-              data-hero
-            >
-              <StatCell
-                locale={locale}
-                value={151}
-                suffix="+"
-                label={L({ bn: 'বছরের পরম্পরা', en: 'Years of Legacy' })}
-              />
-              <StatCell
-                locale={locale}
-                value={620}
-                label={L({ bn: 'তালিবে ইলম', en: 'Students' })}
-              />
-              <StatCell
-                locale={locale}
-                value={180}
-                label={L({ bn: 'আবাসিক এতিম', en: 'Resident Orphans' })}
-              />
-              <StatCell
-                locale={locale}
-                value={24500}
-                suffix="+"
-                label={L({
-                  bn: 'বার্ষিক সেবাগ্রহীতা',
-                  en: 'Served Yearly',
-                })}
-              />
-            </div>
+                {hero.stats.map((s, i) => (
+                  <StatCell
+                    key={i}
+                    locale={locale}
+                    value={s.value}
+                    suffix={s.suffix}
+                    label={L(s.label)}
+                  />
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <div className="relative hidden flex-col items-center lg:flex" data-hero>
@@ -224,6 +251,7 @@ export function HeroSection({
         </div>
 
         {/* Daily routine */}
+        {routineItems.length ? (
         <div
           className="glass relative mt-10 rounded-2xl p-4 sm:p-5"
           data-hero
@@ -232,24 +260,29 @@ export function HeroSection({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-[14px] font-bold">
               <TplIcon name="clock" size={16} className="gold-text" />{' '}
-              {L({
-                bn: 'দৈনিক মজলিস রুটিন',
-                en: 'Daily Majlis Routine',
-              })}
+              {L(hero.routine.title) ||
+                L({ bn: 'দৈনিক মজলিস রুটিন', en: 'Daily Majlis Routine' })}
             </div>
-            <span className="muted text-[11px]">
-              {L({
-                bn: 'খানকাহ শরীফ • সকলের জন্য উন্মুক্ত',
-                en: 'Khanqah Sharif • open to all',
-              })}
-            </span>
+            {hasText(hero.routine.note) ? (
+              <span className="muted text-[11px]">{L(hero.routine.note)}</span>
+            ) : null}
           </div>
-          <div className="pill-scroll grid grid-cols-2 gap-2.5 overflow-x-auto md:grid-cols-5">
-            {ROUTINE.map((r, i) => {
+          <div
+            className={`pill-scroll grid grid-cols-2 gap-2.5 overflow-x-auto ${
+              routineItems.length >= 5
+                ? 'md:grid-cols-5'
+                : routineItems.length === 4
+                  ? 'md:grid-cols-4'
+                  : routineItems.length === 3
+                    ? 'md:grid-cols-3'
+                    : 'md:grid-cols-2'
+            }`}
+          >
+            {routineItems.map((r, i) => {
               const st = states[i];
               return (
                 <div
-                  key={r.bn}
+                  key={`${r.time}-${i}`}
                   className="card-hover relative flex h-full flex-col justify-between overflow-hidden rounded-xl border p-3.5 transition-all"
                   data-routine={i}
                   style={{
@@ -279,7 +312,7 @@ export function HeroSection({
                   ) : null}
                   <div className="flex items-center justify-between gap-2">
                     <span className="gold-text text-[10.5px] font-bold tabular-nums">
-                      {L(r.time)}
+                      {L(r.timeLabel) || autoTimeLabel(r.time, locale)}
                     </span>
                     <span className="rstat" data-rstat={i}>
                       {st === 'active' ? (
@@ -294,16 +327,18 @@ export function HeroSection({
                     </span>
                   </div>
                   <div className="mt-1.5 text-[13.5px] font-bold">
-                    {L({ bn: r.bn, en: r.en })}
+                    {L(r.name)}
                   </div>
-                  <div className="muted mt-0.5 text-[11px] leading-snug">{L(r.d)}</div>
+                  <div className="muted mt-0.5 text-[11px] leading-snug">{L(r.desc)}</div>
                 </div>
               );
             })}
           </div>
         </div>
+        ) : null}
 
         {/* Rotating Malfuzat quote */}
+        {quote ? (
         <div
           className="glass-soft relative mt-4 overflow-hidden rounded-2xl border-l-2 px-5 py-4 sm:px-6"
           style={{ borderLeftColor: 'var(--accent-gold)' }}
@@ -318,13 +353,13 @@ export function HeroSection({
                 id="quote-text"
                 className={`${locale === 'bn' ? 'font-bnD' : 'font-serifE'} text-[16px] leading-relaxed italic sm:text-[18.5px]`}
               >
-                {L(quote)}
+                {L(quote.text)}
               </div>
               <div
                 id="quote-src"
                 className="gold-text mt-2 text-[12.5px] font-bold"
               >
-                — {L(quote.src)}
+                — {L(quote.author)}
               </div>
             </div>
             <div className="flex flex-none flex-col items-end gap-2">
@@ -332,7 +367,7 @@ export function HeroSection({
                 {L({ bn: 'মালফুজাত', en: 'Malfuzat' })}
               </span>
               <div className="flex items-center gap-1.5">
-                {QUOTES.map((_, i) => (
+                {quotes.map((_, i) => (
                   <button
                     key={i}
                     className={`h-2 rounded-full transition-all duration-300 ${
@@ -352,6 +387,7 @@ export function HeroSection({
             </div>
           </div>
         </div>
+        ) : null}
 
         {/* Jump pills */}
         <div

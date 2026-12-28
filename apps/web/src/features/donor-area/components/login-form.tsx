@@ -26,7 +26,7 @@ import { SESSION_COOKIE, SESSION_KEY, clearSessionStorage } from '../session';
 export function LoginForm() {
   const locale = useLocale() as 'bn' | 'en';
   const L = (v: { bn: string; en: string }) => loc(v, locale);
-  const [email, setEmail] = useState('abdullah.murid@example.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorFields, setErrorFields] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);

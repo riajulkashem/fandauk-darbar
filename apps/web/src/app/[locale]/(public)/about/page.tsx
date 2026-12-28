@@ -6,11 +6,9 @@ import type { Locale } from '@/i18n/routing';
 
 export default async function AboutPage({ params }: PageProps<'/[locale]'>) {
   const locale = (await params).locale as Locale;
-  const typedLeadership = API_ENABLED
-    ? await contentRepository.leadership()
-    : [];
+  const lineage = await contentRepository.lineage();
   const pirs = API_ENABLED
-    ? leadershipToPirs({ leadership: typedLeadership })
+    ? leadershipToPirs({ leadership: await contentRepository.leadership() })
     : undefined;
-  return <AboutSection locale={locale} standalone pirs={pirs} />;
+  return <AboutSection locale={locale} standalone lineage={lineage} pirs={pirs} />;
 }
